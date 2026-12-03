@@ -1,0 +1,12 @@
+[package]
+name = "sayai-core"
+description = "Pure SayAI domain logic: no I/O, no OS calls, no network."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ts-rs.workspace = true

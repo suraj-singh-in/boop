@@ -7,3 +7,4 @@
 2026-12-03 13:15 | —     | decision  | —        | ADR-015: default trigger = hold Ctrl 300 ms, configurable; needs WH_KEYBOARD_LL hook (T-014, T-023 updated)
 2026-12-03 13:16 | —     | decision  | —        | API key + Test connection for OpenAI-compatible STT, Claude, Ollama: existing tasks T-049/T-052/T-055/T-082/T-083/T-087; connection-test cases added to T-055
 2026-12-03 13:25 | T-000 | done      | CLAUDE   | rustc 1.100.1, node 24.14.1, pnpm 12.25.1, cmake 4.4.4, ollama 0.40.19, Vulkan SDK 1.4.363; MISS aider (LOCAL blocked), clang not on PATH (libclang OK)
+2026-12-03 13:55 | T-001 | done      | CLAUDE   | hand-written scaffold (template CLI blocked): 7 crates + Tauri 2.13/React 19/Vite 8/TS 5.9; placeholder logo+icons; .gitattributes eol=lf

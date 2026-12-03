@@ -1,0 +1,9 @@
+[package]
+name = "sayai-ai"
+description = "AI providers for polish and notes actions."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

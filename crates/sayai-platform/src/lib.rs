@@ -1,0 +1,14 @@
+//! OS integration: hotkeys, text insertion, hardware probe.
+
+/// Crate name, used in diagnostics.
+pub const CRATE_NAME: &str = "sayai-platform";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crate_name_matches_package() {
+        assert_eq!(CRATE_NAME, env!("CARGO_PKG_NAME"));
+    }
+}

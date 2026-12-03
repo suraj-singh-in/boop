@@ -1,0 +1,9 @@
+[package]
+name = "sayai-stt"
+description = "Speech-to-text providers (local whisper and OpenAI-compatible)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

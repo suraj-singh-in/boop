@@ -44,7 +44,7 @@ Enter a Claude API key in Settings → AI (from console.anthropic.com; billed se
 Run `bash scripts/doctor.sh` (already in the repo: checks Rust, Node, pnpm, Git, CMake, LLVM/libclang, Vulkan SDK, Ollama + worker model, aider, Claude Code, test model folder). Record versions in `progress.log`.
 Accept: doctor prints all OK, or missing items are listed for T-H01.
 
-### [ ] T-001 · CLAUDE · Scaffold the monorepo
+### [x] T-001 · CLAUDE · Scaffold the monorepo
 Cargo workspace (`crates/*`, `apps/desktop/src-tauri`), pnpm workspace, Tauri 2 + React + TS + Vite app in `apps/desktop` (use `pnpm create tauri-app` options: React, TypeScript, pnpm, then move into place). Add empty crates: `sayai-core`, `sayai-audio`, `sayai-stt`, `sayai-ai`, `sayai-models`, `sayai-store`, `sayai-platform`, each with `lib.rs` and one passing test. Tauri identifier `app.sayai.desktop`, product name `SayAI`, Rust package name of `src-tauri` = `sayai-desktop` (scripts and Accept commands rely on this name). Add `ts-rs` and `serde` to `sayai-core` now so LOCAL tasks don't need to add dependencies.
 Accept: `cargo test --workspace --exclude sayai-desktop` and `pnpm -C apps/desktop build` succeed.
 
