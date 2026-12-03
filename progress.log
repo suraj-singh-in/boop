@@ -27,3 +27,5 @@
 2026-12-03 20:05 | T-011 | done      | LOCAL x1 | domain types + display_text, 8 tests; aider finished writing after the reap, Claude reviewed, added pub mod + cargo fmt
 2026-12-03 20:25 | —     | review    | —        | T-004..T-011: fixed check-fixtures 16k/ branch (local outside function, fixed offsets; valid 16k mono failed) + zero rate guard; bytes.ts dead ternary. Noted: SayAIError.details TS type narrower than Rust Value
 2026-12-03 20:50 | T-012 | done      | CLAUDE   | .cargo/config.toml TS_RS_EXPORT_DIR -> apps/desktop/src/lib/ipc/generated; gen-types clears stale files; gate drift check = unstaged diff + untracked (staged OK); removed crates/*/bindings ignore
+2026-12-03 21:00 | —     | decision  | —        | free RAM 8.7 GB < gpt-oss:20b 13 GB; worker uses --model ollama_chat/gemma4:12b (CLAUDE.md §6). Added ErrorCode SETTINGS_INVALID for T-013/T-014
+2026-12-03 21:30 | T-014 | escalated | LOCAL x2 | gemma4:12b (gpt-oss too big for free RAM) spent output on planning and wrote an empty file twice; accept passed attempt 1 with 0 tests (now require >0). Claude wrote hotkey.rs, 11 tests; added ErrorCode SETTINGS_INVALID

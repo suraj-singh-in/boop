@@ -96,7 +96,7 @@ Accept: `bash scripts/gen-types.sh && git status --porcelain apps/desktop/src/li
 `sayai-core/src/settings.rs`: `AppSettings` per `docs/API_CONTRACTS.md` §7 with `Default` (hotkey `Ctrl` hold-key with `holdMs` 300 — ADR-015, mode hold, paste method, restore on, delay 400, retention forever, keepAudio false, autoPolish off, unload 10 min) and `validate()` (absolute model root, delay 100–2000, known enum values, hotkey parse via T-014).
 Accept: `cargo test -p sayai-core settings`.
 
-### [ ] T-014 · LOCAL · Hotkey string parser
+### [x] T-014 · LOCAL · Hotkey string parser
 `sayai-core/src/hotkey.rs`: parse/format strings like `CommandOrControl+Shift+Space`, `Ctrl+Alt+D`, `F9`; reject duplicates and unknown keys. Also parse **hold-keys** (ADR-015): a single modifier `Ctrl`, `LCtrl`, `RCtrl`, `Alt`, `LAlt`, `RAlt`, `Shift`, `LShift`, `RShift`, `Win` → `HotkeyBinding::HoldKey { key, side: Any|Left|Right }`; combos → `HotkeyBinding::Chord`. Modifier-only combos of 2+ modifiers stay rejected. Returns a normalized struct.
 Accept: `cargo test -p sayai-core hotkey`.
 
