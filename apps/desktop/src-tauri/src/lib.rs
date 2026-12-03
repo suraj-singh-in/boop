@@ -1,6 +1,7 @@
 //! SayAI desktop shell: wires Tauri to the SayAI crates.
 
 pub mod devices;
+pub mod hardware;
 pub mod hotkeys;
 pub mod mic_test;
 pub mod overlay;
@@ -46,7 +47,9 @@ pub fn run() {
             list_input_devices,
             set_input_device,
             start_mic_test,
-            stop_mic_test
+            stop_mic_test,
+            hardware::get_hardware_profile,
+            hardware::rescan_hardware
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
@@ -108,6 +111,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             let _ = level_app.emit(AUDIO_LEVEL, level);
         }),
     ));
+    app.manage(hardware::HardwareCache::default());
     app.manage(selected);
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));

@@ -168,7 +168,8 @@ pub struct HardwareProfile {
 
 impl HardwareProfile {
     /// Computes confidence from the facts (the stored `confidence` field is
-    /// not consulted). Rule:
+    /// - `Low` if total RAM is unknown, or any discrete GPU's dedicated memory is
+    ///   unknown (integrated GPUs share RAM, so their VRAM is unknown by design).
     /// - `Low` if total RAM is unknown, or any GPU's dedicated memory is unknown.
     /// - else `Medium` if any other fact is unknown (OS version, CPU brand/cores,
     ///   available RAM, free disk).
@@ -178,7 +179,7 @@ impl HardwareProfile {
             || self
                 .gpus
                 .iter()
-                .any(|g| !g.dedicated_memory_bytes.is_known())
+                .any(|g| !g.integrated && !g.dedicated_memory_bytes.is_known())
         {
             return Confidence::Low;
         }
@@ -280,6 +281,20 @@ mod tests {
         assert_eq!(f.value(), None);
         let back: Fact<u64> = serde_json::from_value(v).expect("de");
         assert_eq!(back, f);
+    }
+
+    #[test]
+    fn integrated_gpu_without_vram_keeps_confidence() {
+        // Ryzen laptop: Radeon iGPU (VRAM unknown by design) + RTX 3050 (4 GB known).
+        let mut p = load(FIXTURES[0].1); // laptop_rtx3050_16gb (high)
+        p.gpus.push(GpuInfo {
+            name: "AMD Radeon(TM) Graphics".into(),
+            vendor: GpuVendor::Amd,
+            dedicated_memory_bytes: Fact::unknown("integrated GPU: shares system memory"),
+            integrated: true,
+            backends: vec![],
+        });
+        assert_eq!(p.confidence(), Confidence::High);
     }
 
     #[test]

@@ -187,7 +187,7 @@ Accept: `node scripts/fill-catalogue-hashes.mjs` updates the file; `--check` pas
 `sayai-core/src/hardware.rs`: `Fact<T>`, `HardwareProfile`, `GpuInfo` per MODEL_STRATEGY §3, `confidence()` computation, fixture JSONs in `tests/fixtures/hardware/` (5 profiles listed in TEST_PLAN §2).
 Accept: `cargo test -p sayai-core hardware`.
 
-### [ ] T-033 · CLAUDE · Hardware probe (Windows)
+### [x] T-033 · CLAUDE · Hardware probe (Windows)
 `sayai-platform/src/hardware/`: sysinfo (CPU, cores, RAM), DXGI adapters (name, vendor ID → vendor, dedicated memory, skip software adapter), optional NVML, free disk via `GetDiskFreeSpaceExW` for the model root, runtime capabilities from the stt crate. Command `get_hardware_profile`, `rescan_hardware`.
 Accept: manual on the laptop shows Ryzen 7 4800H / 16 GB / RTX 3050 4 GB; unit tests for vendor mapping.
 

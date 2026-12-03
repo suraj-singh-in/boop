@@ -6,7 +6,9 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   cancelCapture,
   getCaptureState,
+  getHardwareProfile,
   listInputDevices,
+  rescanHardware,
   setInputDevice,
   startCapture,
   startMicTest,
@@ -90,5 +92,18 @@ describe("device commands", () => {
     await startMicTest();
     await stopMicTest();
     expect(mockInvoke.mock.calls.map((c) => c[0])).toEqual(["start_mic_test", "stop_mic_test"]);
+  });
+});
+
+describe("hardware commands", () => {
+  it("get and rescan call their commands", async () => {
+    const profile = { confidence: "high" };
+    mockInvoke.mockResolvedValue(profile);
+    await expect(getHardwareProfile()).resolves.toBe(profile);
+    await expect(rescanHardware()).resolves.toBe(profile);
+    expect(mockInvoke.mock.calls.map((c) => c[0])).toEqual([
+      "get_hardware_profile",
+      "rescan_hardware",
+    ]);
   });
 });

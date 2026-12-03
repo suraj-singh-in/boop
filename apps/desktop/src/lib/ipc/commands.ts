@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
+import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
 import { SayAIErrorException, toSayAIError } from "@/lib/ipc/errors";
 
@@ -44,4 +45,14 @@ export function startMicTest(): Promise<void> {
 
 export function stopMicTest(): Promise<void> {
   return call("stop_mic_test");
+}
+
+/** Cached hardware profile ("Your computer"); scans on first call. */
+export function getHardwareProfile(): Promise<HardwareProfile> {
+  return call("get_hardware_profile");
+}
+
+/** "Scan again": re-probes and refreshes the cache. */
+export function rescanHardware(): Promise<HardwareProfile> {
+  return call("rescan_hardware");
 }
