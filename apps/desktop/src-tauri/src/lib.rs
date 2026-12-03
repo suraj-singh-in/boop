@@ -15,6 +15,7 @@ pub mod overlay;
 pub mod policy;
 pub mod session;
 pub mod settings_commands;
+pub mod speech_providers;
 pub mod tray;
 
 use std::sync::{Arc, Mutex};
@@ -145,6 +146,8 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(model_commands::init(app, Arc::clone(&db))?);
     app.manage(hardware::HardwareCache::default());
     app.manage(policy);
+    // Configured speech providers by id; T-055 fills it from the database, T-056 uses it.
+    app.manage(Arc::new(sayai_stt::ProviderRegistry::new()));
     // API keys live only in Windows Credential Manager (SECURITY_PRIVACY §4).
     app.manage(settings_commands::Secrets(Arc::new(
         sayai_platform::secrets::VaultStore,
