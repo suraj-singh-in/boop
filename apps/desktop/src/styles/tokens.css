@@ -1,38 +1,115 @@
-/* Design tokens. Neutral placeholders until T-002 extracts the Figma values (UI_SPEC §4).
-   Tailwind utilities read these (e.g. bg-surface); dark mode overrides the same variables. */
+/* SayAI design tokens (T-002). Neutrals, type scale, spacing and radii follow the Figma
+   reference (values read from the file, see UI_SPEC §4); the primary colour is SayAI's own
+   (teal, ADR-014). Tailwind utilities read these (bg-surface, text-text-muted, rounded-card…);
+   dark mode overrides the same variables at runtime. */
 @theme {
-  --color-bg: #f7f7f8;
+  /* neutrals (reference) */
+  --color-bg: #ffffff;
+  --color-sidebar: #f7f6f9;
   --color-surface: #ffffff;
-  --color-text: #18181b;
-  --color-text-muted: #52525b;
-  --color-border: #e4e4e7;
-  --color-primary: #4f46e5;
+  --color-surface-muted: #f7f6f9;
+  --color-selected: #e8e6e9;
+  --color-border: #e8e6e9;
+  --color-border-strong: #cdc7d0;
+  --color-text: #2b2830;
+  --color-text-secondary: #403c44;
+  --color-text-muted: #747076;
+  --color-text-disabled: #a79ea9;
+  --color-icon: #1c274c;
+  /* highlight card (reference) */
+  --color-highlight: #ffffe8;
+  --color-highlight-border: #e0e0ca;
+  /* SayAI brand (own) */
+  --color-primary: #0f766e;
   --color-on-primary: #ffffff;
-  --color-danger: #dc2626;
+  --color-strong: #2b2830; /* dark neutral buttons ("Start now") */
+  --color-on-strong: #ffffff;
+  /* status */
+  --color-recording: #c93838;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-cloud: #1d4ed8;
+  --color-danger: #c93838;
+  /* overlay pill (always dark, like the reference) */
+  --color-overlay: #1a181c;
+  --color-on-overlay: #f4f3f5;
+  --color-overlay-recording: #ed5353;
+
+  /* type */
+  --font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Crimson Text", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-base--line-height: 1.5;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-display: 36px;
+  --text-display--line-height: 1.2;
+  --tracking-display: -0.04em;
+  --tracking-body: -0.02em;
+
+  /* radius / shadow (spacing uses Tailwind's 4 px scale: p-6 = 24 px card padding) */
+  --radius-sm: 6px;
+  --radius-nav: 8px;
   --radius-card: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(43 40 48 / 0.06);
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.18);
 }
 
 @layer base {
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --color-bg: #0f0f12;
-      --color-surface: #18181b;
-      --color-text: #f4f4f5;
-      --color-text-muted: #a1a1aa;
-      --color-border: #27272a;
-      --color-primary: #818cf8;
-      --color-on-primary: #0f0f12;
+      --color-bg: #18171b;
+      --color-sidebar: #1f1d22;
+      --color-surface: #222025;
+      --color-surface-muted: #1f1d22;
+      --color-selected: #2e2b32;
+      --color-border: #2e2b32;
+      --color-border-strong: #45414a;
+      --color-text: #edebef;
+      --color-text-secondary: #cfcbd3;
+      --color-text-muted: #a39ea6;
+      --color-text-disabled: #6e6972;
+      --color-icon: #cfd6ee;
+      --color-highlight: #2a2818;
+      --color-highlight-border: #4a4630;
+      --color-primary: #2dd4bf;
+      --color-on-primary: #18171b;
+      --color-strong: #edebef;
+      --color-on-strong: #18171b;
+      --color-recording: #f87171;
+      --color-success: #4ade80;
+      --color-warning: #fbbf24;
+      --color-cloud: #60a5fa;
       --color-danger: #f87171;
     }
   }
   :root[data-theme="dark"] {
-    --color-bg: #0f0f12;
-    --color-surface: #18181b;
-    --color-text: #f4f4f5;
-    --color-text-muted: #a1a1aa;
-    --color-border: #27272a;
-    --color-primary: #818cf8;
-    --color-on-primary: #0f0f12;
+    --color-bg: #18171b;
+    --color-sidebar: #1f1d22;
+    --color-surface: #222025;
+    --color-surface-muted: #1f1d22;
+    --color-selected: #2e2b32;
+    --color-border: #2e2b32;
+    --color-border-strong: #45414a;
+    --color-text: #edebef;
+    --color-text-secondary: #cfcbd3;
+    --color-text-muted: #a39ea6;
+    --color-text-disabled: #6e6972;
+    --color-icon: #cfd6ee;
+    --color-highlight: #2a2818;
+    --color-highlight-border: #4a4630;
+    --color-primary: #2dd4bf;
+    --color-on-primary: #18171b;
+    --color-strong: #edebef;
+    --color-on-strong: #18171b;
+    --color-recording: #f87171;
+    --color-success: #4ade80;
+    --color-warning: #fbbf24;
+    --color-cloud: #60a5fa;
     --color-danger: #f87171;
   }
 }

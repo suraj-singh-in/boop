@@ -48,47 +48,52 @@ Check the community file's license on its Figma page (community files are usuall
 
 ## 3. Figma frame mapping (filled by T-002)
 
+Read 2026-12-03 through Chrome (Figma MCP not authenticated), so values are measured from the Design panel ("Selection colors", Typography), not exported variables. The file has three columns, each with a Components, a Hi-Fi Design and a Prototype section; the Hi-Fi frames are mostly the "Style" personalization flow.
+
 | Screen | Figma frame name | Node ID | Notes / deviations |
 |---|---|---|---|
-| S1 | _tbd_ | _tbd_ | |
-| S2 | _tbd_ | _tbd_ | |
-| S3 | _tbd_ | _tbd_ | Likely no equivalent in reference — design from components |
-| S4 | _tbd_ | _tbd_ | Likely no equivalent — design from components |
-| S5 | _tbd_ | _tbd_ | |
-| S6 | _tbd_ | _tbd_ | |
-| S7 | _tbd_ | _tbd_ | |
-| S8 | _tbd_ | _tbd_ | |
-| S9 | _tbd_ | _tbd_ | |
-| S10 | _tbd_ | _tbd_ | |
-| S11 | _tbd_ | _tbd_ | Likely no equivalent — design from components |
-| S12–S16 | _tbd_ | _tbd_ | |
-| S17 | _tbd_ | _tbd_ | The "Flow bar"/pill equivalent |
+| S1 | No frame — build from components | – | Use the modal-card pattern of the Styles flow (centred white card over the dimmed app) |
+| S2 | No frame — build from components | – | Same modal-card pattern |
+| S3 | No frame — build from components | – | |
+| S4 | No frame — build from components | – | Option cards follow the 3-card chooser in `Wisperflow_Styles_Responsive` |
+| S5 | No frame — build from components | – | Modal-card; the "You're all set!" frame is the closest layout |
+| S6 | Wisperflow_Home_Responsive | 13032:2705 | Sidebar + header ("Welcome back" + stat chips) + highlight card + "TODAY" time-stamped list. SayAI: no "Pro" badge, no referral items |
+| S7 | No frame — build from components | – | Reuse S6 list rows (time · text), add search + filters |
+| S8 | No frame — build from components | – | |
+| S9 | No frame — build from components | – | Sidebar has a "Notes" item; list = S6 rows |
+| S10 | No frame — build from components | – | |
+| S11 | No frame — build from components | – | |
+| S12–S16 | No frame — build from components | – | Tabs pattern from the Styles frame (underlined active tab) |
+| S17 | Wisperflow_VoiceInputting_Responsive (×5) | 13032:5938, 13032:2661 (+3 siblings) | Dark pill above the taskbar: idle handle, recording (waveform + red stop), "We couldn't hear you" error toast, "Transcript cancelled · Undo" toast. Components section names: *speak, voice detection, input on anywhere, successfully* |
+| (P1) | Wisperflow_Styles_Responsive (×10) | e.g. 13053:19837 | Per-app writing-style personalization — outside MVP |
 
 Screens without a matching frame are built from the extracted components and tokens, following the closest existing layout.
 
 ## 4. Design tokens (filled by T-002)
 
-Written to `apps/desktop/src/styles/tokens.css` (CSS variables, light + dark) and mirrored in `tailwind.config.ts`. Placeholders until extraction:
+Source of truth: `apps/desktop/src/styles/tokens.css` (Tailwind 4 `@theme`, light + dark; there is no `tailwind.config.ts`). *ref* = read from the Figma file; *own* = SayAI choice. The dark theme is SayAI's own (the reference has no dark frames). Values read visually are marked *approx.*
 
-```css
-:root {
-  /* colour — neutrals (from reference) */
-  --color-bg: #ffffff;          --color-surface: #f7f7f8;   --color-border: #e5e5ea;
-  --color-text: #111114;        --color-text-muted: #6b6b76;
-  /* colour — SayAI brand (own, chosen in T-002) */
-  --color-primary: #4f46e5;     --color-primary-contrast: #ffffff;
-  /* status */
-  --color-recording: #e5484d;   --color-success: #30a46c;   --color-warning: #f5a524;   --color-cloud: #0091ff;
-  /* type */
-  --font-sans: "Inter", system-ui, sans-serif;  --font-mono: "JetBrains Mono", monospace;
-  --text-xs: 12px; --text-sm: 13px; --text-md: 14px; --text-lg: 16px; --text-xl: 20px; --text-2xl: 28px;
-  /* spacing / radius / shadow */
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
-  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-pill: 999px;
-  --shadow-overlay: 0 8px 24px rgba(0,0,0,.18);
-}
-[data-theme="dark"] { /* filled by T-002 */ }
-```
+| Token | Light | Dark | Source |
+|---|---|---|---|
+| bg / surface | #FFFFFF | #18171B / #222025 | ref / own |
+| sidebar, surface-muted | #F7F6F9 | #1F1D22 | ref |
+| selected (nav item), border | #E8E6E9 | #2E2B32 | ref |
+| border-strong | #CDC7D0 | #45414A | ref |
+| text / secondary / muted / disabled | #2B2830 / #403C44 / #747076 / #A79EA9 | #EDEBEF / #CFCBD3 / #A39EA6 / #6E6972 | ref / own |
+| icon | #1C274C | #CFD6EE | ref |
+| highlight card fill / border | #FFFFE8 / #E0E0CA | #2A2818 / #4A4630 | ref |
+| strong button ("Start now") | #2B2830, text #FFFFFF | #EDEBEF, text #18171B | ref |
+| **primary** | **#0F766E** (teal) | **#2DD4BF** | own (reference brand is purple #753DB0 / #A16AFF) |
+| recording / danger | #C93838 | #F87171 | own (overlay red #ED5353 is ref) |
+| overlay pill | #1A181C, text #F4F3F5 | same | ref, approx. |
+| font display | Crimson Text 36, line 1.2, tracking −4% | | ref |
+| font UI | Inter 14, line 150%, tracking −2% (ref: SF Pro Text Medium 14) | | own substitute |
+| headings | 20 semibold ("Welcome back") | | ref, approx. |
+| card | radius 12, padding 24, gap 24, 1 px border | | ref |
+| nav item | height 36, gap 10, radius 8 | | ref (radius approx.) |
+| pill | radius 999 | | ref |
+
+Contrast (WCAG AA ≥ 4.5): primary on white 5.47; white on primary 5.47; primary on sidebar 5.08; dark primary on #18171B 9.58; muted text on white 4.86, on sidebar 4.51; dark muted on #18171B 6.79; text on highlight 14.30; #C93838 on white 5.11; #F87171 on dark 6.45; overlay red on pill 5.01.
 
 ## 5. Layout
 

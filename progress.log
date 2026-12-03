@@ -9,3 +9,4 @@
 2026-12-03 13:25 | T-000 | done      | CLAUDE   | rustc 1.100.1, node 24.14.1, pnpm 12.25.1, cmake 4.4.4, ollama 0.40.19, Vulkan SDK 1.4.363; MISS aider (LOCAL blocked), clang not on PATH (libclang OK)
 2026-12-03 13:55 | T-001 | done      | CLAUDE   | hand-written scaffold (template CLI blocked): 7 crates + Tauri 2.13/React 19/Vite 8/TS 5.9; placeholder logo+icons; .gitattributes eol=lf
 2026-12-03 14:15 | T-003 | done      | CLAUDE   | rustfmt/clippy cfg, ESLint 10 + ts-eslint strict, Prettier, Vitest 5 + RTL (jsdom 29: jsdom 30+ needs Node 24.15), Tailwind 4 @theme tokens, @/ alias; check.sh green
+2026-12-03 15:05 | T-002 | done      | CLAUDE   | Figma read via Chrome (MCP not authed): S6 + S17 frames mapped, others build-from-components; tokens light+dark, primary teal #0F766E (AA); CREDITS.md (license unverified); accidental layer hide in Figma draft undone immediately

@@ -48,7 +48,7 @@ Accept: doctor prints all OK, or missing items are listed for T-H01.
 Cargo workspace (`crates/*`, `apps/desktop/src-tauri`), pnpm workspace, Tauri 2 + React + TS + Vite app in `apps/desktop` (use `pnpm create tauri-app` options: React, TypeScript, pnpm, then move into place). Add empty crates: `sayai-core`, `sayai-audio`, `sayai-stt`, `sayai-ai`, `sayai-models`, `sayai-store`, `sayai-platform`, each with `lib.rs` and one passing test. Tauri identifier `app.sayai.desktop`, product name `SayAI`, Rust package name of `src-tauri` = `sayai-desktop` (scripts and Accept commands rely on this name). Add `ts-rs` and `serde` to `sayai-core` now so LOCAL tasks don't need to add dependencies.
 Accept: `cargo test --workspace --exclude sayai-desktop` and `pnpm -C apps/desktop build` succeed.
 
-### [ ] T-002 · CLAUDE · Figma sync (needs T-H02)
+### [x] T-002 · CLAUDE · Figma sync (needs T-H02)
 Run `/figma-sync`. Read the file starting at node `7002:5433`; list frames; fill `docs/UI_SPEC.md` §3 mapping; extract colours/type/spacing/radius/shadows into §4 and `apps/desktop/src/styles/tokens.css` (light + dark); choose SayAI's own primary colour (ADR-014); export icons that are generic (mic, pause, stop, check, warning, cloud) as SVG into `apps/desktop/src/assets/icons/` only if license allows; record license in `docs/CREDITS.md`.
 Accept: UI_SPEC §3 has no `_tbd_` rows for screens that exist in Figma; tokens.css has both themes; `pnpm -C apps/desktop build` passes.
 
@@ -458,3 +458,9 @@ Accept: Claude review.
 ### [ ] T-097 · CLAUDE · Release checklist
 Tick `docs/spec.md` §14 and TEST_PLAN §6; write `CHANGELOG.md` v0.1.0.
 Accept: all boxes ticked or explicitly deferred with reason.
+
+---
+
+## Later (P1/P2 — not MVP)
+
+- Per-app writing styles (Formal / Casual / Very casual for messages, work chats, email). Figma: `Wisperflow_Styles_Responsive` frames. Spec ref: none yet.
