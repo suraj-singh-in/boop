@@ -5,8 +5,9 @@ use serde::{Deserialize, Serialize};
 use crate::error::{ErrorCode, SayAIError};
 
 /// Tier of a model artifact.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
 #[serde(rename_all = "snake_case")]
+#[ts(export)]
 pub enum Tier {
     Fast,
     Balanced,

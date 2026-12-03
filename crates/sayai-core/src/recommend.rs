@@ -137,25 +137,6 @@ pub struct BenchmarkResult {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
-pub enum ModelTier {
-    Fast,
-    Balanced,
-    Quality,
-}
-
-impl From<Tier> for ModelTier {
-    fn from(t: Tier) -> Self {
-        match t {
-            Tier::Fast => ModelTier::Fast,
-            Tier::Balanced => ModelTier::Balanced,
-            Tier::Quality => ModelTier::Quality,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
 pub enum ResourceClass {
     Low,
     Moderate,
@@ -168,7 +149,7 @@ pub enum ResourceClass {
 pub struct ModelRecommendation {
     pub artifact_id: String,
     pub display_name: String,
-    pub tier: ModelTier,
+    pub tier: Tier,
     pub estimated_resource_class: ResourceClass,
     #[ts(type = "number")]
     pub size_bytes: u64,
@@ -236,6 +217,18 @@ struct GpuPick<'a> {
     backend: RuntimeCapability,
 }
 
+/// Disk and download sizes: decimal units (1 GB = 10^9 B), like `formatBytes` in the
+/// UI and the model sizes shown next to each model.
+fn fmt_disk_bytes(bytes: u64) -> String {
+    let b = bytes as f64;
+    if b >= 1e9 {
+        format!("{:.1} GB", b / 1e9)
+    } else {
+        format!("{} MB", (b / 1e6).round() as u64)
+    }
+}
+
+/// Memory (RAM/VRAM): binary units, labelled GB the way memory is sold ("16 GB").
 fn fmt_bytes(bytes: u64) -> String {
     let b = bytes as f64;
     if b >= GIB {
@@ -423,8 +416,8 @@ fn evaluate(
         Some(free) if *free < required_disk => {
             return Err(infeasible(format!(
                 "Needs about {} of free disk space; only {} is free.",
-                fmt_bytes(required_disk),
-                fmt_bytes(*free)
+                fmt_disk_bytes(required_disk),
+                fmt_disk_bytes(*free)
             )));
         }
         Some(_) => {}
@@ -535,7 +528,7 @@ fn evaluate(
         rec: ModelRecommendation {
             artifact_id: art.id.clone(),
             display_name: art.display_name.clone(),
-            tier: art.tier.into(),
+            tier: art.tier,
             estimated_resource_class: resource_class(art, backend, policy),
             size_bytes: art.size_bytes,
             required_disk_bytes: required_disk,
