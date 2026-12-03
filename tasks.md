@@ -108,7 +108,7 @@ Accept: `cargo test -p sayai-core capture_fsm`.
 `sayai-core/src/normalize.rs`: trim, collapse whitespace, remove whisper artefacts (`[BLANK_AUDIO]`, `(music)`, `[ Silence ]`, leading `- `), capitalize first letter, ensure single space after `.?!`. Never change words. Tests with 15+ cases.
 Accept: `cargo test -p sayai-core normalize`.
 
-### [~] T-017 · LOCAL · Exporters
+### [x] T-017 · LOCAL · Exporters
 `sayai-core/src/export.rs`: `to_txt`, `to_markdown(title, meta, segments)`, `to_json`, `to_srt(segments)`, `to_vtt(segments)` with correct timestamp formats (`HH:MM:SS,mmm` / `HH:MM:SS.mmm`). Segments without times → SRT returns error `INVALID_EXPORT`.
 Accept: `cargo test -p sayai-core export` (HIST-02).
 
