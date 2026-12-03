@@ -23,6 +23,7 @@ pub mod secrets;
 pub mod settings;
 pub mod trigger;
 pub mod vad;
+pub mod wav;
 
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-core";
