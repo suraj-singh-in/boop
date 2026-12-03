@@ -268,7 +268,7 @@ Accept: `cargo test -p sayai-desktop settings_cmd secrets`.
 
 ## Phase 5 — Speech providers + session engine (T-050 – T-059)
 
-### [ ] T-050 · CLAUDE · SpeechProvider trait, registry, contract tests
+### [x] T-050 · CLAUDE · SpeechProvider trait, registry, contract tests
 `sayai-stt`: trait per API_CONTRACTS §2.1, registry (by id), `contract_tests.rs` macro every provider runs (empty audio → empty result not error; cancellation honoured; error mapping), `MockSttProvider`. (Trait and `MockSttProvider` landed early with T-026; `session_id` is a `String`, not `Uuid`. Remaining: registry + contract-test macro.)
 Accept: `cargo test -p sayai-stt`.
 

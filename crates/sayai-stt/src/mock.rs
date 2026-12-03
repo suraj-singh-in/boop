@@ -67,6 +67,11 @@ impl SpeechProvider for MockSttProvider {
         req: TranscribeRequest,
         cancel: CancellationToken,
     ) -> Result<Vec<TranscriptSegment>, SayAIError> {
+        // Empty audio is a valid, empty result (not an error) — answered without work,
+        // like every real provider should.
+        if req.audio.is_empty() {
+            return Ok(Vec::new());
+        }
         tokio::select! {
             () = cancel.cancelled() => {
                 return Err(SayAIError::new(ErrorCode::Internal, "transcription cancelled"));
@@ -75,10 +80,6 @@ impl SpeechProvider for MockSttProvider {
         }
         if let Some(code) = self.fail_with {
             return Err(SayAIError::new(code, "mock provider failure").retryable());
-        }
-        // Empty audio is a valid, empty result (not an error).
-        if req.audio.is_empty() {
-            return Ok(Vec::new());
         }
         let duration_ms = req.audio.len() as u64 * 1000 / u64::from(req.sample_rate_hz.max(1));
         Ok(vec![TranscriptSegment {
