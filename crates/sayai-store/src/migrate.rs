@@ -17,8 +17,34 @@ pub struct Migration {
     pub sql: &'static str,
 }
 
-/// The app's migrations, in order. T-041 adds 0001-0005 via `include_str!`.
-pub const MIGRATIONS: &[Migration] = &[];
+/// The app's migrations, in order.
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "0001_init",
+        sql: include_str!("../migrations/0001_init.sql"),
+    },
+    Migration {
+        version: 2,
+        name: "0002_history",
+        sql: include_str!("../migrations/0002_history.sql"),
+    },
+    Migration {
+        version: 3,
+        name: "0003_notes_ai",
+        sql: include_str!("../migrations/0003_notes_ai.sql"),
+    },
+    Migration {
+        version: 4,
+        name: "0004_search",
+        sql: include_str!("../migrations/0004_search.sql"),
+    },
+    Migration {
+        version: 5,
+        name: "0005_benchmarks",
+        sql: include_str!("../migrations/0005_benchmarks.sql"),
+    },
+];
 
 const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY,

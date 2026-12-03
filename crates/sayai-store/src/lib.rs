@@ -3,6 +3,9 @@
 pub mod db;
 pub mod migrate;
 
+#[cfg(test)]
+mod schema_tests;
+
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-store";
 

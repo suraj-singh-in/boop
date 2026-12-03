@@ -224,7 +224,7 @@ Accept: `cargo test -p sayai-desktop recommendations_cmd` with fixture profile.
 `sayai-store/src/migrate.rs`: embed `migrations/*.sql` (`include_str!`), apply in order in transactions, record in `schema_migrations`, refuse newer DB versions. Tests on temp DB.
 Accept: `cargo test -p sayai-store migrate`.
 
-### [ ] T-041 · LOCAL · Migrations 0001–0005
+### [x] T-041 · LOCAL · Migrations 0001–0005
 Write SQL from `docs/DATA_MODEL.md` exactly (tables, CHECKs, indexes, FTS5). Decision for retention `none`: don't persist dictation sessions at all (record in DECISIONS if changed).
 Accept: `cargo test -p sayai-store schema` (asserts tables/indexes exist; FTS5 available).
 
