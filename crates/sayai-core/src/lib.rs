@@ -4,6 +4,7 @@ pub mod capture_fsm;
 pub mod catalogue;
 pub mod domain;
 pub mod error;
+pub mod events;
 pub mod export;
 pub mod hold_key;
 pub mod hotkey;

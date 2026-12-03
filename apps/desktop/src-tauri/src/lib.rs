@@ -1,6 +1,7 @@
 //! SayAI desktop shell: wires Tauri to the SayAI crates.
 
 pub mod hotkeys;
+pub mod overlay;
 
 /// Starts the Tauri application. Exits the process if the runtime cannot start.
 pub fn run() {

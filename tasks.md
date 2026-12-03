@@ -151,7 +151,7 @@ Accept: manual: hold/release logs one Start + one Stop; unit test for event mapp
 `sayai-platform/src/insertion/windows.rs`: foreground window check (skip own process), clipboard snapshot/restore with `arboard`, Ctrl+V with `enigo`, typing fallback, copy-only fallback, idempotency token set. Trait + `MockInserter` + fake clipboard for tests (INS-02, INS-03).
 Accept: `cargo test -p sayai-platform insertion` + manual paste into Notepad.
 
-### [ ] T-025 · CLAUDE · Overlay window
+### [x] T-025 · CLAUDE · Overlay window
 Second Tauri window `overlay` (transparent, no decorations, always on top, skip taskbar, not focusable; apply `WS_EX_NOACTIVATE` if needed), positioned bottom-centre of the monitor with the cursor; show/hide driven by `capture_state_changed`. React entry `src/overlay/main.tsx` with placeholder UI.
 Accept: manual: overlay appears on hold without stealing focus from Notepad (typing continues in Notepad after release).
 

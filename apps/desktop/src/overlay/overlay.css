@@ -1,0 +1,6 @@
+/* The overlay window is transparent; only the pill is painted. */
+html,
+body.overlay-body {
+  background: transparent;
+  overflow: hidden;
+}
