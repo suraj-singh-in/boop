@@ -227,10 +227,10 @@ fn check_export_path(path: &str, format: ExportFormat) -> Result<(), SayAIError>
         .and_then(|e| e.to_str())
         .is_some_and(|e| e.eq_ignore_ascii_case(format.extension()));
     if !ext_ok {
-        return Err(invalid_path(&format!(
-            "export file must end in .{}",
-            format.extension()
-        )));
+        return Err(SayAIError::new(
+            ErrorCode::InvalidExport,
+            format!("export file must end in .{}", format.extension()),
+        ));
     }
     Ok(())
 }
@@ -500,7 +500,11 @@ mod history_cmd {
         assert_eq!(e.code, ErrorCode::InvalidPath);
         let wrong = dir.join("out.md").to_string_lossy().into_owned();
         let e = write_export(&c, "t1", ExportFormat::Txt, &wrong).unwrap_err();
-        assert_eq!(e.code, ErrorCode::InvalidPath);
+        assert_eq!(
+            e.code,
+            ErrorCode::InvalidExport,
+            "format problem, not a path problem"
+        );
         assert!(!dir.join("out.md").exists());
         let e = write_export(&c, "t1", ExportFormat::Txt, &dir_s).unwrap_err();
         assert_eq!(e.code, ErrorCode::InvalidPath);

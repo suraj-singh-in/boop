@@ -128,7 +128,7 @@ pub fn update(conn: &Connection, row: &ProviderConfigRow) -> Result<(), SayAIErr
         )
         .map_err(|e| db_err("could not update provider", &e))?;
     if n == 0 {
-        return Err(SayAIError::new(ErrorCode::Internal, "provider not found"));
+        return Err(SayAIError::new(ErrorCode::DbError, "provider not found"));
     }
     Ok(())
 }
@@ -220,7 +220,7 @@ mod repo_tests {
     #[test]
     fn repo_providers_update_missing_errors() {
         let err = update(&conn(), &row("nope", json!({}))).unwrap_err();
-        assert_eq!(err.code, ErrorCode::Internal);
+        assert_eq!(err.code, ErrorCode::DbError);
     }
 
     #[test]
