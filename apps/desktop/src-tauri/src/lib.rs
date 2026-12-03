@@ -13,6 +13,7 @@ pub mod models;
 pub mod notes_commands;
 pub mod overlay;
 pub mod session;
+pub mod settings_commands;
 pub mod tray;
 
 use std::sync::{Arc, Mutex};
@@ -59,6 +60,11 @@ pub fn run() {
             hardware::rescan_hardware,
             model_root::get_model_root,
             model_root::set_model_root,
+            settings_commands::get_settings,
+            settings_commands::update_settings,
+            settings_commands::set_secret,
+            settings_commands::has_secret,
+            settings_commands::delete_secret,
             model_commands::download_model,
             model_commands::cancel_model_download,
             model_commands::list_installed_models,
@@ -107,23 +113,12 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     });
 
     let mut hotkeys = HotkeyManager::default();
-    let trigger_target = Arc::clone(&coordinator);
-    let trigger_app = app.clone();
-    let mode = settings.hotkeys.mode;
     if let Err(err) = hotkeys.apply(
         app,
         &settings.hotkeys,
-        Arc::new(move |signal| {
-            // Dictation wins over a running microphone test: one stream, one level feed.
-            if signal == sayai_core::trigger::TriggerSignal::Pressed {
-                if let Some(tester) = trigger_app.try_state::<MicTester>() {
-                    tester.stop();
-                }
-            }
-            trigger_target.handle_trigger(mode, signal);
-        }),
+        trigger_handler(app, &coordinator, settings.hotkeys.mode),
     ) {
-        // The Settings screen (T-049) will surface this; the app still runs.
+        // Settings shows the hotkey problem; the app still runs.
         eprintln!("SayAI hotkey unavailable: {err}");
     }
 
@@ -146,6 +141,10 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     app.manage(model_commands::init(app, Arc::clone(&db))?);
     app.manage(hardware::HardwareCache::default());
+    // API keys live only in Windows Credential Manager (SECURITY_PRIVACY §4).
+    app.manage(settings_commands::Secrets(Arc::new(
+        sayai_platform::secrets::VaultStore,
+    )));
     app.manage(model_root::SettingsState::new(
         settings.clone(),
         Some(Arc::clone(&db)),
@@ -156,6 +155,26 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));
     Ok(())
+}
+
+/// What the dictation hotkey does: start/stop capture via the coordinator. Used at
+/// startup and when settings change the hotkey.
+pub fn trigger_handler(
+    app: &AppHandle,
+    coordinator: &Arc<Coordinator>,
+    mode: sayai_core::settings::HotkeyMode,
+) -> hotkeys::SignalHandler {
+    let target = Arc::clone(coordinator);
+    let app = app.clone();
+    Arc::new(move |signal| {
+        // Dictation wins over a running microphone test: one stream, one level feed.
+        if signal == sayai_core::trigger::TriggerSignal::Pressed {
+            if let Some(tester) = app.try_state::<MicTester>() {
+                tester.stop();
+            }
+        }
+        target.handle_trigger(mode, signal);
+    })
 }
 
 fn show_main<R: tauri::Runtime>(app: &AppHandle<R>) {

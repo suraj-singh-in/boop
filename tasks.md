@@ -260,7 +260,7 @@ Accept: `cargo test -p sayai-desktop history_cmd`.
 `list_notes`, `get_note`, `create_note`, `update_note`, `delete_note`, `export_note`.
 Accept: `cargo test -p sayai-desktop notes_cmd`.
 
-### [ ] T-049 · CLAUDE · Settings commands + secrets
+### [x] T-049 · CLAUDE · Settings commands + secrets
 `get_settings`, `update_settings` (validate, persist, emit `settings_changed`, re-register hotkey), `set_secret`/`delete_secret`/`has_secret` with `keyring` (service `SayAI`), mask metadata. Test PRIV-04 (DB dump + log scan for the fake key).
 Accept: `cargo test -p sayai-desktop settings_cmd secrets`.
 

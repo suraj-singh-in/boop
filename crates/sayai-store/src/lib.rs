@@ -6,6 +6,7 @@ pub mod repo;
 pub mod retention;
 
 /// Re-exported so callers can hold a connection without depending on rusqlite.
+pub use rusqlite::types as rusqlite_types;
 pub use rusqlite::Connection;
 
 #[cfg(test)]

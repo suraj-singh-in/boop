@@ -34,16 +34,20 @@ impl SettingsState {
     }
 
     /// Validates, saves, then updates memory — a failed save changes nothing.
-    fn set_model_root(&self, root: String) -> Result<(), SayAIError> {
-        let mut guard = self.current.lock().unwrap_or_else(|p| p.into_inner());
-        let mut next = guard.clone();
-        next.model_root = root;
+    pub fn replace(&self, next: AppSettings) -> Result<(), SayAIError> {
         next.validate()?;
+        let mut guard = self.current.lock().unwrap_or_else(|p| p.into_inner());
         if let Some(db) = &self.db {
             crate::app_db::save_settings(db, &next)?;
         }
         *guard = next;
         Ok(())
+    }
+
+    fn set_model_root(&self, root: String) -> Result<(), SayAIError> {
+        let mut next = self.get();
+        next.model_root = root;
+        self.replace(next)
     }
 }
 

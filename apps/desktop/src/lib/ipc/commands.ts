@@ -4,6 +4,8 @@ import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
+import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
+import type { SecretStatus } from "@/lib/ipc/generated/SecretStatus";
 import type { ProcessingLocation } from "@/lib/ipc/generated/ProcessingLocation";
 import type { TranscriptDocument } from "@/lib/ipc/generated/TranscriptDocument";
 import type { ModelRootInfo } from "@/lib/ipc/generated/ModelRootInfo";
@@ -220,4 +222,29 @@ export function exportTranscript(
   path: string,
 ): Promise<string> {
   return call("export_transcript", { transcriptId, format, path });
+}
+
+export function getSettings(): Promise<AppSettings> {
+  return call("get_settings");
+}
+
+/** Validates and saves; re-registers the hotkey if it changed (old one kept on failure). */
+export function updateSettings(next: AppSettings): Promise<AppSettings> {
+  return call("update_settings", { next });
+}
+
+/**
+ * Stores an API key in Windows Credential Manager and returns only its mask
+ * (e.g. "sk-ant-…a1b2"). Never keep the key in UI state after calling this.
+ */
+export function setSecret(secretRef: string, value: string): Promise<string> {
+  return call("set_secret", { secretRef, value });
+}
+
+export function hasSecret(secretRef: string): Promise<SecretStatus> {
+  return call("has_secret", { secretRef });
+}
+
+export function deleteSecret(secretRef: string): Promise<void> {
+  return call("delete_secret", { secretRef });
 }

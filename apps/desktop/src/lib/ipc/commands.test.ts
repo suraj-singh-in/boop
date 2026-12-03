@@ -20,6 +20,11 @@ import {
   getCaptureState,
   getHardwareProfile,
   getModelRoot,
+  deleteSecret,
+  getSettings,
+  hasSecret,
+  setSecret,
+  updateSettings,
   activateModel,
   cancelModelDownload,
   deleteModel,
@@ -242,5 +247,28 @@ describe("history commands", () => {
       format: "srt",
       path: String.raw`C:\a.srt`,
     });
+  });
+});
+
+describe("settings and secret commands", () => {
+  it("send the right names and never return the secret", async () => {
+    mockInvoke.mockResolvedValue("sk-ant-…a1b2");
+    await expect(setSecret("provider/claude", "sk-ant-real")).resolves.toBe("sk-ant-…a1b2");
+    expect(mockInvoke).toHaveBeenLastCalledWith("set_secret", {
+      secretRef: "provider/claude",
+      value: "sk-ant-real",
+    });
+    mockInvoke.mockResolvedValue({ exists: true, mask: "sk-ant-…a1b2" });
+    await expect(hasSecret("provider/claude")).resolves.toEqual({
+      exists: true,
+      mask: "sk-ant-…a1b2",
+    });
+    mockInvoke.mockResolvedValue(undefined);
+    await deleteSecret("provider/claude");
+    expect(mockInvoke).toHaveBeenLastCalledWith("delete_secret", { secretRef: "provider/claude" });
+    mockInvoke.mockResolvedValue({});
+    await getSettings();
+    await updateSettings({} as never);
+    expect(mockInvoke).toHaveBeenLastCalledWith("update_settings", { next: {} });
   });
 });

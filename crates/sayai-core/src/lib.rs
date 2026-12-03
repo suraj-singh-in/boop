@@ -19,6 +19,7 @@ pub mod policy;
 pub mod recommend;
 pub mod redact;
 pub mod ringbuf;
+pub mod secrets;
 pub mod settings;
 pub mod trigger;
 pub mod vad;
