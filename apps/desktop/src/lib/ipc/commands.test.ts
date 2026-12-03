@@ -4,6 +4,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { invoke } from "@tauri-apps/api/core";
 import {
+  acceptProviderDisclosure,
   cancelCapture,
   createNote,
   deleteNote,
@@ -295,6 +296,8 @@ describe("speech provider commands", () => {
     expect(mockInvoke).toHaveBeenLastCalledWith("select_speech_provider", { id: "groq-1" });
     await deleteSpeechProvider("groq-1");
     expect(mockInvoke).toHaveBeenLastCalledWith("delete_speech_provider", { id: "groq-1" });
+    await acceptProviderDisclosure("groq-1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("accept_provider_disclosure", { id: "groq-1" });
   });
 
   it("surfaces backend errors as SayAIErrorException", async () => {

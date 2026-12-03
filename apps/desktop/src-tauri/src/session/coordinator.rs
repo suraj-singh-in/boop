@@ -635,9 +635,12 @@ mod tests {
         finals: Mutex<Vec<TranscriptFinal>>,
     }
 
+    /// (mode, normalized text, insertion outcome, segment start times) per save.
+    type SavedSession = (CaptureMode, String, Option<InsertOutcome>, Vec<u64>);
+
     /// Records what would be saved.
     #[derive(Default)]
-    struct RecordingHistory(Mutex<Vec<(CaptureMode, String, Option<InsertOutcome>, Vec<u64>)>>);
+    struct RecordingHistory(Mutex<Vec<SavedSession>>);
 
     impl HistorySink for RecordingHistory {
         fn save(&self, s: &FinishedSession<'_>) -> Result<(), SayAIError> {

@@ -304,7 +304,7 @@ Accept: `cargo test -p sayai-core polish`.
 Wire T-053 into the running app; manual: offline (Wi-Fi off) dictation into Notepad with `whisper-base-en`, then `large-v3-turbo-q5_0` on Vulkan; log latency p50/p90 in perf-log.
 Accept: manual + perf-log entry. Then ask for T-H04 (real text).
 
-### [ ] T-059 · LOCAL · Cloud disclosure record
+### [x] T-059 · LOCAL · Cloud disclosure record
 Store per-provider "disclosure accepted" flag in provider config; command `accept_provider_disclosure`; coordinator refuses cloud provider use until accepted (`CLOUD_DISCLOSURE_REQUIRED` → add code).
 Accept: `cargo test -p sayai-desktop disclosure`.
 

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use sayai_core::domain::CaptureMode;
-use sayai_core::error::SayAIError;
+use sayai_core::error::{ErrorAction, ErrorCode, SayAIError};
 use sayai_core::settings::HistoryRetention;
 use sayai_store::repo::{history, notes};
 use sayai_stt::{ProviderRegistry, SpeechProvider};
@@ -20,6 +20,8 @@ pub struct AppProviders<R: Runtime> {
     pub app: AppHandle<R>,
     pub registry: Arc<ProviderRegistry>,
     pub models: Arc<ModelManager>,
+    /// Read for the cloud disclosure record.
+    pub db: crate::app_db::Db,
     /// The loaded whisper provider and the model file it was built for; reused while
     /// the model stays the same so it stays warm between dictations.
     whisper: Mutex<Option<(PathBuf, Arc<dyn SpeechProvider>)>>,
@@ -30,11 +32,13 @@ impl<R: Runtime> AppProviders<R> {
         app: AppHandle<R>,
         registry: Arc<ProviderRegistry>,
         models: Arc<ModelManager>,
+        db: crate::app_db::Db,
     ) -> Self {
         Self {
             app,
             registry,
             models,
+            db,
             whisper: Mutex::new(None),
         }
     }
@@ -86,12 +90,32 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
                 model_id: Some(artifact),
             });
         }
+        {
+            let conn = self.db.lock().unwrap_or_else(|p| p.into_inner());
+            check_disclosure(&conn, &settings.active_speech_provider_id)?;
+        }
         Ok(ActiveProvider {
             provider: self.registry.get(&settings.active_speech_provider_id)?,
             language,
             model_id: None,
         })
     }
+}
+
+/// Refuses an online provider whose cloud disclosure was not accepted (SECURITY_PRIVACY §6).
+pub fn check_disclosure(
+    conn: &sayai_store::Connection,
+    provider_id: &str,
+) -> Result<(), SayAIError> {
+    if crate::speech_providers::disclosure_accepted(conn, provider_id)? {
+        return Ok(());
+    }
+    Err(SayAIError::new(
+        ErrorCode::CloudDisclosureRequired,
+        "Confirm what is sent to this online provider in Settings before using it.",
+    )
+    .with_action(ErrorAction::OpenSettings)
+    .with_detail("providerId", provider_id))
 }
 
 /// Saves finished sessions to the database, honouring the retention setting.
@@ -203,6 +227,49 @@ mod wiring_tests {
             language: Some("en".into()),
             model_id: Some("whisper-base-en".into()),
         }
+    }
+
+    #[test]
+    fn disclosure_check_refuses_cloud_until_accepted() {
+        use crate::speech_providers::{accept_disclosure, save, SpeechProviderInput};
+        use sayai_platform::secrets::MemoryStore;
+        let db = db();
+        let conn = db.lock().unwrap();
+        let (store, registry) = (MemoryStore::default(), ProviderRegistry::new());
+        let input = |url: &str| SpeechProviderInput {
+            id: Some("p1".into()),
+            preset: "custom".into(),
+            display_name: "P1".into(),
+            base_url: Some(url.into()),
+            model: "m".into(),
+            response_format: None,
+            timeout_ms: None,
+            api_key: None,
+        };
+        save(
+            &conn,
+            &store,
+            &registry,
+            "x",
+            input("https://api.example.com/v1"),
+        )
+        .unwrap();
+        let err = check_disclosure(&conn, "p1").unwrap_err();
+        assert_eq!(err.code, ErrorCode::CloudDisclosureRequired);
+        assert_eq!(err.action, Some(ErrorAction::OpenSettings));
+        assert_eq!(err.details["providerId"], "p1");
+        accept_disclosure(&conn, "p1").unwrap();
+        assert!(check_disclosure(&conn, "p1").is_ok());
+        assert!(check_disclosure(&conn, WHISPER_PROVIDER_ID).is_ok());
+        save(
+            &conn,
+            &store,
+            &registry,
+            "x",
+            input("http://127.0.0.1:9/v1"),
+        )
+        .unwrap();
+        assert!(check_disclosure(&conn, "p1").is_ok(), "loopback needs none");
     }
 
     #[test]

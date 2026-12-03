@@ -78,6 +78,8 @@ pub struct SpeechProviderInfo {
     pub has_key: bool,
     pub key_mask: Option<String>,
     pub is_active: bool,
+    /// True when no disclosure is needed (local) or the user accepted it (SECURITY_PRIVACY §6).
+    pub disclosure_accepted: bool,
 }
 
 fn invalid(msg: &str) -> SayAIError {
@@ -189,7 +191,50 @@ fn local_info(display_name: &str, is_active: bool) -> SpeechProviderInfo {
         has_key: false,
         key_mask: None,
         is_active,
+        disclosure_accepted: true,
     }
+}
+
+const DISCLOSURE_KEY: &str = "disclosureAcceptedAt";
+
+fn normalized_url(u: &str) -> &str {
+    u.trim().trim_end_matches('/')
+}
+
+/// Local (loopback) providers never need a disclosure; online ones need the stored stamp.
+fn row_disclosed(row: &ProviderConfigRow) -> bool {
+    let local =
+        provider_from_row(row, None).is_ok_and(|p| p.location() == ProcessingLocation::Local);
+    local || str_field(&row.config_json, DISCLOSURE_KEY).is_some()
+}
+
+/// Whether `provider_id` may be used: the built-in local provider and loopback
+/// endpoints always; online providers only after `accept_disclosure`. A provider that
+/// has no saved row (nothing to disclose) counts as accepted.
+pub fn disclosure_accepted(conn: &Connection, provider_id: &str) -> Result<bool, SayAIError> {
+    if provider_id == WHISPER_PROVIDER_ID {
+        return Ok(true);
+    }
+    Ok(providers::get(conn, provider_id)?
+        .filter(|r| r.provider_type == "speech" && r.kind == KIND_OPENAI)
+        .is_none_or(|r| row_disclosed(&r)))
+}
+
+/// Records that the user confirmed the cloud disclosure (D1) for this provider.
+pub fn accept_disclosure(conn: &Connection, provider_id: &str) -> Result<(), SayAIError> {
+    let mut row = providers::get(conn, provider_id)?
+        .filter(|r| r.provider_type == "speech" && r.kind == KIND_OPENAI)
+        .ok_or_else(|| invalid("that speech provider is not set up"))?;
+    let stamp: String = conn
+        .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |r| {
+            r.get(0)
+        })
+        .map_err(internal)?;
+    match row.config_json.as_object_mut() {
+        Some(o) => o.insert(DISCLOSURE_KEY.into(), Value::String(stamp)),
+        None => return Err(invalid("provider settings are malformed")),
+    };
+    providers::update(conn, &row)
 }
 
 fn info_for_row(
@@ -218,6 +263,7 @@ fn info_for_row(
         has_key,
         key_mask,
         is_active: row.id == active_id,
+        disclosure_accepted: row_disclosed(row),
     })
 }
 
@@ -291,18 +337,28 @@ pub fn save(
     if !(MIN_TIMEOUT_MS..=MAX_TIMEOUT_MS).contains(&timeout_ms) {
         return Err(invalid("timeout must be between 0.1 and 600 seconds"));
     }
+    // An acceptance survives edits, but a different host needs a new disclosure.
+    let kept_acceptance = existing.as_ref().and_then(|e| {
+        let same_host = str_field(&e.config_json, "baseUrl")
+            .is_some_and(|old| normalized_url(&old) == normalized_url(&base_url));
+        str_field(&e.config_json, DISCLOSURE_KEY).filter(|_| same_host)
+    });
+    let mut config_json = json!({
+        "preset": input.preset,
+        "baseUrl": base_url,
+        "model": model,
+        "responseFormat": format_name(response_format),
+        "timeoutMs": timeout_ms,
+    });
+    if let (Some(stamp), Some(o)) = (kept_acceptance, config_json.as_object_mut()) {
+        o.insert(DISCLOSURE_KEY.into(), Value::String(stamp));
+    }
     let row = ProviderConfigRow {
         id: id.clone(),
         provider_type: "speech".into(),
         kind: KIND_OPENAI.into(),
         display_name: display_name.to_string(),
-        config_json: json!({
-            "preset": input.preset,
-            "baseUrl": base_url,
-            "model": model,
-            "responseFormat": format_name(response_format),
-            "timeoutMs": timeout_ms,
-        }),
+        config_json,
         secret_ref: Some(secret_ref.clone()),
         is_enabled: true,
         created_at: String::new(),
@@ -502,7 +558,17 @@ pub async fn delete_speech_provider(
     blocking(move || delete(&lock(&db), store.as_ref(), &registry, &active, &id)).await
 }
 
-/// "Test connection": blocked in Local-only mode for online providers.
+/// Records the user's confirmation of the cloud disclosure dialog (D1).
+#[tauri::command]
+pub async fn accept_provider_disclosure(db: State<'_, Db>, id: String) -> Result<(), SayAIError> {
+    let db = Arc::clone(&db);
+    blocking(move || accept_disclosure(&lock(&db), &id)).await
+}
+
+/// "Test connection": blocked in Local-only mode for online providers. It is allowed
+/// before the disclosure is accepted on purpose: it sends only 2 s of generated
+/// silence (no user audio or text), and the user needs a working test before they can
+/// sensibly confirm the disclosure for that host. Dictation and notes are gated.
 #[tauri::command]
 pub async fn test_speech_provider(
     db: State<'_, Db>,
@@ -766,6 +832,53 @@ mod speech_providers_cmd {
         local.id = Some("loop".into());
         save_in(&e, local).unwrap();
         assert!(prepare_test(&e.conn, &e.store, &e.policy, "loop").is_ok());
+    }
+
+    #[test]
+    fn disclosure_new_cloud_provider_is_not_accepted_until_accepted() {
+        let e = env(false);
+        let info = save_in(&e, input("https://api.example.com/v1", Some(KEY))).unwrap();
+        assert!(!info.disclosure_accepted);
+        assert!(!disclosure_accepted(&e.conn, "custom-one").unwrap());
+        accept_disclosure(&e.conn, "custom-one").unwrap();
+        assert!(disclosure_accepted(&e.conn, "custom-one").unwrap());
+        let all = list(&e.conn, &e.store, &active(&e)).unwrap();
+        assert!(all.iter().all(|i| i.disclosure_accepted));
+        let row = providers::get(&e.conn, "custom-one").unwrap().unwrap();
+        let stamp = str_field(&row.config_json, DISCLOSURE_KEY).unwrap();
+        assert!(stamp.ends_with('Z') && stamp.contains('T'), "{stamp}");
+    }
+
+    #[test]
+    fn disclosure_list_reports_the_flag_per_provider() {
+        let e = env(false);
+        save_in(&e, input("https://api.example.com/v1", Some(KEY))).unwrap();
+        let all = list(&e.conn, &e.store, &active(&e)).unwrap();
+        assert!(all[0].disclosure_accepted, "whisper-local");
+        assert!(!all[1].disclosure_accepted);
+        assert!(accept_disclosure(&e.conn, "nope").is_err());
+    }
+
+    #[test]
+    fn disclosure_loopback_and_local_need_no_acceptance() {
+        let e = env(false);
+        let info = save_in(&e, input("http://127.0.0.1:8000/v1", None)).unwrap();
+        assert!(info.disclosure_accepted);
+        assert!(disclosure_accepted(&e.conn, "custom-one").unwrap());
+        assert!(disclosure_accepted(&e.conn, WHISPER_PROVIDER_ID).unwrap());
+    }
+
+    #[test]
+    fn disclosure_survives_model_edit_but_not_a_new_host() {
+        let e = env(false);
+        save_in(&e, input("https://api.example.com/v1", Some(KEY))).unwrap();
+        accept_disclosure(&e.conn, "custom-one").unwrap();
+        let mut edit = input("https://api.example.com/v1/", None);
+        edit.model = "other-model".into();
+        assert!(save_in(&e, edit).unwrap().disclosure_accepted);
+        let moved = save_in(&e, input("https://other.example.org/v1", None)).unwrap();
+        assert!(!moved.disclosure_accepted);
+        assert!(!disclosure_accepted(&e.conn, "custom-one").unwrap());
     }
 
     #[test]

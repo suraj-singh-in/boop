@@ -275,6 +275,8 @@ export interface SpeechProviderInfo {
   /** Masked key such as "sk-…a1b2"; never the key. */
   keyMask: string | null;
   isActive: boolean;
+  /** False for an online provider whose cloud disclosure (D1) is still unconfirmed. */
+  disclosureAccepted: boolean;
 }
 
 export function listSpeechProviders(): Promise<SpeechProviderInfo[]> {
@@ -297,6 +299,11 @@ export function testSpeechProvider(id: string): Promise<void> {
 
 export function selectSpeechProvider(id: string): Promise<void> {
   return call("select_speech_provider", { id });
+}
+
+/** Records the user's confirmation of the cloud disclosure dialog for this provider. */
+export function acceptProviderDisclosure(id: string): Promise<void> {
+  return call("accept_provider_disclosure", { id });
 }
 
 /** Notes: stop capturing until resumed; nothing is recorded while paused. */

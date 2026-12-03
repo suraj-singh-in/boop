@@ -90,7 +90,8 @@ pub fn run() {
             speech_providers::save_speech_provider,
             speech_providers::delete_speech_provider,
             speech_providers::test_speech_provider,
-            speech_providers::select_speech_provider
+            speech_providers::select_speech_provider,
+            speech_providers::accept_provider_disclosure
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
@@ -135,6 +136,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             app.clone(),
             Arc::clone(&registry),
             Arc::clone(&models),
+            Arc::clone(&db),
         )),
         inserter: inserter(&settings)?,
         events: Arc::new(TauriSink::new(app.clone())),
