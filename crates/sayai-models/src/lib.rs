@@ -1,5 +1,6 @@
 //! Model catalogue, downloads and verification.
 
+pub mod download;
 pub mod preflight;
 
 /// Crate name, used in diagnostics.

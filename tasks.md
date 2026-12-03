@@ -199,7 +199,7 @@ Accept: `cargo test -p sayai-core recommend`.
 `sayai-core/src/models_preflight.rs` (pure given inputs): required space rule (size × 1.1 + 200 MB), root must be absolute, existing dir check result passed in. `sayai-models` adds the I/O wrapper (write-test file, free space).
 Accept: `cargo test -p sayai-core models_preflight` + `cargo test -p sayai-models preflight`.
 
-### [ ] T-036 · CLAUDE · Downloader with resume + verification
+### [x] T-036 · CLAUDE · Downloader with resume + verification
 `sayai-models/src/download.rs`: reqwest streaming, redirects, Range resume with ETag, streaming SHA-256, progress throttled 250 ms, cancellation token, atomic rename, error mapping. wiremock tests: MOD-02 (interrupt + resume), MOD-03 (mismatch), 404, slow server cancel.
 Accept: `cargo test -p sayai-models download`.
 
