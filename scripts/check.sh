@@ -44,6 +44,7 @@ fi
 if [[ -f apps/desktop/package.json ]]; then
   step "UI lint / typecheck / tests"
   pnpm -C apps/desktop lint
+  pnpm -C apps/desktop format:check
   pnpm -C apps/desktop typecheck
   pnpm -C apps/desktop test --run
 else
