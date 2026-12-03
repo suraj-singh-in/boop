@@ -52,7 +52,7 @@ Accept: `cargo test --workspace --exclude sayai-desktop` and `pnpm -C apps/deskt
 Run `/figma-sync`. Read the file starting at node `7002:5433`; list frames; fill `docs/UI_SPEC.md` §3 mapping; extract colours/type/spacing/radius/shadows into §4 and `apps/desktop/src/styles/tokens.css` (light + dark); choose SayAI's own primary colour (ADR-014); export icons that are generic (mic, pause, stop, check, warning, cloud) as SVG into `apps/desktop/src/assets/icons/` only if license allows; record license in `docs/CREDITS.md`.
 Accept: UI_SPEC §3 has no `_tbd_` rows for screens that exist in Figma; tokens.css has both themes; `pnpm -C apps/desktop build` passes.
 
-### [ ] T-003 · CLAUDE · Tooling and fast gate
+### [x] T-003 · CLAUDE · Tooling and fast gate
 Add: rustfmt + clippy config, ESLint (typescript-eslint, react-hooks), Prettier, Vitest + Testing Library + jsdom, Tailwind (reading tokens.css variables), path alias `@/`. Create `scripts/check.sh` (already drafted) wiring: `cargo fmt --check`, `cargo clippy -D warnings` (workspace minus desktop), `cargo test` (minus desktop, minus whisper), `pnpm lint`, `pnpm typecheck`, `pnpm test --run`.
 Accept: `bash scripts/check.sh` passes on the scaffold.
 

@@ -1,8 +1,8 @@
 export function App() {
   return (
-    <main>
-      <h1>SayAI</h1>
-      <p>Hold Ctrl and speak.</p>
+    <main className="min-h-screen p-8">
+      <h1 className="text-2xl font-semibold">SayAI</h1>
+      <p className="text-text-muted">Hold Ctrl and speak.</p>
     </main>
   );
 }
