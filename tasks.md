@@ -163,7 +163,7 @@ Accept: `cargo test -p sayai-desktop coordinator` + manual hold-to-dictate inser
 Tray with menu (Open SayAI, New note, Local-only toggle, Quit) and icon swap on capture state (idle/recording/processing/error icons from `src-tauri/icons/tray-*.png`, placeholders ok).
 Accept: `pnpm -C apps/desktop typecheck` + manual check.
 
-### [ ] T-028 · LOCAL · IPC wrappers (TS)
+### [x] T-028 · LOCAL · IPC wrappers (TS)
 `src/lib/ipc/commands.ts` (one typed function per command in ARCHITECTURE §11, initially those that exist) and `events.ts` (`onEvent(name, handler)` returning unlisten). Errors converted to `SayAIErrorException`. Vitest with mocked `@tauri-apps/api/core`.
 Accept: `pnpm -C apps/desktop test --run src/lib/ipc`.
 
