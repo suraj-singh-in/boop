@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, Runtime};
 
 use super::coordinator::EventSink;
 use crate::overlay::{self, overlay_action, OverlayAction};
+use crate::tray;
 
 pub struct TauriSink<R: Runtime> {
     app: AppHandle<R>,
@@ -32,6 +33,7 @@ impl<R: Runtime> EventSink for TauriSink<R> {
     fn capture_state(&self, state: &CaptureState) {
         // Emit failures only mean no window is listening yet.
         let _ = self.app.emit(CAPTURE_STATE_CHANGED, state);
+        let _ = tray::set_tray_state(&self.app, tray::tray_state_for(state.status));
         match overlay_action(state.status) {
             OverlayAction::Show => {
                 self.generation.fetch_add(1, Ordering::SeqCst);

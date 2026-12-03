@@ -3,6 +3,7 @@
 pub mod hotkeys;
 pub mod overlay;
 pub mod session;
+pub mod tray;
 
 use std::sync::{Arc, Mutex};
 
@@ -16,6 +17,7 @@ use hotkeys::HotkeyManager;
 use session::commands::{cancel_capture, get_capture_state, start_capture, stop_capture};
 use session::coordinator::{Coordinator, CoordinatorDeps};
 use session::tauri_sink::TauriSink;
+use tray::TrayCommand;
 
 /// What the placeholder transcriber returns until real providers arrive (T-056).
 const MOCK_TRANSCRIPT: &str = "This is a SayAI test transcript.";
@@ -69,9 +71,26 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("SayAI hotkey unavailable: {err}");
     }
 
+    tray::build_tray(app, settings.local_only, |app, command| match command {
+        // "New note" opens the window until the notes screen (T-072) can stop a note.
+        TrayCommand::OpenMain | TrayCommand::NewNote => show_main(app),
+        // The check item toggles itself; persisting it needs settings storage (T-046).
+        TrayCommand::ToggleLocalOnly => {}
+        TrayCommand::Quit => app.exit(0),
+    })?;
+
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));
     Ok(())
+}
+
+fn show_main<R: tauri::Runtime>(app: &AppHandle<R>) {
+    if let Some(win) = app.get_webview_window("main") {
+        // Best effort: a window mid-close can refuse these.
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+    }
 }
 
 #[cfg(windows)]

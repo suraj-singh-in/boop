@@ -159,7 +159,7 @@ Accept: manual: overlay appears on hold without stealing focus from Notepad (typ
 `src-tauri/src/session/coordinator.rs`: wires FSM + audio + MockSttProvider + inserter + events. Commands `start_capture`, `stop_capture`, `cancel_capture`, `get_capture_state`. Integration test with `MockAudioSource` and `MockInserter` (CAP-01, CAP-05, STT-03).
 Accept: `cargo test -p sayai-desktop coordinator` + manual hold-to-dictate inserts mock text into Notepad. Then ask for T-H04 (partial, mock text).
 
-### [ ] T-027 · LOCAL · Tray icon states (TS/Rust glue)
+### [x] T-027 · LOCAL · Tray icon states (TS/Rust glue)
 Tray with menu (Open SayAI, New note, Local-only toggle, Quit) and icon swap on capture state (idle/recording/processing/error icons from `src-tauri/icons/tray-*.png`, placeholders ok).
 Accept: `pnpm -C apps/desktop typecheck` + manual check.
 
