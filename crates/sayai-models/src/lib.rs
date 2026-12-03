@@ -1,5 +1,7 @@
 //! Model catalogue, downloads and verification.
 
+pub mod preflight;
+
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-models";
 
