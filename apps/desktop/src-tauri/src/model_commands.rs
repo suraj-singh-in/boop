@@ -39,11 +39,16 @@ fn internal(e: impl std::fmt::Display) -> SayAIError {
 pub async fn download_model(
     manager: State<'_, Arc<ModelManager>>,
     settings: State<'_, SettingsState>,
+    policy: State<'_, Arc<crate::policy::PolicyGate>>,
     artifact_id: String,
 ) -> Result<String, SayAIError> {
     let catalogue = crate::models::shipped_catalogue()?;
     let artifact = find(&catalogue, &artifact_id)?.clone();
     let root = PathBuf::from(settings.get().model_root);
+    // The user clicked Download, so this is allowed even in Local-only (ARCH §6.3).
+    policy.check(crate::policy::NetworkOp::ModelDownload {
+        user_initiated: true,
+    })?;
     let (job_id, cancel) = manager.begin(&artifact, &root)?;
 
     let (m, job, version) = (

@@ -284,7 +284,7 @@ Accept: `cargo test -p sayai-stt openai_compat`.
 `sayai-stt/src/whisper_local.rs`: load model lazily on a dedicated thread, keep warm, unload after idle, backend selection with CPU fallback, params per ARCHITECTURE §6.1, segments with timestamps, cancellation via abort callback. Integration test behind feature using `ggml-tiny.en.bin` from `SAYAI_TEST_MODEL_DIR`.
 Accept: `bash scripts/check.sh --whisper` transcribes `hello_en_3s.wav` containing "test".
 
-### [ ] T-054 · CLAUDE · PolicyGate + Local-only enforcement
+### [x] T-054 · CLAUDE · PolicyGate + Local-only enforcement
 `src-tauri/src/policy.rs` per ARCHITECTURE §6.3; every provider invocation and AI call goes through it; tests PRIV-01 with mock call counters (cloud mocks = 0 calls; loopback mock works).
 Accept: `cargo test -p sayai-desktop policy`.
 

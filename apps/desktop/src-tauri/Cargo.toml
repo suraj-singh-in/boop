@@ -30,6 +30,7 @@ tokio-util = "0.7"
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
+async-trait = "0.1"
 serde_json.workspace = true
 sha2 = "0.11"
 wiremock = "0.6"

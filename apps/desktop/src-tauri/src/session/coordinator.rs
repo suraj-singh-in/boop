@@ -45,6 +45,8 @@ pub struct CoordinatorDeps {
     pub events: Arc<dyn EventSink>,
     /// Runs async provider calls from the session thread.
     pub runtime: tokio::runtime::Handle,
+    /// Decides whether the provider may be called at all (Local-only, ARCH §6.3).
+    pub policy: Arc<crate::policy::PolicyGate>,
 }
 
 struct Session {
@@ -291,6 +293,16 @@ impl Coordinator {
             return;
         }
 
+        // PRIV-01: the gate decides before the provider is ever called.
+        let op = crate::policy::NetworkOp::Stt {
+            provider_id: self.deps.provider.id(),
+            location: self.deps.provider.location(),
+        };
+        if let Err(e) = self.deps.policy.check(op) {
+            self.apply(id, CaptureEvent::TranscribeErr, Some(e));
+            return;
+        }
+
         let request = TranscribeRequest {
             session_id: id.to_string(),
             audio,
@@ -349,7 +361,7 @@ impl Coordinator {
 mod tests {
     use super::*;
     use sayai_audio::MockAudioSource;
-    use sayai_core::domain::InsertOutcome;
+    use sayai_core::domain::{InsertOutcome, ProcessingLocation};
     use sayai_platform::insertion::MockInserter;
     use sayai_stt::MockSttProvider;
 
@@ -389,6 +401,14 @@ mod tests {
     }
 
     fn harness(provider: MockSttProvider, source: SourceFactory) -> Harness {
+        harness_with(Arc::new(provider), source, false)
+    }
+
+    fn harness_with(
+        provider: Arc<dyn SpeechProvider>,
+        source: SourceFactory,
+        local_only: bool,
+    ) -> Harness {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_time()
@@ -398,10 +418,11 @@ mod tests {
         let inserter = Arc::new(Mutex::new(MockInserter::default()));
         let coordinator = Coordinator::new(CoordinatorDeps {
             source,
-            provider: Arc::new(provider),
+            provider,
             inserter: inserter.clone(),
             events: sink.clone(),
             runtime: rt.handle().clone(),
+            policy: Arc::new(crate::policy::PolicyGate::new(local_only)),
         });
         Harness {
             coordinator,
@@ -560,6 +581,99 @@ mod tests {
             Some(ErrorCode::SttProviderTimeout)
         );
         assert!(h.inserter.lock().unwrap().inserted.is_empty());
+    }
+
+    #[test]
+    fn priv_01_local_only_cloud_provider_gets_zero_calls() {
+        let (cloud, calls) = CountingProvider::with_counter(ProcessingLocation::Cloud);
+        let h = harness_with(cloud, mock_source(3_000), true);
+        h.coordinator.start(CaptureMode::Dictation).unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(400));
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Failed);
+        assert_eq!(
+            calls.load(std::sync::atomic::Ordering::SeqCst),
+            0,
+            "no cloud call"
+        );
+        assert_eq!(
+            h.coordinator.state().error.map(|e| e.code),
+            Some(ErrorCode::LocalOnlyPolicyBlocked)
+        );
+        assert!(h.inserter.lock().unwrap().inserted.is_empty());
+    }
+
+    #[test]
+    fn priv_01_loopback_provider_still_works_in_local_only() {
+        let (local, calls) = CountingProvider::with_counter(ProcessingLocation::Local);
+        let h = harness_with(local, mock_source(3_000), true);
+        h.coordinator.start(CaptureMode::Dictation).unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(400));
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Completed);
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn cloud_provider_is_called_when_local_only_is_off() {
+        let (cloud, calls) = CountingProvider::with_counter(ProcessingLocation::Cloud);
+        let h = harness_with(cloud, mock_source(3_000), false);
+        h.coordinator.start(CaptureMode::Dictation).unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(400));
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Completed);
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    /// A provider at a chosen location that counts how often it is called.
+    struct CountingProvider {
+        location: ProcessingLocation,
+        calls: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl CountingProvider {
+        fn with_counter(
+            location: ProcessingLocation,
+        ) -> (Arc<dyn SpeechProvider>, Arc<std::sync::atomic::AtomicUsize>) {
+            let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let p = Arc::new(Self {
+                location,
+                calls: calls.clone(),
+            });
+            (p, calls)
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl SpeechProvider for CountingProvider {
+        fn id(&self) -> &str {
+            "counting"
+        }
+        fn display_name(&self) -> &str {
+            "Counting"
+        }
+        fn location(&self) -> ProcessingLocation {
+            self.location
+        }
+        fn capabilities(&self) -> sayai_stt::SpeechCapabilities {
+            sayai_stt::SpeechCapabilities::default()
+        }
+        async fn transcribe(
+            &self,
+            req: TranscribeRequest,
+            cancel: CancellationToken,
+        ) -> Result<Vec<sayai_core::domain::TranscriptSegment>, SayAIError> {
+            self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            MockSttProvider::new("counted")
+                .transcribe(req, cancel)
+                .await
+        }
+        async fn health_check(&self) -> Result<(), SayAIError> {
+            Ok(())
+        }
     }
 
     #[test]

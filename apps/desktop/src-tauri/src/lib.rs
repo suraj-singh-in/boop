@@ -12,6 +12,7 @@ pub mod model_root;
 pub mod models;
 pub mod notes_commands;
 pub mod overlay;
+pub mod policy;
 pub mod session;
 pub mod settings_commands;
 pub mod tray;
@@ -102,6 +103,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         app_db::load_or_init_settings(&db, sayai_platform::hardware::suggested_model_root)?;
     app_db::start_retention_task(Arc::clone(&db));
 
+    let policy = Arc::new(policy::PolicyGate::new(settings.local_only));
     let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
     let device = selected.clone();
     let coordinator = Coordinator::new(CoordinatorDeps {
@@ -110,6 +112,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         inserter: inserter(&settings)?,
         events: Arc::new(TauriSink::new(app.clone())),
         runtime: tauri::async_runtime::handle().inner().clone(),
+        policy: Arc::clone(&policy),
     });
 
     let mut hotkeys = HotkeyManager::default();
@@ -125,8 +128,8 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     tray::build_tray(app, settings.local_only, |app, command| match command {
         // "New note" opens the window until the notes screen (T-072) can stop a note.
         TrayCommand::OpenMain | TrayCommand::NewNote => show_main(app),
-        // The check item toggles itself; persisting it needs settings storage (T-046).
-        TrayCommand::ToggleLocalOnly => {}
+        // The check item toggles itself; persist it and update the policy gate.
+        TrayCommand::ToggleLocalOnly => settings_commands::toggle_local_only(app),
         TrayCommand::Quit => app.exit(0),
     })?;
 
@@ -141,6 +144,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     app.manage(model_commands::init(app, Arc::clone(&db))?);
     app.manage(hardware::HardwareCache::default());
+    app.manage(policy);
     // API keys live only in Windows Credential Manager (SECURITY_PRIVACY §4).
     app.manage(settings_commands::Secrets(Arc::new(
         sayai_platform::secrets::VaultStore,

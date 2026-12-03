@@ -9,7 +9,7 @@ use sayai_core::error::{ErrorCode, SayAIError};
 use sayai_core::secrets::SecretStatus;
 use sayai_core::settings::AppSettings;
 use sayai_platform::secrets::{self as vault, SecretStore};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::hotkeys::HotkeyManager;
 use crate::model_root::SettingsState;
@@ -53,9 +53,29 @@ pub fn update_settings(
         }
     }
     settings.replace(next.clone())?;
+    if let Some(gate) = app.try_state::<Arc<crate::policy::PolicyGate>>() {
+        gate.set_local_only(next.local_only);
+    }
     // UI windows refresh from this; no listener yet is fine.
     let _ = app.emit(SETTINGS_CHANGED, &next);
     Ok(next)
+}
+
+/// Tray "Local-only" toggle: flip, save, update the gate, tell the UI.
+pub fn toggle_local_only(app: &AppHandle) {
+    let (Some(settings), Some(gate)) = (
+        app.try_state::<SettingsState>(),
+        app.try_state::<Arc<crate::policy::PolicyGate>>(),
+    ) else {
+        return;
+    };
+    let mut next = settings.get();
+    next.local_only = !next.local_only;
+    // A failed save leaves the old value everywhere; the menu check re-syncs on next open.
+    if settings.replace(next.clone()).is_ok() {
+        gate.set_local_only(next.local_only);
+        let _ = app.emit(SETTINGS_CHANGED, &next);
+    }
 }
 
 /// Stores an API key in Windows Credential Manager; returns its display mask.
