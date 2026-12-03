@@ -130,10 +130,12 @@ describe("model commands", () => {
 
 describe("model folder commands", () => {
   it("get and set pass the path", async () => {
-    const info = { current: "D:\SayAI\models", suggested: "D:\SayAI\models" };
+    const info = { current: String.raw`D:\SayAI\models`, suggested: String.raw`D:\SayAI\models` };
     mockInvoke.mockResolvedValue(info);
     await expect(getModelRoot()).resolves.toBe(info);
-    await expect(setModelRoot("E:\models")).resolves.toBe(info);
-    expect(mockInvoke).toHaveBeenLastCalledWith("set_model_root", { path: "E:\models" });
+    await expect(setModelRoot(String.raw`E:\models`)).resolves.toBe(info);
+    expect(mockInvoke).toHaveBeenLastCalledWith("set_model_root", {
+      path: String.raw`E:\models`,
+    });
   });
 });
