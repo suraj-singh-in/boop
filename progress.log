@@ -35,3 +35,4 @@
 2026-12-03 22:25 | T-015 | blocked   | LOCAL x0 | worker run stopped by Claude Code (system critically low on memory); orphaned aider ended, empty file removed; brief kept at .sayai-agent/msg/T-015.md
 2026-12-03 22:40 | —     | decision  | —        | developer asked: LOCAL tasks go to Claude subagents (sonnet) instead of Ollama (RAM); CLAUDE.md §4.4 added; stubs + pub mod for T-015..T-021 created up front
 2026-12-03 22:50 | T-015 | done      | SUBAGENT | capture FSM, 12 tests (CAP-02/05/06/07); sonnet, 26 s, spec followed exactly
+2026-12-03 22:52 | T-016 | done      | SUBAGENT | normalize_transcript, 29 tests; whitelisted artefact tags only, dash only before space, '.X' spacing only after lowercase/digit (keeps U.S.A, 3.14, urls)

@@ -104,7 +104,7 @@ Accept: `cargo test -p sayai-core hotkey`.
 `sayai-core/src/capture_fsm.rs`: transitions for statuses in API_CONTRACTS §1; events `Start, KeyRepeat, Stop, Cancel, Pause, Resume, AudioDone, TranscribeOk, TranscribeErr, InsertDone, Tick(ms)`. Rules: KeyRepeat while capturing is ignored; Stop within 300 ms of Start → Cancelled with `CAPTURE_TOO_SHORT`; dictation auto-Stop at 120 s; Stop/Cancel idempotent; Pause only in note mode. Table-driven tests incl. CAP-02, CAP-05, CAP-06, CAP-07.
 Accept: `cargo test -p sayai-core capture_fsm`.
 
-### [~] T-016 · LOCAL · Text normalization
+### [x] T-016 · LOCAL · Text normalization
 `sayai-core/src/normalize.rs`: trim, collapse whitespace, remove whisper artefacts (`[BLANK_AUDIO]`, `(music)`, `[ Silence ]`, leading `- `), capitalize first letter, ensure single space after `.?!`. Never change words. Tests with 15+ cases.
 Accept: `cargo test -p sayai-core normalize`.
 
