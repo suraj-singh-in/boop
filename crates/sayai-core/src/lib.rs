@@ -5,6 +5,7 @@ pub mod catalogue;
 pub mod domain;
 pub mod error;
 pub mod export;
+pub mod hold_key;
 pub mod hotkey;
 pub mod normalize;
 pub mod paths;

@@ -136,6 +136,10 @@ Accept: `cargo test -p sayai-core vad`.
 Device enumeration (name, id, default flag), open stream at native config, mix to mono f32, push to ring buffer from the callback without allocation; capture pump task (resample with `rubato` to 16 kHz, levels at 15 Hz, VAD); device-lost error → `INPUT_DEVICE_UNAVAILABLE`. Include `MockAudioSource` reading a WAV for tests.
 Accept: `cargo test -p sayai-audio` (mock source) + `cargo run -p sayai-audio --example record_5s` writes a playable WAV.
 
+### [x] T-023A · LOCAL · HoldKeyDetector (pure)
+`sayai-core/src/hold_key.rs`: detector for ADR-015 hold-keys fed by key down/up/tick with timestamps; table-driven tests.
+Accept: `cargo test -p sayai-core hold_key`.
+
 ### [ ] T-023 · CLAUDE · Global hotkey hold/toggle
 In src-tauri: Chords: register with `tauri-plugin-global-shortcut`. Hold-keys (ADR-015, default Ctrl held 300 ms): `sayai-platform` Windows low-level keyboard hook (`WH_KEYBOARD_LL`) on its own thread; pure `HoldKeyDetector` in `sayai-core` (press → arm timer; any other key down before `holdMs` → disarm (Ctrl+C etc. unaffected); timer fires → Pressed; key up → Released; ignore injected events incl. our own Ctrl+V). Table-driven tests for the detector. Map Pressed/Released to FSM events (Pressed repeats → KeyRepeat), toggle mode support, re-register on settings change, error if already taken by another app (show message).
 Accept: manual: hold/release logs one Start + one Stop; unit test for event mapping.
