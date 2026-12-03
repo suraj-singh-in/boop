@@ -73,11 +73,20 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     let mut hotkeys = HotkeyManager::default();
     let trigger_target = Arc::clone(&coordinator);
+    let trigger_app = app.clone();
     let mode = settings.hotkeys.mode;
     if let Err(err) = hotkeys.apply(
         app,
         &settings.hotkeys,
-        Arc::new(move |signal| trigger_target.handle_trigger(mode, signal)),
+        Arc::new(move |signal| {
+            // Dictation wins over a running microphone test: one stream, one level feed.
+            if signal == sayai_core::trigger::TriggerSignal::Pressed {
+                if let Some(tester) = trigger_app.try_state::<MicTester>() {
+                    tester.stop();
+                }
+            }
+            trigger_target.handle_trigger(mode, signal);
+        }),
     ) {
         // The Settings screen (T-049) will surface this; the app still runs.
         eprintln!("SayAI hotkey unavailable: {err}");
