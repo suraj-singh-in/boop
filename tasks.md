@@ -15,7 +15,7 @@ Requirement IDs (P0-xx, FR-xx, CAP-xx…) refer to `docs/spec.md` and `docs/TEST
 
 ## HUMAN checklist (batch these — Claude asks for them together)
 
-### [ ] T-H01 · HUMAN · Run prerequisites script
+### [x] T-H01 · HUMAN · Run prerequisites script
 `powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1` and fix anything it reports. Accept: script ends with "All checks passed".
 
 ### [ ] T-H02 · HUMAN · Connect Figma to Claude Code
@@ -36,7 +36,7 @@ Create a Groq or OpenAI API key, enter it in SayAI Settings → Speech (not in a
 ### [ ] T-H06 · HUMAN · Optional Claude API key (after T-083)
 Enter a Claude API key in Settings → AI (from console.anthropic.com; billed separately from a Claude subscription). Accept: test action succeeds.
 
-### [ ] T-H07 · HUMAN · Spike mic + paste check (after T-005)
+### [x] T-H07 · HUMAN · Spike mic + paste check (after T-005)
 In the repo, open Notepad, then run `/c/sxt/release/sayai-spike-e2e.exe --model D:/models/sayai/whisper/ggml-base.en.bin --mic 4 --paste` from Git Bash, speak for 4 s, and click into Notepad within 3 s after recording ends. The spike pastes only if Notepad is the foreground window. Accept: your words appear in Notepad; add the result to `docs/perf-log.md` T-005 entry.
 
 ---
@@ -59,7 +59,7 @@ Accept: UI_SPEC §3 has no `_tbd_` rows for screens that exist in Figma; tokens.
 Add: rustfmt + clippy config, ESLint (typescript-eslint, react-hooks), Prettier, Vitest + Testing Library + jsdom, Tailwind (reading tokens.css variables), path alias `@/`. Create `scripts/check.sh` (already drafted) wiring: `cargo fmt --check`, `cargo clippy -D warnings` (workspace minus desktop), `cargo test` (minus desktop, minus whisper), `pnpm lint`, `pnpm typecheck`, `pnpm test --run`.
 Accept: `bash scripts/check.sh` passes on the scaffold.
 
-### [ ] T-004 · LOCAL · Formatting helpers (TS)
+### [~] T-004 · LOCAL · Formatting helpers (TS)
 Create `apps/desktop/src/lib/format/{bytes,duration,date}.ts` with tests: `formatBytes(547_000_000) → "547 MB"` (SI units, 0–1 decimals), `formatDuration(754_000) → "12:34"`, `formatEta(seconds)`, `formatRelativeDate(iso, now)`.
 Accept: `pnpm -C apps/desktop test --run src/lib/format`.
 

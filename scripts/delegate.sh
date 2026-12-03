@@ -77,6 +77,8 @@ BEFORE=$(git status --porcelain | sort)
 
 echo "==> [$TASK] attempt $ATTEMPT · model $MODEL · files: ${FILES[*]}"
 START=$(date +%s)
+# aider prints Unicode; the Windows console default (cp1252) crashes it mid-run.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 timeout "$TIMEOUT_SEC" aider --model "$MODEL" --message-file "$MSG_FILE" "${FILES[@]}" >"$AIDER_LOG" 2>&1
 AIDER_RC=$?
 END=$(date +%s)
@@ -89,7 +91,7 @@ ollama stop "$OLLAMA_MODEL_NAME" >/dev/null 2>&1 || true
 if [[ $AIDER_RC -eq 124 ]]; then
   echo "RESULT: WORKER_TIMEOUT after ${TIMEOUT_SEC}s (log: $AIDER_LOG)"
   exit 2
-elif [[ $AIDER_RC -ne 0 ]]; then
+elif [[ $AIDER_RC -ne 0 ]] || grep -q "^Traceback (most recent call last)" "$AIDER_LOG"; then
   echo "RESULT: WORKER_ERROR rc=$AIDER_RC (log: $AIDER_LOG)"
   tail -n 30 "$AIDER_LOG"
   exit 2

@@ -13,3 +13,8 @@
 2026-12-03 15:55 | T-005 | done      | CLAUDE   | ADR-011 accepted: Vulkan ~13x CPU (base.en 3s: 0.49s vs 6.5s); Vulkan build needs Ninja+vcvars64 and short CARGO_TARGET_DIR (C1083 on long paths); mic+Notepad paste left to T-H07
 2026-12-03 16:05 | —     | review    | CLAUDE   | T-000..T-005: added clippy unwrap/expect deny lints (workspace) + prettier check in gate; noted sayai-core 'use x as _' anchors to drop in T-010; no secrets/telemetry/logging issues
 2026-12-03 16:10 | T-H01 | waiting   | HUMAN    | reopened: aider missing; every remaining CLAUDE task depends on LOCAL tasks (T-010 first) -> autopilot stopped
+2026-12-03 16:30 | T-H01 | done      | HUMAN    | aider 0.86.2 installed
+2026-12-03 16:30 | T-H07 | done      | HUMAN    | spike --mic --paste: English text appeared in Notepad
+2026-12-03 16:31 | T-004 | split     | —        | 3 worker calls (bytes / duration+eta / date), 2 files each
+2026-12-03 16:50 | —     | decision  | —        | delegate.sh: export PYTHONUTF8/PYTHONIOENCODING (aider crashed on cp1252 console) and treat a traceback in the aider log as WORKER_ERROR (aider exited 0 after crashing)
+2026-12-03 17:08 | T-004A | done      | LOCAL x2 | formatBytes + 13 cases (attempt 1 lost to aider cp1252 crash); Claude tidied comments
