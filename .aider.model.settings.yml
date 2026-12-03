@@ -1,0 +1,11 @@
+# Fixed context window for the local worker. 8192 keeps gpt-oss:20b inside 16 GB RAM
+# together with the OS and an editor. Raise to 16384 only after a RAM upgrade.
+- name: ollama_chat/gpt-oss:20b
+  extra_params:
+    num_ctx: 8192
+    temperature: 0.2
+
+- name: ollama_chat/gemma4:12b
+  extra_params:
+    num_ctx: 8192
+    temperature: 0.2

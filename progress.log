@@ -1,0 +1,8 @@
+# SayAI progress log — append only. Format: date time | task | status | who/attempts | note
+# status: done | escalated | blocked | waiting | decision | split
+2026-12-03 08:30 | —     | decision  | —        | Spec pack v1.1 + agent kit created (Windows-first; Notes, OpenAI-compatible STT, Ollama AI in MVP)
+2026-12-03 13:10 | T-H01 | done      | HUMAN    | setup-windows.ps1 fixed (em dash broke PS 5.1 parsing); developer reports all checks passed
+2026-12-03 13:12 | T-H03 | done      | HUMAN    | fixtures are 48k stereo + 8k note + 1m mp3; T-007 adjusted to accept any PCM and derive 16k mono copies
+2026-12-03 13:14 | T-H02 | waiting   | HUMAN    | Figma file readable in Chrome; Figma MCP added but not authenticated (Chrome fallback is OK)
+2026-12-03 13:15 | —     | decision  | —        | ADR-015: default trigger = hold Ctrl 300 ms, configurable; needs WH_KEYBOARD_LL hook (T-014, T-023 updated)
+2026-12-03 13:16 | —     | decision  | —        | API key + Test connection for OpenAI-compatible STT, Claude, Ollama: existing tasks T-049/T-052/T-055/T-082/T-083/T-087; connection-test cases added to T-055

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+target/
+node_modules/
+dist/
+.sayai-agent/
+apps/desktop/src/lib/ipc/generated/
+*.bin
+*.gguf
+*.wav

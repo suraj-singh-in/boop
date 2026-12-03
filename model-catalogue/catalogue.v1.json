@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "catalogue_version": "2026.12.1",
+  "_comment": "size_bytes and sha256 are filled by scripts/fill-catalogue-hashes.mjs (task T-031). Artifacts with sha256=null cannot be downloaded. Memory estimates are conservative placeholders refined by benchmarks.",
+  "artifacts": [
+    {
+      "id": "whisper-tiny-en",
+      "model_family": "whisper",
+      "display_name": "Whisper Tiny (English)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": null,
+      "file_name": "ggml-tiny.en.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "c78c86eb1a8faa21b369bcd33207cc90d64ae9df",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "en"
+      ],
+      "task": "transcription",
+      "tier": "fast",
+      "quality_prior": 0.25,
+      "speed_prior": 1.0,
+      "est_working_memory_bytes": 300000000,
+      "min_ram_bytes": 2000000000,
+      "gpu_recommended": false,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": [
+        "Lowest accuracy. For very old or slow computers."
+      ]
+    },
+    {
+      "id": "whisper-base-en",
+      "model_family": "whisper",
+      "display_name": "Whisper Base (English)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": null,
+      "file_name": "ggml-base.en.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "137c40403d78fd54d454da0f9bd998f78703390c",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "en"
+      ],
+      "task": "transcription",
+      "tier": "fast",
+      "quality_prior": 0.4,
+      "speed_prior": 0.9,
+      "est_working_memory_bytes": 420000000,
+      "min_ram_bytes": 2000000000,
+      "gpu_recommended": false,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": [
+        "Good for quick notes on CPU."
+      ]
+    },
+    {
+      "id": "whisper-base",
+      "model_family": "whisper",
+      "display_name": "Whisper Base (Multilingual)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": null,
+      "file_name": "ggml-base.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "465707469ff3a37a2b9b8d8f89f2f99de7299dac",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "multilingual"
+      ],
+      "task": "transcription",
+      "tier": "fast",
+      "quality_prior": 0.35,
+      "speed_prior": 0.9,
+      "est_working_memory_bytes": 420000000,
+      "min_ram_bytes": 2000000000,
+      "gpu_recommended": false,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": []
+    },
+    {
+      "id": "whisper-small-en",
+      "model_family": "whisper",
+      "display_name": "Whisper Small (English)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": null,
+      "file_name": "ggml-small.en.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "db8a495a91d927739e50b3fc1cc4c6b8f6c2d022",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "en"
+      ],
+      "task": "transcription",
+      "tier": "balanced",
+      "quality_prior": 0.6,
+      "speed_prior": 0.7,
+      "est_working_memory_bytes": 900000000,
+      "min_ram_bytes": 4000000000,
+      "gpu_recommended": false,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": [
+        "English-only; use Whisper Small for other languages."
+      ]
+    },
+    {
+      "id": "whisper-small",
+      "model_family": "whisper",
+      "display_name": "Whisper Small (Multilingual)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": null,
+      "file_name": "ggml-small.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "55356645c2b361a969dfd0ef2c5a50d530afd8d5",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "multilingual"
+      ],
+      "task": "transcription",
+      "tier": "balanced",
+      "quality_prior": 0.55,
+      "speed_prior": 0.7,
+      "est_working_memory_bytes": 900000000,
+      "min_ram_bytes": 4000000000,
+      "gpu_recommended": false,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": []
+    },
+    {
+      "id": "whisper-large-v3-turbo-q5_0",
+      "model_family": "whisper",
+      "display_name": "Whisper Large v3 Turbo (compressed)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": "q5_0",
+      "file_name": "ggml-large-v3-turbo-q5_0.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "e050f7970618a659205450ad97eb95a18d69c9ee",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "multilingual"
+      ],
+      "task": "transcription",
+      "tier": "quality",
+      "quality_prior": 0.85,
+      "speed_prior": 0.55,
+      "est_working_memory_bytes": 1200000000,
+      "min_ram_bytes": 6000000000,
+      "gpu_recommended": true,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": [
+        "Best quality for its size. Fast with a GPU; slow on CPU-only machines."
+      ]
+    },
+    {
+      "id": "whisper-large-v3-turbo",
+      "model_family": "whisper",
+      "display_name": "Whisper Large v3 Turbo",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": null,
+      "file_name": "ggml-large-v3-turbo.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "4af2b29d7ec73d781377bfd1758ca957a807e941",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "multilingual"
+      ],
+      "task": "transcription",
+      "tier": "quality",
+      "quality_prior": 0.88,
+      "speed_prior": 0.45,
+      "est_working_memory_bytes": 2400000000,
+      "min_ram_bytes": 8000000000,
+      "gpu_recommended": true,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": []
+    },
+    {
+      "id": "whisper-large-v3-q5_0",
+      "model_family": "whisper",
+      "display_name": "Whisper Large v3 (compressed)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": "q5_0",
+      "file_name": "ggml-large-v3-q5_0.bin",
+      "download_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin",
+      "size_bytes": 0,
+      "sha256": null,
+      "sha1_upstream": "e6e2ed78495d403bef4b7cff42ef4aaadcfea8de",
+      "license": "MIT",
+      "source_name": "whisper.cpp (ggml-org) on Hugging Face",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "languages": [
+        "multilingual"
+      ],
+      "task": "transcription",
+      "tier": "quality",
+      "quality_prior": 0.92,
+      "speed_prior": 0.25,
+      "est_working_memory_bytes": 2000000000,
+      "min_ram_bytes": 8000000000,
+      "gpu_recommended": true,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": [
+        "Slowest. For accuracy-first users with a strong GPU."
+      ]
+    }
+  ]
+}

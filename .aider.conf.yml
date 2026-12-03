@@ -1,0 +1,22 @@
+# aider configuration for the LOCAL worker model.
+# Claude Code calls aider through scripts/delegate.sh; you normally don't run aider by hand.
+# Requires Ollama running with gpt-oss:20b pulled (models live wherever OLLAMA_MODELS points, e.g. D:\models).
+
+model: ollama_chat/gpt-oss:20b
+edit-format: whole            # most reliable format for small local models
+map-tokens: 0                 # no repo map: the 8k context is reserved for the task + files
+read:
+  - CONVENTIONS.md
+
+auto-commits: false           # Claude reviews the diff and commits
+dirty-commits: false
+auto-lint: false              # Claude runs scripts/check.sh instead
+auto-test: false
+yes-always: true
+suggest-shell-commands: false
+show-model-warnings: false
+check-update: false
+analytics-disable: true
+pretty: false
+stream: false
+timeout: 900                  # seconds per model request

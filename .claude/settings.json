@@ -1,0 +1,57 @@
+{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(bash scripts/delegate.sh:*)",
+      "Bash(bash scripts/check.sh:*)",
+      "Bash(SKIP_DESKTOP=1 bash scripts/check.sh:*)",
+      "Bash(bash scripts/doctor.sh:*)",
+      "Bash(bash scripts/gen-types.sh:*)",
+      "Bash(bash scripts/check-fixtures.sh:*)",
+      "Bash(node scripts/fill-catalogue-hashes.mjs:*)",
+      "Bash(cargo build:*)",
+      "Bash(cargo test:*)",
+      "Bash(cargo check:*)",
+      "Bash(cargo clippy:*)",
+      "Bash(cargo fmt:*)",
+      "Bash(cargo add:*)",
+      "Bash(cargo metadata:*)",
+      "Bash(cargo run -p sayai-audio --example:*)",
+      "Bash(pnpm install:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm -C apps/desktop:*)",
+      "Bash(pnpm create tauri-app:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git restore:*)",
+      "Bash(git rm:*)",
+      "Bash(git mv:*)",
+      "Bash(ollama list:*)",
+      "Bash(ollama ps:*)",
+      "Bash(ollama stop:*)",
+      "Bash(tail:*)",
+      "Bash(head:*)",
+      "Bash(grep:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "Bash(wc:*)",
+      "mcp__figma"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(git rebase:*)",
+      "Bash(rm -rf:*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "env": {
+    "CARGO_BUILD_JOBS": "4"
+  }
+}

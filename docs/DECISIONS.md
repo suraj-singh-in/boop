@@ -1,0 +1,75 @@
+# Architecture Decision Records
+
+Status values: **Accepted**, **Proposed** (to confirm during a spike), **Superseded**.
+
+## ADR-001: Local-first, cloud-optional — Accepted
+**Decision:** Local inference is the default whenever a model is installed; cloud use is opt-in and disclosed.
+**Reason:** Privacy and control are the main differentiators; cloud helps weak hardware.
+**Consequence:** Local-only is enforced below the UI (PolicyGate); provider identity and location are stored per session.
+
+## ADR-002: One capture/session engine — Accepted
+**Decision:** Dictation, notes, captions and commands share one capture and session subsystem.
+**Reason:** Separate recorders would duplicate device handling, VAD, buffering, permissions and recovery.
+**Consequence:** Modes consume session events; they never own the microphone.
+
+## ADR-003: Tauri 2 + Rust + React — Accepted
+**Decision:** Tauri 2 shell, Rust core, React/TypeScript UI.
+**Reason:** Small native app, strong native boundary, fast UI iteration.
+**Trade-off:** Audio, hotkeys and insertion are platform-specific and proven early (Phase 0 spike). Electron stays a fallback only if native integration blocks the schedule.
+
+## ADR-004: whisper.cpp via whisper-rs, in-process — Accepted
+**Decision:** First local runtime is whisper.cpp through the `whisper-rs` crate, running in-process on a dedicated thread.
+**Reason:** Cross-platform, CPU + GPU backends, quantized models, active project.
+**Trade-off:** A native crash would take down the app. Revisit a worker subprocess if crashes appear in testing.
+
+## ADR-005: Separate STT and AI providers — Accepted
+**Decision:** `SpeechProvider` and `AiProvider` are separate traits and registries.
+**Reason:** Different inputs, privacy implications, latency and cost. Claude is a text provider in this design, not speech recognition.
+**Consequence:** Any STT can combine with any AI provider (or none).
+
+## ADR-006: SQLite + OS credential vault — Accepted
+**Decision:** SQLite (WAL, FTS5) for metadata/history; `keyring` crate for secrets.
+**Consequence:** Secrets never touch the DB; vault unavailability blocks saving keys rather than falling back to plaintext.
+
+## ADR-007: Explainable heuristics + local benchmark — Accepted
+**Decision:** Feasibility filter → weighted ranking → optional benchmark refinement.
+**Reason:** Hardware labels don't predict performance reliably.
+**Consequence:** Confidence and unknowns are shown; no fake precision.
+
+## ADR-008: OpenAI-compatible APIs as the "common layer" for online STT and local/remote chat — Accepted
+**Decision:** The MVP's online speech provider is a single adapter for OpenAI-compatible `/audio/transcriptions` endpoints with presets (OpenAI, Groq, Custom). The local/self-hosted AI provider is a single adapter for OpenAI-compatible `/chat/completions` (Ollama by default).
+**Reason:** Many services and local servers implement these shapes, so one adapter covers many providers, and adding one is configuration, not code.
+**Trade-off:** Provider-specific features (native streaming, diarization) need dedicated adapters later. Presets must be re-verified as providers change.
+
+## ADR-009: Notes mode, online STT and local AI in the MVP — Accepted
+**Decision:** Moved from P1 to P0.
+**Reason:** The product owner's MVP explicitly includes "connect with online model" and "take notes". With ADR-008 they are each one adapter on existing infrastructure.
+**Consequence:** Live captions stay P1; the MVP still ships one capture engine.
+
+## ADR-010: Windows first — Accepted
+**Decision:** Windows 10/11 x64 is the only fully supported MVP platform; macOS/Linux stay buildable behind platform traits.
+**Reason:** The developer's machine is Windows; one platform done well beats three done badly.
+
+## ADR-011: Vulkan as the default GPU backend on Windows — Proposed
+**Decision:** Build whisper.cpp with Vulkan for GPU acceleration; CPU always available; CUDA optional later.
+**Reason:** Works on NVIDIA, AMD and Intel without shipping CUDA runtimes.
+**To confirm (T-005):** Vulkan build works with `whisper-rs` on the dev laptop and gives a meaningful speed-up over CPU for large-v3-turbo-q5_0. If not, ship CPU-only for MVP and evaluate CUDA.
+
+## ADR-012: Types generated from Rust with ts-rs — Accepted
+**Decision:** Domain/IPC types are defined once in `sayai-core` and exported to TypeScript.
+**Reason:** Prevents drift between Rust and the UI, especially with several agents writing code.
+
+## ADR-013: Agent-driven development workflow — Accepted
+**Decision:** Claude Code (subscription) plans, reviews and implements platform-heavy tasks; a local model (gpt-oss:20b via aider, called from Claude Code) implements small, test-backed tasks. Tests are the acceptance gate. Memory lives in files (`tasks.md`, `progress.log`, git).
+**Reason:** Keeps subscription usage focused on judgement-heavy work; the local model handles routine code.
+**Consequence:** Tasks must be small and self-contained; pure logic is concentrated in `sayai-core` where the local model is most reliable. See `AGENT_WORKFLOW.md`.
+
+## ADR-014: UI based on the Figma reference, with SayAI's own identity — Accepted
+**Decision:** Layouts and flows follow the referenced Figma community file; name, logo, colours and illustrations are SayAI's own.
+**Reason:** Matching a proven interaction model is fine; copying another product's brand is not.
+**Consequence:** `UI_SPEC.md` records which Figma frames map to which screens, and the design tokens actually used.
+
+## ADR-015: Default dictation trigger is a long-press of Ctrl — Accepted
+**Decision:** The default dictation trigger is holding Ctrl (either side) for 300 ms; release stops. It stays configurable: any chord (e.g. `Ctrl+Shift+Space`) or a single hold-key (`LCtrl`, `RCtrl`, `Alt`, `RAlt`, …) with `holdMs` 150–1000.
+**Reason:** Product owner's choice (2026-12-03), like Wispr Flow's modifier-hold. Alt was considered first and rejected for the default because a bare Alt tap opens menu bars and Right Alt is AltGr on many layouts.
+**Consequence:** Single-modifier triggers can't use RegisterHotKey / tauri-plugin-global-shortcut, so Windows needs a low-level keyboard hook (`WH_KEYBOARD_LL`) in `sayai-platform`. Pressing any other key before 300 ms cancels the hold, so Ctrl+C/Ctrl+V and other shortcuts never trigger dictation. Our own injected Ctrl+V is ignored by the detector.
