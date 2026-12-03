@@ -34,3 +34,4 @@
 2026-12-03 22:10 | —     | decision  | —        | capture FSM: added StreamReady event (Starting->Capturing); time passed as now_ms per event; Cancel ignored while Inserting (paste in flight)
 2026-12-03 22:25 | T-015 | blocked   | LOCAL x0 | worker run stopped by Claude Code (system critically low on memory); orphaned aider ended, empty file removed; brief kept at .sayai-agent/msg/T-015.md
 2026-12-03 22:40 | —     | decision  | —        | developer asked: LOCAL tasks go to Claude subagents (sonnet) instead of Ollama (RAM); CLAUDE.md §4.4 added; stubs + pub mod for T-015..T-021 created up front
+2026-12-03 22:50 | T-015 | done      | SUBAGENT | capture FSM, 12 tests (CAP-02/05/06/07); sonnet, 26 s, spec followed exactly

@@ -100,7 +100,7 @@ Accept: `cargo test -p sayai-core settings`.
 `sayai-core/src/hotkey.rs`: parse/format strings like `CommandOrControl+Shift+Space`, `Ctrl+Alt+D`, `F9`; reject duplicates and unknown keys. Also parse **hold-keys** (ADR-015): a single modifier `Ctrl`, `LCtrl`, `RCtrl`, `Alt`, `LAlt`, `RAlt`, `Shift`, `LShift`, `RShift`, `Win` → `HotkeyBinding::HoldKey { key, side: Any|Left|Right }`; combos → `HotkeyBinding::Chord`. Modifier-only combos of 2+ modifiers stay rejected. Returns a normalized struct.
 Accept: `cargo test -p sayai-core hotkey`.
 
-### [~] T-015 · LOCAL · Capture state machine (pure)
+### [x] T-015 · LOCAL · Capture state machine (pure)
 `sayai-core/src/capture_fsm.rs`: transitions for statuses in API_CONTRACTS §1; events `Start, KeyRepeat, Stop, Cancel, Pause, Resume, AudioDone, TranscribeOk, TranscribeErr, InsertDone, Tick(ms)`. Rules: KeyRepeat while capturing is ignored; Stop within 300 ms of Start → Cancelled with `CAPTURE_TOO_SHORT`; dictation auto-Stop at 120 s; Stop/Cancel idempotent; Pause only in note mode. Table-driven tests incl. CAP-02, CAP-05, CAP-06, CAP-07.
 Accept: `cargo test -p sayai-core capture_fsm`.
 
