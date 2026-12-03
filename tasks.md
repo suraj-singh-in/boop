@@ -272,7 +272,7 @@ Accept: `cargo test -p sayai-desktop settings_cmd secrets`.
 `sayai-stt`: trait per API_CONTRACTS §2.1, registry (by id), `contract_tests.rs` macro every provider runs (empty audio → empty result not error; cancellation honoured; error mapping), `MockSttProvider`. (Trait and `MockSttProvider` landed early with T-026; `session_id` is a `String`, not `Uuid`. Remaining: registry + contract-test macro.)
 Accept: `cargo test -p sayai-stt`.
 
-### [ ] T-051 · LOCAL · WAV encoder (pure)
+### [x] T-051 · LOCAL · WAV encoder (pure)
 `sayai-core/src/wav.rs`: f32 mono → 16-bit PCM WAV bytes (RIFF header), resample not included. Round-trip test with a reader.
 Accept: `cargo test -p sayai-core wav`.
 
