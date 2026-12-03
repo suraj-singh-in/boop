@@ -167,7 +167,7 @@ Accept: `pnpm -C apps/desktop typecheck` + manual check.
 `src/lib/ipc/commands.ts` (one typed function per command in ARCHITECTURE §11, initially those that exist) and `events.ts` (`onEvent(name, handler)` returning unlisten). Errors converted to `SayAIErrorException`. Vitest with mocked `@tauri-apps/api/core`.
 Accept: `pnpm -C apps/desktop test --run src/lib/ipc`.
 
-### [ ] T-029 · LOCAL · Mic test command + level meter component
+### [x] T-029 · LOCAL · Mic test command + level meter component
 Rust commands `list_input_devices`, `set_input_device`, `start_mic_test`, `stop_mic_test` (emit `audio_level`; Claude reviews the Rust part). React `LevelMeter` component (bars from rms/peak, reduced-motion static).
 Accept: component test + manual meter moves when speaking.
 

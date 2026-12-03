@@ -1,6 +1,8 @@
 //! SayAI desktop shell: wires Tauri to the SayAI crates.
 
+pub mod devices;
 pub mod hotkeys;
+pub mod mic_test;
 pub mod overlay;
 pub mod session;
 pub mod tray;
@@ -8,12 +10,17 @@ pub mod tray;
 use std::sync::{Arc, Mutex};
 
 use sayai_audio::{AudioSource, CpalSource};
+use sayai_core::events::AUDIO_LEVEL;
 use sayai_core::settings::AppSettings;
 use sayai_platform::insertion::TextInserter;
 use sayai_stt::MockSttProvider;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
+use devices::{
+    list_input_devices, set_input_device, start_mic_test, stop_mic_test, SelectedDevice,
+};
 use hotkeys::HotkeyManager;
+use mic_test::MicTester;
 use session::commands::{cancel_capture, get_capture_state, start_capture, stop_capture};
 use session::coordinator::{Coordinator, CoordinatorDeps};
 use session::tauri_sink::TauriSink;
@@ -35,7 +42,11 @@ pub fn run() {
             start_capture,
             stop_capture,
             cancel_capture,
-            get_capture_state
+            get_capture_state,
+            list_input_devices,
+            set_input_device,
+            start_mic_test,
+            stop_mic_test
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
@@ -50,9 +61,10 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let model_root = app.path().app_data_dir()?.join("models");
     let settings = AppSettings::defaults(model_root.to_string_lossy(), "en");
 
-    let device = settings.input_device_id.clone();
+    let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
+    let device = selected.clone();
     let coordinator = Coordinator::new(CoordinatorDeps {
-        source: Arc::new(move || Box::new(CpalSource::new(device.clone())) as Box<dyn AudioSource>),
+        source: Arc::new(move || Box::new(CpalSource::new(device.get())) as Box<dyn AudioSource>),
         provider: Arc::new(MockSttProvider::new(MOCK_TRANSCRIPT)),
         inserter: inserter(&settings)?,
         events: Arc::new(TauriSink::new(app.clone())),
@@ -79,6 +91,15 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         TrayCommand::Quit => app.exit(0),
     })?;
 
+    let test_device = selected.clone();
+    let level_app = app.clone();
+    app.manage(MicTester::new(
+        Arc::new(move || Box::new(CpalSource::new(test_device.get())) as Box<dyn AudioSource>),
+        Arc::new(move |level| {
+            let _ = level_app.emit(AUDIO_LEVEL, level);
+        }),
+    ));
+    app.manage(selected);
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));
     Ok(())

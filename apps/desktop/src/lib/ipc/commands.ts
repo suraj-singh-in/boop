@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
+import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
 import { SayAIErrorException, toSayAIError } from "@/lib/ipc/errors";
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -25,4 +26,22 @@ export function cancelCapture(): Promise<void> {
 
 export function getCaptureState(): Promise<CaptureState> {
   return call("get_capture_state");
+}
+
+export function listInputDevices(): Promise<InputDeviceInfo[]> {
+  return call("list_input_devices");
+}
+
+/** `null` follows the OS default microphone. */
+export function setInputDevice(deviceId: string | null): Promise<void> {
+  return call("set_input_device", { deviceId });
+}
+
+/** Streams `audio_level` events from the selected microphone; nothing is recorded. */
+export function startMicTest(): Promise<void> {
+  return call("start_mic_test");
+}
+
+export function stopMicTest(): Promise<void> {
+  return call("stop_mic_test");
 }

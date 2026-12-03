@@ -3,7 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { cancelCapture, getCaptureState, startCapture, stopCapture } from "@/lib/ipc/commands";
+import {
+  cancelCapture,
+  getCaptureState,
+  listInputDevices,
+  setInputDevice,
+  startCapture,
+  startMicTest,
+  stopCapture,
+  stopMicTest,
+} from "@/lib/ipc/commands";
 import { SayAIErrorException } from "@/lib/ipc/errors";
 
 const mockInvoke = vi.mocked(invoke);
@@ -57,5 +66,29 @@ describe("commands", () => {
     expect(err).toBeInstanceOf(SayAIErrorException);
     expect((err as SayAIErrorException).code).toBe("INTERNAL");
     expect((err as SayAIErrorException).message).toBe("nope");
+  });
+});
+
+describe("device commands", () => {
+  it("listInputDevices returns the devices", async () => {
+    const devices = [{ id: "wasapi:1", name: "Mic", isDefault: true }];
+    mockInvoke.mockResolvedValue(devices);
+    await expect(listInputDevices()).resolves.toEqual(devices);
+    expect(mockInvoke).toHaveBeenCalledWith("list_input_devices", undefined);
+  });
+
+  it("setInputDevice sends the id, or null for the OS default", async () => {
+    mockInvoke.mockResolvedValue(undefined);
+    await setInputDevice("wasapi:1");
+    expect(mockInvoke).toHaveBeenCalledWith("set_input_device", { deviceId: "wasapi:1" });
+    await setInputDevice(null);
+    expect(mockInvoke).toHaveBeenLastCalledWith("set_input_device", { deviceId: null });
+  });
+
+  it("mic test start/stop", async () => {
+    mockInvoke.mockResolvedValue(undefined);
+    await startMicTest();
+    await stopMicTest();
+    expect(mockInvoke.mock.calls.map((c) => c[0])).toEqual(["start_mic_test", "stop_mic_test"]);
   });
 });

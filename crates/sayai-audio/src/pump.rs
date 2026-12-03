@@ -129,6 +129,12 @@ impl CapturePump {
         }
     }
 
+    /// Drops the audio kept so far (level metering and VAD state stay). Used by the
+    /// microphone test, which measures but never records.
+    pub fn discard_captured(&mut self) {
+        self.captured.clear();
+    }
+
     /// Ends the session: returns the captured audio as 16 kHz mono.
     pub fn finish(self) -> Result<Vec<f32>, SayAIError> {
         resample_to_16k(&self.captured, self.reader.sample_rate_hz)
