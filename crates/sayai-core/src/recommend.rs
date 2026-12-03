@@ -492,7 +492,7 @@ fn evaluate(
                 "Measured about {:.2}x real time on this computer",
                 b.rtf
             ));
-            (1.0 - b.rtf / policy.benchmark_rtf_zero).clamp(0.0, 1.0)
+            crate::benchmark::latency_fit_from_rtf(b.rtf, policy.benchmark_rtf_zero)
         }
         None => (speed_adj / policy.latency_saturation).clamp(0.0, 1.0),
     };

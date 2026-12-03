@@ -208,7 +208,7 @@ Accept: `cargo test -p sayai-models download`.
 Accept: integration test with wiremock + temp dir; manual download of `whisper-base-en` to `D:\models\sayai`.
 Depends: T-042.
 
-### [ ] T-038 · LOCAL · Benchmark calculation (pure)
+### [x] T-038 · LOCAL · Benchmark calculation (pure)
 `sayai-core/src/benchmark.rs`: `BenchmarkResult { audio_ms, load_ms, process_ms, rtf, backend }`, `latency_fit_from_rtf(rtf)` per MODEL_STRATEGY §5, human text "About 0.15× real time — a 10-second dictation takes about 1.5 s".
 Accept: `cargo test -p sayai-core benchmark`.
 
