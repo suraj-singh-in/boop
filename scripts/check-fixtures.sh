@@ -60,10 +60,13 @@ check_file() {
     return 1
   fi
 
-  if (( audio_fmt!=1 || bits!=16 )); then
-    echo "INVALID  $rel (need 16-bit PCM, got format=$audio_fmt bits=$bits)"
+  if (( audio_fmt!=1 || bits!=16 || rate==0 || channels==0 )); then
+    echo "INVALID  $rel (need 16-bit PCM, got format=$audio_fmt bits=$bits rate=$rate ch=$channels)"
     return 1
   fi
+
+  # Exported for the 16k/ checks, which need the format found by the chunk walk.
+  LAST_RATE=$rate LAST_CHANNELS=$channels
 
   # Seconds with two decimals
   local cs=$((data_size*100/(rate*channels*2)))
@@ -84,16 +87,10 @@ if [[ -d "$dir16" ]]; then
     [[ ! -e "$f" ]] && continue
     rel=${f#$dir/}
     if ! check_file "$f" "$rel"; then
+      fail=1
+    elif (( LAST_RATE != 16000 || LAST_CHANNELS != 1 )); then
       echo "INVALID  $rel (need 16000 Hz mono)"
       fail=1
-    else
-      # Re‑check rate and channels
-      local rate=$(u32 "$f" 28)  # offset 28 = sample_rate
-      local channels=$(u16 "$f" 22)  # offset 22 = channels
-      if (( rate!=16000 || channels!=1 )); then
-        echo "INVALID  $rel (need 16000 Hz mono)"
-        fail=1
-      fi
     fi
   done
 fi

@@ -35,8 +35,5 @@ export function formatBytes(bytes: number): string {
     rounded /= 1000;
   }
 
-  const unit = units[unitIndex];
-  const formatted = Number.isInteger(rounded) ? `${rounded} ${unit}` : `${rounded} ${unit}`;
-
-  return formatted;
+  return `${rounded} ${units[unitIndex]}`;
 }
