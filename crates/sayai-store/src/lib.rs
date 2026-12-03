@@ -1,5 +1,8 @@
 //! SQLite persistence and migrations.
 
+pub mod db;
+pub mod migrate;
+
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-store";
 
