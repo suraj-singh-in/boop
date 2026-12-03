@@ -2,6 +2,7 @@
 
 pub mod db;
 pub mod migrate;
+pub mod repo;
 
 #[cfg(test)]
 mod schema_tests;

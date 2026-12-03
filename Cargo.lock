@@ -3481,6 +3481,7 @@ version = "0.1.0"
 dependencies = [
  "sayai-audio",
  "sayai-core",
+ "sayai-models",
  "sayai-platform",
  "sayai-stt",
  "serde",
@@ -3528,6 +3529,8 @@ version = "0.1.0"
 dependencies = [
  "rusqlite",
  "sayai-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

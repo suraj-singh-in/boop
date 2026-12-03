@@ -9,6 +9,8 @@ publish.workspace = true
 [dependencies]
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 sayai-core = { path = "../sayai-core" }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
 
 [lints]
 workspace = true
