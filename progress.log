@@ -40,3 +40,4 @@
 2026-12-03 23:06 | T-018 | done      | SUBAGENT | redact() for sk-ant/sk/gsk/Bearer/x-api-key, 13 tests; min secret 16 (prefix) / 8 (header) avoids false positives; idempotent
 2026-12-03 23:20 | T-019 | done      | SUBAGENT | classify_endpoint (fail-closed, PRIV-07) + safe_join (MOD-05), 11 tests; Claude fixed fail-open: '\' ends authority (http://evil.com\@localhost was Local)
 2026-12-03 23:21 | T-020 | done      | SUBAGENT | SampleRing (VecDeque, no alloc on push), 9 tests incl. CAP-08
+2026-12-03 23:22 | —     | review    | —        | T-012..T-020: settings is_absolute_path treated '/x' as absolute on Windows (drive-relative) -> fixed; policy fail-open on '\' fixed in T-019; no other cross-task issues

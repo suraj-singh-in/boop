@@ -278,10 +278,12 @@ impl AppSettings {
     }
 }
 
-/// True for `C:\x`, `c:/x` (drive letter + ':' + '\' or '/'), `\\server\share`, or `/x`.
+/// True for `C:\x`, `c:/x` (drive letter + ':' + '\' or '/'), UNC `\\server\share`,
+/// and, on non-Windows systems only, `/x`.
 pub fn is_absolute_path(p: &str) -> bool {
-    // A single leading '\' is relative to the current drive, so only UNC (`\\`) counts.
-    if p.starts_with('/') || p.starts_with(r"\\") {
+    // On Windows a single leading '\' or '/' is relative to the current drive,
+    // so only UNC (`\\`) counts there.
+    if p.starts_with(r"\\") || (cfg!(not(windows)) && p.starts_with('/')) {
         return true;
     }
     let b = p.as_bytes();
@@ -311,7 +313,7 @@ mod tests {
         assert!(is_absolute_path(r"C:\x"));
         assert!(is_absolute_path("c:/x"));
         assert!(is_absolute_path(r"\\srv\share"));
-        assert!(is_absolute_path("/home/x"));
+        assert_eq!(is_absolute_path("/home/x"), cfg!(not(windows)));
         assert!(!is_absolute_path("models"));
         assert!(!is_absolute_path(r".\models"));
         assert!(!is_absolute_path("C:"));
