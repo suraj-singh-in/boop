@@ -296,7 +296,7 @@ Accept: `cargo test -p sayai-desktop speech_providers_cmd`.
 Replace mock with registry; persist sessions/transcripts (respect retention); note mode: VAD/30 s chunking, offsets, pause/resume (NOTE-02), segments appended and emitted; dictation 120 s limit; model-missing errors (STT-01/02). Integration tests with MockAudioSource + MockSttProvider.
 Accept: `cargo test -p sayai-desktop coordinator` all scenarios.
 
-### [ ] T-057 · LOCAL · Auto-polish step (pure orchestration helper)
+### [x] T-057 · LOCAL · Auto-polish step (pure orchestration helper)
 `sayai-core/src/polish.rs`: decide whether to polish given settings, policy result and provider location; returns `PolishDecision { Run(provider) | Skip(reason) }`; tests incl. AI-04.
 Accept: `cargo test -p sayai-core polish`.
 
