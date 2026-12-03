@@ -3,12 +3,14 @@
 pub mod app_db;
 pub mod devices;
 pub mod hardware;
+pub mod history_commands;
 pub mod hotkeys;
 pub mod mic_test;
 pub mod model_commands;
 pub mod model_manager;
 pub mod model_root;
 pub mod models;
+pub mod notes_commands;
 pub mod overlay;
 pub mod session;
 pub mod tray;
@@ -132,7 +134,12 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     app.manage(model_commands::init(app, Arc::clone(&db))?);
     app.manage(hardware::HardwareCache::default());
-    app.manage(model_root::SettingsState::new(settings.clone(), Some(db)));
+    app.manage(model_root::SettingsState::new(
+        settings.clone(),
+        Some(Arc::clone(&db)),
+    ));
+    // Commands that read or write history and notes take `State<app_db::Db>`.
+    app.manage(db);
     app.manage(selected);
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));
