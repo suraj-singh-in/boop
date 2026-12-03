@@ -23,3 +23,4 @@
 2026-12-03 18:15 | T-010 | done      | LOCAL x1 | ErrorCode (32) + ErrorAction + SayAIError, 8 tests; Claude fixed unused import (clippy); bindings/ ignored until T-012
 2026-12-03 18:45 | T-007 | done      | LOCAL x1 | check-fixtures.sh walks RIFF chunks; Claude fixed 2 logic bugs (bool test ran '1' as command; RIFF/WAVE check used AND); verified with corrupted copy
 2026-12-03 19:20 | T-006 | done      | LOCAL x1 | catalogue parser/validator, 15 tests; Claude fixed accessor calls + sha256 check that rejected digits (added real-hash test); added ErrorCode CATALOGUE_INVALID
+2026-12-03 19:40 | T-011 | blocked   | LOCAL x0 | worker run killed by Claude Code (system critically low on memory); tree restored; brief kept at .sayai-agent/msg/T-011.md
