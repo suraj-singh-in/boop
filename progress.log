@@ -18,3 +18,4 @@
 2026-12-03 16:31 | T-004 | split     | —        | 3 worker calls (bytes / duration+eta / date), 2 files each
 2026-12-03 16:50 | —     | decision  | —        | delegate.sh: export PYTHONUTF8/PYTHONIOENCODING (aider crashed on cp1252 console) and treat a traceback in the aider log as WORKER_ERROR (aider exited 0 after crashing)
 2026-12-03 17:08 | T-004A | done      | LOCAL x2 | formatBytes + 13 cases (attempt 1 lost to aider cp1252 crash); Claude tidied comments
+2026-12-03 17:30 | T-004B | done      | LOCAL x1 | formatDuration/formatEta; Claude fixed ETA edges (0 s, 59.5 s, 3599.5 s) + 3 tests
