@@ -1,5 +1,7 @@
 //! OS integration: hotkeys, text insertion, hardware probe.
 
+pub mod hotkey;
+
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-platform";
 

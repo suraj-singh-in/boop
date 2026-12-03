@@ -13,6 +13,7 @@ pub mod policy;
 pub mod redact;
 pub mod ringbuf;
 pub mod settings;
+pub mod trigger;
 pub mod vad;
 
 /// Crate name, used in diagnostics.

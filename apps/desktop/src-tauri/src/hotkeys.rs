@@ -1,0 +1,211 @@
+//! Global dictation hotkey: chords through `tauri-plugin-global-shortcut`, hold-keys
+//! (ADR-015) through the low-level hook in `sayai-platform`. Both report
+//! [`TriggerSignal`]s; the session coordinator (T-026) maps them with
+//! `sayai_core::trigger::map_trigger`.
+
+use std::sync::Arc;
+
+use sayai_core::error::{ErrorCode, SayAIError};
+use sayai_core::hold_key::HoldOutput;
+use sayai_core::hotkey::{format_hotkey, parse_hotkey, HotkeyBinding, Modifier};
+use sayai_core::settings::HotkeySettings;
+use sayai_core::trigger::TriggerSignal;
+use tauri::{AppHandle, Runtime};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+/// Default hold time when settings leave `holdMs` unset (ADR-015).
+const DEFAULT_HOLD_MS: u32 = 300;
+
+pub type SignalHandler = Arc<dyn Fn(TriggerSignal) + Send + Sync>;
+
+/// Owns whichever trigger is active; `apply` swaps it when settings change.
+#[derive(Default)]
+pub struct HotkeyManager {
+    chord: Option<Shortcut>,
+    #[cfg(windows)]
+    hold: Option<sayai_platform::hotkey::HoldKeyListener>,
+}
+
+impl HotkeyManager {
+    /// Registers `settings.dictate`, replacing the previous trigger. On error the old
+    /// trigger has already been removed, so the caller should report it and keep the
+    /// previous settings (and call `apply` with them again).
+    pub fn apply<R: Runtime>(
+        &mut self,
+        app: &AppHandle<R>,
+        settings: &HotkeySettings,
+        on_signal: SignalHandler,
+    ) -> Result<(), SayAIError> {
+        self.clear(app);
+        match parse_hotkey(&settings.dictate)? {
+            binding @ HotkeyBinding::Chord { .. } => {
+                let shortcut = to_shortcut(&binding)?;
+                app.global_shortcut()
+                    .on_shortcut(shortcut, move |_app, _shortcut, event| {
+                        on_signal(match event.state {
+                            ShortcutState::Pressed => TriggerSignal::Pressed,
+                            ShortcutState::Released => TriggerSignal::Released,
+                        });
+                    })
+                    .map_err(|_| taken(&settings.dictate))?;
+                self.chord = Some(shortcut);
+                Ok(())
+            }
+            HotkeyBinding::HoldKey { key, side } => self.start_hold(
+                key,
+                side,
+                settings.hold_ms.unwrap_or(DEFAULT_HOLD_MS),
+                on_signal,
+            ),
+        }
+    }
+
+    /// Removes the active trigger, if any.
+    pub fn clear<R: Runtime>(&mut self, app: &AppHandle<R>) {
+        if let Some(s) = self.chord.take() {
+            // Already gone (e.g. plugin shut down) is fine.
+            let _ = app.global_shortcut().unregister(s);
+        }
+        #[cfg(windows)]
+        {
+            self.hold = None;
+        }
+    }
+
+    #[cfg(windows)]
+    fn start_hold(
+        &mut self,
+        key: Modifier,
+        side: sayai_core::hotkey::Side,
+        hold_ms: u32,
+        on_signal: SignalHandler,
+    ) -> Result<(), SayAIError> {
+        use sayai_platform::hotkey::{start_hold_key_listener, HoldKeyConfig};
+        let listener = start_hold_key_listener(HoldKeyConfig { key, side, hold_ms }, move |out| {
+            on_signal(match out {
+                HoldOutput::Pressed => TriggerSignal::Pressed,
+                HoldOutput::Released => TriggerSignal::Released,
+            });
+        })?;
+        self.hold = Some(listener);
+        Ok(())
+    }
+
+    #[cfg(not(windows))]
+    fn start_hold(
+        &mut self,
+        _key: Modifier,
+        _side: sayai_core::hotkey::Side,
+        _hold_ms: u32,
+        _on_signal: SignalHandler,
+    ) -> Result<(), SayAIError> {
+        Err(SayAIError::new(
+            ErrorCode::SettingsInvalid,
+            "hold-key triggers are only supported on Windows; choose a key combination",
+        ))
+    }
+}
+
+fn taken(hotkey: &str) -> SayAIError {
+    SayAIError::new(
+        ErrorCode::SettingsInvalid,
+        format!("{hotkey} is already used by another app. Choose a different shortcut."),
+    )
+}
+
+/// Converts a parsed chord to the plugin's shortcut type.
+pub fn to_shortcut(binding: &HotkeyBinding) -> Result<Shortcut, SayAIError> {
+    let HotkeyBinding::Chord { modifiers, .. } = binding else {
+        return Err(SayAIError::new(
+            ErrorCode::SettingsInvalid,
+            "a hold-key is not a key combination",
+        ));
+    };
+    let mut mods = Modifiers::empty();
+    for m in modifiers {
+        mods |= match m {
+            Modifier::Ctrl => Modifiers::CONTROL,
+            Modifier::Alt => Modifiers::ALT,
+            Modifier::Shift => Modifiers::SHIFT,
+            Modifier::Win => Modifiers::SUPER,
+        };
+    }
+    // The canonical key name ends the formatted chord; W3C `Code` names match it,
+    // except letters (`KeyD`) and digits (`Digit5`).
+    let formatted = format_hotkey(binding);
+    let key = formatted.rsplit('+').next().unwrap_or_default();
+    let code_name = match key.as_bytes() {
+        [c] if c.is_ascii_uppercase() => format!("Key{key}"),
+        [c] if c.is_ascii_digit() => format!("Digit{key}"),
+        _ => key.to_string(),
+    };
+    let code: Code = code_name.parse().map_err(|_| {
+        SayAIError::new(
+            ErrorCode::SettingsInvalid,
+            format!("{formatted} can't be used as a global shortcut"),
+        )
+    })?;
+    Ok(Shortcut::new((!mods.is_empty()).then_some(mods), code))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shortcut(s: &str) -> Shortcut {
+        to_shortcut(&parse_hotkey(s).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn chords_convert_to_plugin_shortcuts() {
+        assert_eq!(
+            shortcut("Ctrl+Shift+Space"),
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space)
+        );
+        assert_eq!(
+            shortcut("Ctrl+Alt+D"),
+            Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD)
+        );
+        assert_eq!(
+            shortcut("Win+5"),
+            Shortcut::new(Some(Modifiers::SUPER), Code::Digit5)
+        );
+        assert_eq!(shortcut("F9"), Shortcut::new(None, Code::F9));
+        assert_eq!(
+            shortcut("Alt+ArrowLeft"),
+            Shortcut::new(Some(Modifiers::ALT), Code::ArrowLeft)
+        );
+    }
+
+    #[test]
+    fn every_named_key_converts() {
+        for k in [
+            "Space",
+            "Enter",
+            "Tab",
+            "Escape",
+            "Backspace",
+            "Delete",
+            "Insert",
+            "Home",
+            "End",
+            "PageUp",
+            "PageDown",
+            "ArrowUp",
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            "F1",
+            "F24",
+        ] {
+            let b = parse_hotkey(&format!("Ctrl+{k}")).unwrap();
+            assert!(to_shortcut(&b).is_ok(), "{k}");
+        }
+    }
+
+    #[test]
+    fn hold_keys_are_not_shortcuts() {
+        let err = to_shortcut(&parse_hotkey("Ctrl").unwrap()).unwrap_err();
+        assert_eq!(err.code, ErrorCode::SettingsInvalid);
+    }
+}
