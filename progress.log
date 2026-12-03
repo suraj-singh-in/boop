@@ -33,3 +33,4 @@
 2026-12-03 22:00 | T-013 | done      | LOCAL x1 | AppSettings + defaults + validate, 13 tests (gemma4:12b, think off). Claude fixed: missing ts(export), .code()/.message() calls, provider-id allowed uppercase, is_absolute_path accepted '\x' and '1:/x', whisper_bounds test left unload=121; clippy nits
 2026-12-03 22:10 | —     | decision  | —        | capture FSM: added StreamReady event (Starting->Capturing); time passed as now_ms per event; Cancel ignored while Inserting (paste in flight)
 2026-12-03 22:25 | T-015 | blocked   | LOCAL x0 | worker run stopped by Claude Code (system critically low on memory); orphaned aider ended, empty file removed; brief kept at .sayai-agent/msg/T-015.md
+2026-12-03 22:40 | —     | decision  | —        | developer asked: LOCAL tasks go to Claude subagents (sonnet) instead of Ollama (RAM); CLAUDE.md §4.4 added; stubs + pub mod for T-015..T-021 created up front

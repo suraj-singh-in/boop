@@ -86,6 +86,14 @@ Rules:
 Good: pure functions in `sayai-core` with unit tests, SQL migrations, repository CRUD, serde types, TS formatting helpers, React components with clear props, page components with mocked IPC, scripts, docs.
 Poor (keep for yourself): cpal/audio threading, hotkeys, Win32 calls, insertion, whisper-rs, downloader concurrency, coordinator/state wiring, Tauri window config, anything needing judgement across many files.
 
+### 4.4 Claude subagents (default for LOCAL tasks since 2026-12-03)
+
+The developer asked for LOCAL tasks to go to small Claude subagents (Agent tool, `model: sonnet`; `haiku` for trivial edits) instead of the Ollama worker. They're faster and don't use this machine's RAM. Keep `scripts/delegate.sh` for when the developer asks for the local model.
+- Same scope rules as §4.1: listed files only, exact rules, Accept command. Subagents can read the docs themselves, so point them at sections instead of pasting everything.
+- Before a parallel batch, create each module as a one-line stub and add its `pub mod` to `lib.rs` yourself, so agents never edit the same file.
+- At most 2 subagents at a time (cargo builds share the target dir and RAM). Subagents never commit; you review (§5), run the gate and commit one task per commit.
+- Log as `SUBAGENT` in `progress.log`.
+
 ## 5. Review checklist (apply to every diff)
 
 - Matches the task and the referenced requirement IDs; nothing extra.

@@ -1,10 +1,18 @@
 //! Pure SayAI domain logic: no I/O, no OS calls, no network.
 
+pub mod capture_fsm;
 pub mod catalogue;
 pub mod domain;
 pub mod error;
+pub mod export;
 pub mod hotkey;
+pub mod normalize;
+pub mod paths;
+pub mod policy;
+pub mod redact;
+pub mod ringbuf;
 pub mod settings;
+pub mod vad;
 
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-core";

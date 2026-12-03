@@ -100,23 +100,23 @@ Accept: `cargo test -p sayai-core settings`.
 `sayai-core/src/hotkey.rs`: parse/format strings like `CommandOrControl+Shift+Space`, `Ctrl+Alt+D`, `F9`; reject duplicates and unknown keys. Also parse **hold-keys** (ADR-015): a single modifier `Ctrl`, `LCtrl`, `RCtrl`, `Alt`, `LAlt`, `RAlt`, `Shift`, `LShift`, `RShift`, `Win` → `HotkeyBinding::HoldKey { key, side: Any|Left|Right }`; combos → `HotkeyBinding::Chord`. Modifier-only combos of 2+ modifiers stay rejected. Returns a normalized struct.
 Accept: `cargo test -p sayai-core hotkey`.
 
-### [ ] T-015 · LOCAL · Capture state machine (pure)
+### [~] T-015 · LOCAL · Capture state machine (pure)
 `sayai-core/src/capture_fsm.rs`: transitions for statuses in API_CONTRACTS §1; events `Start, KeyRepeat, Stop, Cancel, Pause, Resume, AudioDone, TranscribeOk, TranscribeErr, InsertDone, Tick(ms)`. Rules: KeyRepeat while capturing is ignored; Stop within 300 ms of Start → Cancelled with `CAPTURE_TOO_SHORT`; dictation auto-Stop at 120 s; Stop/Cancel idempotent; Pause only in note mode. Table-driven tests incl. CAP-02, CAP-05, CAP-06, CAP-07.
 Accept: `cargo test -p sayai-core capture_fsm`.
 
-### [ ] T-016 · LOCAL · Text normalization
+### [~] T-016 · LOCAL · Text normalization
 `sayai-core/src/normalize.rs`: trim, collapse whitespace, remove whisper artefacts (`[BLANK_AUDIO]`, `(music)`, `[ Silence ]`, leading `- `), capitalize first letter, ensure single space after `.?!`. Never change words. Tests with 15+ cases.
 Accept: `cargo test -p sayai-core normalize`.
 
-### [ ] T-017 · LOCAL · Exporters
+### [~] T-017 · LOCAL · Exporters
 `sayai-core/src/export.rs`: `to_txt`, `to_markdown(title, meta, segments)`, `to_json`, `to_srt(segments)`, `to_vtt(segments)` with correct timestamp formats (`HH:MM:SS,mmm` / `HH:MM:SS.mmm`). Segments without times → SRT returns error `INVALID_EXPORT`.
 Accept: `cargo test -p sayai-core export` (HIST-02).
 
-### [ ] T-018 · LOCAL · Log redaction
+### [~] T-018 · LOCAL · Log redaction
 `sayai-core/src/redact.rs`: `redact(&str) -> Cow<str>` masking `sk-ant-…`, `sk-…`, `gsk_…`, `Bearer …`, `x-api-key: …` (keep last 4). Tests incl. multiple keys per line and no false positives on normal words.
 Accept: `cargo test -p sayai-core redact`.
 
-### [ ] T-019 · LOCAL · Endpoint classification + path guard
+### [~] T-019 · LOCAL · Endpoint classification + path guard
 `sayai-core/src/policy.rs`: `classify_endpoint(url) -> ProcessingLocation` (only literal `localhost`, `127.0.0.0/8`, `::1` are Local; PRIV-07 cases). `sayai-core/src/paths.rs`: `safe_join(root, file_name) -> Result<PathBuf>` (regex, reserved Windows names, no separators/`..`) (MOD-05).
 Accept: `cargo test -p sayai-core policy paths`.
 
@@ -124,11 +124,11 @@ Accept: `cargo test -p sayai-core policy paths`.
 
 ## Phase 2 — Capture and platform, Windows (T-020 – T-029)
 
-### [ ] T-020 · LOCAL · Ring buffer (pure)
+### [~] T-020 · LOCAL · Ring buffer (pure)
 `sayai-core/src/ringbuf.rs` (or use `ringbuf` crate wrapper in `sayai-audio`): bounded SPSC f32 buffer with `push_slice` that drops oldest on overflow and returns dropped count; `drain_into(&mut Vec<f32>)`. Tests incl. CAP-08.
 Accept: `cargo test -p sayai-core ringbuf`.
 
-### [ ] T-021 · LOCAL · Level meter + energy VAD (pure)
+### [~] T-021 · LOCAL · Level meter + energy VAD (pure)
 `sayai-core/src/vad.rs`: `rms`, `peak`; `EnergyVad { threshold_db, hang_ms, min_speech_ms }` with `process(frame) -> VadEvent {SpeechStart, SpeechEnd, None}`; `trim_silence(samples, rate, pad_ms=200)`. Tests with synthetic sine + silence.
 Accept: `cargo test -p sayai-core vad`.
 
