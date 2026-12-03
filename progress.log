@@ -12,3 +12,4 @@
 2026-12-03 15:05 | T-002 | done      | CLAUDE   | Figma read via Chrome (MCP not authed): S6 + S17 frames mapped, others build-from-components; tokens light+dark, primary teal #0F766E (AA); CREDITS.md (license unverified); accidental layer hide in Figma draft undone immediately
 2026-12-03 15:55 | T-005 | done      | CLAUDE   | ADR-011 accepted: Vulkan ~13x CPU (base.en 3s: 0.49s vs 6.5s); Vulkan build needs Ninja+vcvars64 and short CARGO_TARGET_DIR (C1083 on long paths); mic+Notepad paste left to T-H07
 2026-12-03 16:05 | —     | review    | CLAUDE   | T-000..T-005: added clippy unwrap/expect deny lints (workspace) + prettier check in gate; noted sayai-core 'use x as _' anchors to drop in T-010; no secrets/telemetry/logging issues
+2026-12-03 16:10 | T-H01 | waiting   | HUMAN    | reopened: aider missing; every remaining CLAUDE task depends on LOCAL tasks (T-010 first) -> autopilot stopped

@@ -15,7 +15,7 @@ Requirement IDs (P0-xx, FR-xx, CAP-xx…) refer to `docs/spec.md` and `docs/TEST
 
 ## HUMAN checklist (batch these — Claude asks for them together)
 
-### [x] T-H01 · HUMAN · Run prerequisites script
+### [ ] T-H01 · HUMAN · Run prerequisites script
 `powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1` and fix anything it reports. Accept: script ends with "All checks passed".
 
 ### [ ] T-H02 · HUMAN · Connect Figma to Claude Code
