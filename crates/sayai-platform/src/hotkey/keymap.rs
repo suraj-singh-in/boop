@@ -9,6 +9,7 @@ pub const LLKHF_EXTENDED: u32 = 0x01;
 /// `KBDLLHOOKSTRUCT.flags` bit for software-injected events.
 pub const LLKHF_INJECTED: u32 = 0x10;
 
+const VK_CAPITAL: u32 = 0x14;
 const VK_SHIFT: u32 = 0x10;
 const VK_CONTROL: u32 = 0x11;
 const VK_MENU: u32 = 0x12;
@@ -38,12 +39,21 @@ pub fn physical_key(vk: u32, flags: u32) -> PhysicalKey {
         VK_RSHIFT => PhysicalKey::RShift,
         VK_LWIN => PhysicalKey::LWin,
         VK_RWIN => PhysicalKey::RWin,
+        VK_CAPITAL => PhysicalKey::CapsLock,
         other => PhysicalKey::Other(other),
     }
 }
 
 pub fn is_injected(flags: u32) -> bool {
     flags & LLKHF_INJECTED != 0
+}
+
+/// Whether the hook should stop this key event reaching Windows. Only a physical
+/// Caps Lock, and only while it is the trigger: otherwise every dictation would
+/// toggle capitals. Our own replayed tap (injected) passes through. Every other key
+/// always passes — SayAI never swallows typing.
+pub fn should_suppress(key: PhysicalKey, injected: bool, caps_is_trigger: bool) -> bool {
+    caps_is_trigger && !injected && key == PhysicalKey::CapsLock
 }
 
 #[cfg(test)]
@@ -73,6 +83,27 @@ mod tests {
     fn other_keys_keep_their_code() {
         assert_eq!(physical_key(0x43, 0), PhysicalKey::Other(0x43)); // C
         assert_eq!(physical_key(0x56, 0), PhysicalKey::Other(0x56)); // V
+        assert_eq!(physical_key(0x14, 0), PhysicalKey::CapsLock);
+    }
+
+    #[test]
+    fn only_physical_caps_lock_is_suppressed_and_only_as_trigger() {
+        assert!(should_suppress(PhysicalKey::CapsLock, false, true));
+        assert!(
+            !should_suppress(PhysicalKey::CapsLock, true, true),
+            "our replay"
+        );
+        assert!(
+            !should_suppress(PhysicalKey::CapsLock, false, false),
+            "not the trigger"
+        );
+        for k in [
+            PhysicalKey::LCtrl,
+            PhysicalKey::Other(0x41),
+            PhysicalKey::LShift,
+        ] {
+            assert!(!should_suppress(k, false, true), "{k:?}");
+        }
     }
 
     #[test]

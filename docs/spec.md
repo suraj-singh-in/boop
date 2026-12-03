@@ -133,7 +133,7 @@ SayAI stands out through:
 6. User picks a destination folder (default: `%LOCALAPPDATA%\SayAI\models`; the user can choose e.g. `D:\models\sayai`). SayAI checks that it is writable and has enough space.
 7. User reviews size, source host, license and checksum status, then starts the download.
 8. Progress shows percentage, speed, remaining size, cancel. Interrupted downloads resume when the server supports it.
-9. After verification, the model is activated and a test dictation is offered ("Hold Ctrl and say: 'SayAI is ready'").
+9. After verification, the model is activated and a test dictation is offered ("Hold Caps Lock and say: 'SayAI is ready'").
 10. Screen 5: hotkey confirmation and a short tip on hold-to-talk vs toggle.
 
 ### 7.2 Push-to-talk dictation

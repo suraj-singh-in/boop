@@ -281,7 +281,7 @@ export interface AppSettings {
   autoPolish: { enabled: boolean; providerId?: string };   // default disabled
   language: string | 'auto';                       // default 'en' if OS locale is English, else 'auto'
   inputDeviceId?: string;                          // undefined = OS default
-  hotkeys: { dictate: string; note?: string; mode: 'hold' | 'toggle' };   // default 'Ctrl' (hold-key, held 300 ms; ADR-015), 'hold'; holdMs?: number (150–1000, default 300)
+  hotkeys: { dictate: string; note?: string; mode: 'hold' | 'toggle' };   // default 'CapsLock' (hold-key, held 300 ms; ADR-015 as amended 2026-12-04), 'hold'; holdMs?: number (150–1000, default 300)
   insertion: { method: 'paste' | 'type'; restoreClipboard: boolean; pasteRestoreDelayMs: number };
   retention: { history: 'forever' | '30d' | '7d' | 'none'; keepAudio: boolean };
   overlay: { position: 'bottom_center' | 'top_center' | 'bottom_right'; showWhenIdle: boolean };

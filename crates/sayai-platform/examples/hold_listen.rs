@@ -1,9 +1,9 @@
-//! Manual check for the hold-key trigger (T-023): hold Ctrl ≥ 300 ms and release.
+//! Manual check for the hold-key trigger (T-023): hold Caps Lock ≥ 300 ms and release.
 //!
 //!     cargo run -p sayai-platform --example hold_listen [-- <hotkey> [hold_ms] [seconds]]
 //!
-//! Expect exactly one `Start` and one `Stop` per hold, nothing for Ctrl+C or quick taps.
-//! Defaults: hotkey `Ctrl`, 300 ms, listens for 30 s.
+//! Expect exactly one `Start` and one `Stop` per hold; a quick tap only toggles Caps Lock.
+//! Defaults: hotkey `CapsLock`, 300 ms, listens for 30 s.
 
 #[cfg(windows)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use sayai_platform::hotkey::{start_hold_key_listener, HoldKeyConfig};
 
     let mut args = std::env::args().skip(1);
-    let hotkey = args.next().unwrap_or_else(|| "Ctrl".into());
+    let hotkey = args.next().unwrap_or_else(|| "CapsLock".into());
     let hold_ms: u32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(300);
     let secs: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(30);
 
@@ -35,6 +35,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let signal = match out {
             HoldOutput::Pressed => TriggerSignal::Pressed,
             HoldOutput::Released => TriggerSignal::Released,
+            HoldOutput::Tap => {
+                println!("(tap: normal key press, no dictation)");
+                return;
+            }
         };
         let Ok(mut m) = m.lock() else { return };
         if let Some(event) = map_trigger(HotkeyMode::Hold, signal, m.status()) {

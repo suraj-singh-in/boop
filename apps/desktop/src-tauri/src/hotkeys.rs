@@ -85,6 +85,8 @@ impl HotkeyManager {
             on_signal(match out {
                 HoldOutput::Pressed => TriggerSignal::Pressed,
                 HoldOutput::Released => TriggerSignal::Released,
+                // A quick tap is the key's normal use (Caps Lock is replayed by the hook).
+                HoldOutput::Tap => return,
             });
         })?;
         self.hold = Some(listener);
@@ -128,6 +130,13 @@ pub fn to_shortcut(binding: &HotkeyBinding) -> Result<Shortcut, SayAIError> {
             Modifier::Alt => Modifiers::ALT,
             Modifier::Shift => Modifiers::SHIFT,
             Modifier::Win => Modifiers::SUPER,
+            // The parser never puts Caps Lock in a chord; reject it if built by hand.
+            Modifier::CapsLock => {
+                return Err(SayAIError::new(
+                    ErrorCode::SettingsInvalid,
+                    "Caps Lock can only be used on its own (hold to dictate)",
+                ))
+            }
         };
     }
     // The canonical key name ends the formatted chord; W3C `Code` names match it,

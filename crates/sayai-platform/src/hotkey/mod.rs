@@ -152,7 +152,7 @@ mod tests {
     }
 
     #[test]
-    fn quick_tap_never_fires() {
+    fn quick_tap_is_a_tap_not_a_press() {
         let out = drive(
             &[
                 (ev(PhysicalKey::RCtrl, true), 30),
@@ -160,6 +160,6 @@ mod tests {
             ],
             150,
         );
-        assert!(out.is_empty(), "{out:?}");
+        assert_eq!(out, [HoldOutput::Tap]);
     }
 }

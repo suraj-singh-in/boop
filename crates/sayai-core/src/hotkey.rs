@@ -5,13 +5,15 @@
 
 use crate::error::{ErrorCode, SayAIError};
 
-/// Modifier keys. Declaration order is the canonical output order.
+/// Keys that can be held as a trigger or used as chord modifiers. Declaration order
+/// is the canonical output order. `CapsLock` is a hold-key only (never in a chord).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Modifier {
     Ctrl,
     Alt,
     Shift,
     Win,
+    CapsLock,
 }
 
 /// Which physical key of a modifier pair a hold-key listens to.
@@ -90,6 +92,12 @@ pub fn parse_hotkey(input: &str) -> Result<HotkeyBinding, SayAIError> {
                 side: Side::Any,
             });
         }
+        if matches!(last.as_str(), "capslock" | "caps") {
+            return Ok(HotkeyBinding::HoldKey {
+                key: Modifier::CapsLock,
+                side: Side::Any,
+            });
+        }
         if let Some((key, side)) = parse_side_modifier(last) {
             return Ok(HotkeyBinding::HoldKey { key, side });
         }
@@ -122,7 +130,7 @@ pub fn format_hotkey(binding: &HotkeyBinding) -> String {
     match binding {
         HotkeyBinding::HoldKey { key, side } => {
             let prefix = match (key, side) {
-                (Modifier::Win, _) | (_, Side::Any) => "",
+                (Modifier::Win | Modifier::CapsLock, _) | (_, Side::Any) => "",
                 (_, Side::Left) => "L",
                 (_, Side::Right) => "R",
             };
@@ -205,6 +213,7 @@ fn modifier_name(m: Modifier) -> &'static str {
         Modifier::Alt => "Alt",
         Modifier::Shift => "Shift",
         Modifier::Win => "Win",
+        Modifier::CapsLock => "CapsLock",
     }
 }
 
@@ -316,6 +325,19 @@ mod tests {
     }
 
     #[test]
+    fn caps_lock_is_a_hold_key_only() {
+        let caps = HotkeyBinding::HoldKey {
+            key: Modifier::CapsLock,
+            side: Side::Any,
+        };
+        assert_eq!(parse_hotkey("CapsLock").unwrap(), caps);
+        assert_eq!(parse_hotkey("caps").unwrap(), caps);
+        for s in ["Ctrl+CapsLock", "CapsLock+A", "Shift+Caps+Space"] {
+            assert!(parse_hotkey(s).is_err(), "{s}");
+        }
+    }
+
+    #[test]
     fn rejects_side_modifier_in_chord() {
         assert!(parse_hotkey("LCtrl+A").is_err());
     }
@@ -343,6 +365,7 @@ mod tests {
         for s in [
             "Ctrl",
             "RAlt",
+            "CapsLock",
             "LShift",
             "Win",
             "F9",

@@ -156,7 +156,7 @@ impl AppSettings {
             language: language.into(),
             input_device_id: None,
             hotkeys: HotkeySettings {
-                dictate: "Ctrl".to_string(),
+                dictate: "CapsLock".to_string(),
                 note: None,
                 mode: HotkeyMode::Hold,
                 hold_ms: Some(300),
@@ -303,7 +303,7 @@ mod tests {
     fn defaults_are_valid() {
         let s = ok();
         assert!(s.validate().is_ok());
-        assert_eq!(s.hotkeys.dictate, "Ctrl");
+        assert_eq!(s.hotkeys.dictate, "CapsLock");
         assert_eq!(s.hotkeys.hold_ms, Some(300));
         assert_eq!(s.insertion.paste_restore_delay_ms, 400);
     }

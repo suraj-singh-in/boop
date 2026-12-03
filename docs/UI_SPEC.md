@@ -132,7 +132,7 @@ Card grid: CPU (name, cores), Memory (total, available), Graphics (each GPU: nam
 - Primary button: "Download 547 MB" → D3 confirm (source host, license, checksum ✓) → progress inline: bar, %, MB/s, time left, Cancel. On interruption: "Download paused — Resume".
 
 ### S5 — Try it
-Big key-cap illustration of the hotkey; "Hold Ctrl + Shift + Space and say: 'SayAI is ready'". The result appears in a text box on this screen (when SayAI's own window is focused, insertion is skipped and the UI shows the text from the `transcript_completed` event instead). Success → "You're set". Link to change hotkey or switch to toggle mode.
+Big key-cap illustration of the hotkey; "Hold Caps Lock and say: 'SayAI is ready'" (shows the configured hotkey). The result appears in a text box on this screen (when SayAI's own window is focused, insertion is skipped and the UI shows the text from the `transcript_completed` event instead). Success → "You're set". Link to change hotkey or switch to toggle mode.
 
 ### S6 — Home
 Greeting; three stat tiles (words dictated this week, notes, time saved estimate = words ÷ 40 wpm − dictation time; label as an estimate); "New note" primary button; recent items list (5); provider status card with "Change".

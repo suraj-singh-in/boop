@@ -70,7 +70,12 @@ Status values: **Accepted**, **Proposed** (to confirm during a spike), **Superse
 **Reason:** Matching a proven interaction model is fine; copying another product's brand is not.
 **Consequence:** `UI_SPEC.md` records which Figma frames map to which screens, and the design tokens actually used.
 
-## ADR-015: Default dictation trigger is a long-press of Ctrl — Accepted
+## ADR-015a: Default trigger changed to holding Caps Lock — Accepted (2026-12-04)
+**Decision:** The default dictation trigger is holding **Caps Lock** for 300 ms (product owner's request). Ctrl, Alt, Shift, Win and chords stay available as settings (`dictate: "CapsLock" | "Ctrl" | "RAlt" | "Ctrl+Shift+Space" | …`). `CapsLock` is a hold-key only; it can't be part of a chord.
+**How Caps Lock keeps working:** while Caps Lock is the trigger, the keyboard hook blocks physical Caps Lock events (only that key, only then), so holding it never toggles capitals. A quick tap (released before 300 ms with no other key) is replayed as a synthetic Caps Lock press, so the normal toggle still works. Caps Lock + another key before 300 ms cancels the hold and does not toggle. When the listener stops, blocking stops immediately.
+**Trade-off:** a tap toggles Caps Lock on release instead of on press (~the tap length later). If the app crashes, Windows removes the hook, so Caps Lock is never left blocked.
+
+## ADR-015: Default dictation trigger is a long-press of Ctrl — Superseded by ADR-015a (default only)
 **Decision:** The default dictation trigger is holding Ctrl (either side) for 300 ms; release stops. It stays configurable: any chord (e.g. `Ctrl+Shift+Space`) or a single hold-key (`LCtrl`, `RCtrl`, `Alt`, `RAlt`, …) with `holdMs` 150–1000.
 **Reason:** Product owner's choice (2026-12-03), like Wispr Flow's modifier-hold. Alt was considered first and rejected for the default because a bare Alt tap opens menu bars and Right Alt is AltGr on many layouts.
 **Consequence:** Single-modifier triggers can't use RegisterHotKey / tauri-plugin-global-shortcut, so Windows needs a low-level keyboard hook (`WH_KEYBOARD_LL`) in `sayai-platform`. Pressing any other key before 300 ms cancels the hold, so Ctrl+C/Ctrl+V and other shortcuts never trigger dictation. Our own injected Ctrl+V is ignored by the detector.

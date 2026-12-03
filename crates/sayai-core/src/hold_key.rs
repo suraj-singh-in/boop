@@ -19,6 +19,7 @@ pub enum PhysicalKey {
     RShift,
     LWin,
     RWin,
+    CapsLock,
     /// Any non-modifier key (virtual-key code).
     Other(u32),
 }
@@ -35,6 +36,7 @@ impl PhysicalKey {
             PhysicalKey::RShift => Some((Modifier::Shift, Side::Right)),
             PhysicalKey::LWin => Some((Modifier::Win, Side::Left)),
             PhysicalKey::RWin => Some((Modifier::Win, Side::Right)),
+            PhysicalKey::CapsLock => Some((Modifier::CapsLock, Side::Left)),
             PhysicalKey::Other(_) => None,
         }
     }
@@ -45,6 +47,8 @@ impl PhysicalKey {
 pub enum HoldOutput {
     Pressed,
     Released,
+    /// The key went down and up again before `hold_ms`, with no other key between.
+    Tap,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,7 +137,13 @@ impl HoldKeyDetector {
             return None;
         }
         match self.state {
-            State::Armed { key: armed, .. } | State::Disarmed { key: armed } if key == armed => {
+            // Released alone before the hold time: a normal tap. The caller replays it
+            // for keys whose own function was suppressed (Caps Lock).
+            State::Armed { key: armed, .. } if key == armed => {
+                self.state = State::Idle;
+                Some(HoldOutput::Tap)
+            }
+            State::Disarmed { key: armed } if key == armed => {
                 self.state = State::Idle;
                 None
             }
@@ -177,7 +187,7 @@ impl HoldKeyDetector {
 
 #[cfg(test)]
 mod tests {
-    use super::HoldOutput::{Pressed, Released};
+    use super::HoldOutput::{Pressed, Released, Tap};
     use super::PhysicalKey::*;
     use super::*;
 
@@ -231,12 +241,42 @@ mod tests {
     }
 
     #[test]
-    fn tap_does_nothing() {
+    fn tap_reports_tap_only() {
         let mut d = ctrl();
-        assert!(run(&mut d, &[D(LCtrl, 0), U(LCtrl, 120), T(400)]).is_empty());
-        // Late timer tap: up arrives after hold_ms without a tick.
+        assert_eq!(
+            run(&mut d, &[D(LCtrl, 0), U(LCtrl, 120), T(400)]),
+            vec![(1, Tap)]
+        );
+        // Late timer: up arrives after hold_ms without a tick; still a tap, never a press.
         let mut d = ctrl();
-        assert!(run(&mut d, &[D(LCtrl, 0), U(LCtrl, 500), T(600)]).is_empty());
+        assert_eq!(
+            run(&mut d, &[D(LCtrl, 0), U(LCtrl, 500), T(600)]),
+            vec![(1, Tap)]
+        );
+    }
+
+    #[test]
+    fn cancelled_hold_is_not_a_tap() {
+        let mut d = ctrl();
+        let out = run(&mut d, &[D(LCtrl, 0), D(Other(0x43), 50), U(LCtrl, 120)]);
+        assert!(out.is_empty(), "{out:?}");
+    }
+
+    #[test]
+    fn caps_lock_hold_and_tap() {
+        let mut d = HoldKeyDetector::new(Modifier::CapsLock, Side::Any, 300);
+        assert_eq!(
+            run(&mut d, &[D(CapsLock, 0), T(300), U(CapsLock, 900)]),
+            vec![(1, Pressed), (2, Released)]
+        );
+        assert_eq!(
+            run(&mut d, &[D(CapsLock, 0), U(CapsLock, 80)]),
+            vec![(1, Tap)]
+        );
+        // Ctrl does not trigger a Caps Lock binding, and vice versa.
+        assert!(run(&mut d, &[D(LCtrl, 0), T(400), U(LCtrl, 500)]).is_empty());
+        let mut c = ctrl();
+        assert!(run(&mut c, &[D(CapsLock, 0), T(400), U(CapsLock, 500)]).is_empty());
     }
 
     #[test]
