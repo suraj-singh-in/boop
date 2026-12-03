@@ -27,8 +27,8 @@ Record with any recorder at 16 kHz mono WAV (Audacity works) and save in `tests/
 `hello_en_3s.wav` ("Hello, this is a SayAI test."), `bench_en_10s.wav` (any 10 s paragraph), `silence_2s.wav`, `note_en_90s.wav` (90 s of natural speech with pauses). Accept: files exist; `bash scripts/check-fixtures.sh` passes (created in T-007).
 _2026-12-03: provided as 48 kHz stereo WAV (hello/bench/silence), `note_en_20s.wav` (8 kHz mono, 24 s) and `sample-speech-1m.mp3`. Originals are kept; T-007 derives 16 kHz mono copies (see T-007)._
 
-### [ ] T-H08 · HUMAN · Hold-Ctrl trigger check (after T-023)
-Run `cargo run -p sayai-platform --example hold_listen` and, within 30 s: hold Ctrl ~1 s and release (expect one `Start` then one `Stop`); press Ctrl+C and a quick Ctrl tap (expect nothing); hold Right Ctrl (expect Start/Stop). Reply with the printed lines.
+### [ ] T-H08 · HUMAN · Hold-Ctrl trigger + paste check (after T-024)
+Run `cargo run -p sayai-platform --example hold_listen` and, within 30 s: hold Ctrl ~1 s and release (expect one `Start` then one `Stop`); press Ctrl+C and a quick Ctrl tap (expect nothing); hold Right Ctrl (expect Start/Stop). Then run `cargo run -p sayai-platform --example paste_demo` and click into Notepad within 5 s: expect "Hello from SayAI." to appear and your previous clipboard text to be back afterwards. Reply with the printed lines.
 
 ### [ ] T-H04 · HUMAN · Manual insertion check (after T-026)
 Hold the hotkey and dictate into Notepad, VS Code, Chrome (Gmail), Word, Slack/Teams, an elevated Notepad. Note results in `docs/perf-log.md`. Accept: table filled in.
@@ -147,7 +147,7 @@ Accept: `cargo test -p sayai-core hold_key`.
 In src-tauri: Chords: register with `tauri-plugin-global-shortcut`. Hold-keys (ADR-015, default Ctrl held 300 ms): `sayai-platform` Windows low-level keyboard hook (`WH_KEYBOARD_LL`) on its own thread; pure `HoldKeyDetector` in `sayai-core` (press → arm timer; any other key down before `holdMs` → disarm (Ctrl+C etc. unaffected); timer fires → Pressed; key up → Released; ignore injected events incl. our own Ctrl+V). Table-driven tests for the detector. Map Pressed/Released to FSM events (Pressed repeats → KeyRepeat), toggle mode support, re-register on settings change, error if already taken by another app (show message).
 Accept: manual: hold/release logs one Start + one Stop; unit test for event mapping.
 
-### [ ] T-024 · CLAUDE · Text insertion (Windows)
+### [x] T-024 · CLAUDE · Text insertion (Windows)
 `sayai-platform/src/insertion/windows.rs`: foreground window check (skip own process), clipboard snapshot/restore with `arboard`, Ctrl+V with `enigo`, typing fallback, copy-only fallback, idempotency token set. Trait + `MockInserter` + fake clipboard for tests (INS-02, INS-03).
 Accept: `cargo test -p sayai-platform insertion` + manual paste into Notepad.
 

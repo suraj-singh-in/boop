@@ -47,6 +47,20 @@ pub enum SampleFormat {
     I16,
 }
 
+/// How a transcript reached the target app (`insertion_result` event).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum InsertOutcome {
+    Pasted,
+    Typed,
+    /// Left on the clipboard for the user to paste (blocked or failed input).
+    CopiedOnly,
+    /// SayAI itself was focused; the UI shows the text instead.
+    SkippedSelfFocused,
+    Failed,
+}
+
 /// A microphone the user can pick in Settings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
