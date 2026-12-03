@@ -207,7 +207,7 @@ Accept: `cargo test -p sayai-models download`.
 Pure `suggest_model_root(drives, system_drive, local_app_data)` in sayai-core (non-system fixed drive with most free space ≥ 10 GB → `X:SayAImodels`, else `%LOCALAPPDATA%SayAImodels`); drive listing in sayai-platform; commands `get_model_root` (current + suggested + free space) and `set_model_root` (validated with preflight check_root; persisted with settings once T-046 lands). ADR-016.
 Accept: `cargo test -p sayai-core model_root` + this PC suggests `D:SayAImodels`.
 
-### [ ] T-037 · CLAUDE · Model manager commands
+### [x] T-037 · CLAUDE · Model manager commands
 `download_model`, `cancel_model_download`, `list_installed_models`, `activate_model`, `delete_model` (refuse active), `get_model_root`, `set_model_root`, startup re-verification (missing files → `missing`), persistence via `sayai-store` (T-042). Events `model_download_progress/state`.
 Accept: integration test with wiremock + temp dir; manual download of `whisper-base-en` to `D:\models\sayai`.
 Depends: T-042.

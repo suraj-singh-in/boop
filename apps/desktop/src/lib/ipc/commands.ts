@@ -3,6 +3,7 @@ import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
+import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
 import type { ModelRootInfo } from "@/lib/ipc/generated/ModelRootInfo";
 import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
 import type { RecommendationRequest } from "@/lib/ipc/generated/RecommendationRequest";
@@ -78,4 +79,28 @@ export function getModelRoot(): Promise<ModelRootInfo> {
 /** Use another folder for future downloads (checked: absolute, a folder, writable). */
 export function setModelRoot(path: string): Promise<ModelRootInfo> {
   return call("set_model_root", { path });
+}
+
+/** Starts a model download into the model folder; returns the job id. Watch events. */
+export function downloadModel(artifactId: string): Promise<string> {
+  return call("download_model", { artifactId });
+}
+
+/** Cancels the running download (or the given job). */
+export function cancelModelDownload(jobId?: string): Promise<void> {
+  return call("cancel_model_download", { jobId: jobId ?? null });
+}
+
+export function listInstalledModels(): Promise<InstalledModel[]> {
+  return call("list_installed_models");
+}
+
+/** Makes an installed model the one used for transcription. */
+export function activateModel(artifactId: string): Promise<void> {
+  return call("activate_model", { artifactId });
+}
+
+/** Deletes an installed model; refused for the model in use. */
+export function deleteModel(artifactId: string): Promise<void> {
+  return call("delete_model", { artifactId });
 }

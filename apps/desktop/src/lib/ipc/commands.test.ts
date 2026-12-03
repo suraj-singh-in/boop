@@ -8,6 +8,11 @@ import {
   getCaptureState,
   getHardwareProfile,
   getModelRoot,
+  activateModel,
+  cancelModelDownload,
+  deleteModel,
+  downloadModel,
+  listInstalledModels,
   getModelCatalogue,
   getModelRecommendations,
   listInputDevices,
@@ -137,5 +142,23 @@ describe("model folder commands", () => {
     expect(mockInvoke).toHaveBeenLastCalledWith("set_model_root", {
       path: String.raw`E:\models`,
     });
+  });
+});
+
+describe("model manager commands", () => {
+  it("send the artifact id or job id", async () => {
+    mockInvoke.mockResolvedValue("job-1");
+    await expect(downloadModel("whisper-base-en")).resolves.toBe("job-1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("download_model", {
+      artifactId: "whisper-base-en",
+    });
+    await cancelModelDownload();
+    expect(mockInvoke).toHaveBeenLastCalledWith("cancel_model_download", { jobId: null });
+    await activateModel("a");
+    expect(mockInvoke).toHaveBeenLastCalledWith("activate_model", { artifactId: "a" });
+    await deleteModel("a");
+    expect(mockInvoke).toHaveBeenLastCalledWith("delete_model", { artifactId: "a" });
+    mockInvoke.mockResolvedValue([]);
+    await expect(listInstalledModels()).resolves.toEqual([]);
   });
 });

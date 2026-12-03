@@ -4,6 +4,8 @@ pub mod devices;
 pub mod hardware;
 pub mod hotkeys;
 pub mod mic_test;
+pub mod model_commands;
+pub mod model_manager;
 pub mod model_root;
 pub mod models;
 pub mod overlay;
@@ -54,6 +56,11 @@ pub fn run() {
             hardware::rescan_hardware,
             model_root::get_model_root,
             model_root::set_model_root,
+            model_commands::download_model,
+            model_commands::cancel_model_download,
+            model_commands::list_installed_models,
+            model_commands::activate_model,
+            model_commands::delete_model,
             models::get_model_recommendations,
             models::get_model_catalogue
         ])
@@ -118,6 +125,8 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             let _ = level_app.emit(AUDIO_LEVEL, level);
         }),
     ));
+    // Database lives in the app-data folder; models live in the chosen model folder.
+    app.manage(model_commands::init(app, app.path().app_data_dir()?)?);
     app.manage(hardware::HardwareCache::default());
     app.manage(model_root::SettingsState(Mutex::new(settings.clone())));
     app.manage(selected);

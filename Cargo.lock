@@ -3479,13 +3479,16 @@ dependencies = [
 name = "sayai-desktop"
 version = "0.1.0"
 dependencies = [
+ "reqwest 0.12.28",
  "sayai-audio",
  "sayai-core",
  "sayai-models",
  "sayai-platform",
+ "sayai-store",
  "sayai-stt",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",
@@ -3493,6 +3496,7 @@ dependencies = [
  "tokio-util",
  "uuid",
  "windows-sys 0.61.2",
+ "wiremock",
 ]
 
 [[package]]

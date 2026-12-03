@@ -1,0 +1,243 @@
+//! Integration: wiremock server + temp model folder + in-memory database.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Instant;
+
+use sayai_core::catalogue::Tier;
+use sha2::{Digest, Sha256};
+use wiremock::matchers::method;
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+use super::*;
+
+static NEXT: AtomicU64 = AtomicU64::new(0);
+
+struct TempRoot(PathBuf);
+
+impl TempRoot {
+    fn new() -> Self {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("sayai-mm-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+}
+
+impl Drop for TempRoot {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[derive(Default)]
+struct Recorder(Mutex<Vec<ModelDownloadProgress>>);
+
+impl DownloadEvents for Recorder {
+    fn progress(&self, event: &ModelDownloadProgress) {
+        self.0.lock().unwrap().push(event.clone());
+    }
+}
+
+fn db() -> Arc<Mutex<Connection>> {
+    let mut conn = sayai_store::db::open_in_memory().unwrap();
+    sayai_store::migrate::migrate(&mut conn, sayai_store::migrate::MIGRATIONS).unwrap();
+    Arc::new(Mutex::new(conn))
+}
+
+fn artifact(id: &str, url: String, data: &[u8]) -> Artifact {
+    let hash: String = Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    Artifact {
+        id: id.into(),
+        model_family: "whisper".into(),
+        display_name: "Test".into(),
+        runtime_id: "whisper.cpp".into(),
+        format: "ggml".into(),
+        quantization: None,
+        file_name: format!("ggml-{id}.bin"),
+        download_url: url,
+        size_bytes: data.len() as u64,
+        sha256: Some(hash),
+        sha1_upstream: None,
+        license: "MIT".into(),
+        source_name: "test".into(),
+        source_url: "https://example.com".into(),
+        languages: vec!["en".into()],
+        task: "transcription".into(),
+        tier: Tier::Fast,
+        quality_prior: 0.5,
+        speed_prior: 0.5,
+        est_working_memory_bytes: 1,
+        min_ram_bytes: 1,
+        gpu_recommended: false,
+        supported_platforms: vec![],
+        notes: vec![],
+    }
+}
+
+async fn serve(data: &[u8]) -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(data.to_vec()))
+        .mount(&server)
+        .await;
+    server
+}
+
+fn manager() -> (ModelManager, Arc<Recorder>) {
+    let rec = Arc::new(Recorder::default());
+    (ModelManager::new(db(), rec.clone()).unwrap(), rec)
+}
+
+async fn install(m: &ModelManager, a: &Artifact, root: &Path) -> Result<PathBuf, SayAIError> {
+    let (job, cancel) = m.begin(a, root)?;
+    m.run(&job, a, "t", root, Some(u64::MAX / 4), &cancel).await
+}
+
+#[tokio::test]
+async fn download_installs_and_lists_with_state_sequence() {
+    let data = vec![7_u8; 50_000];
+    let server = serve(&data).await;
+    let root = TempRoot::new();
+    let (m, rec) = manager();
+    let a = artifact("base", format!("{}/m.bin", server.uri()), &data);
+
+    let path = install(&m, &a, &root.0).await.unwrap();
+    assert!(path.ends_with("whisper/ggml-base.bin") || path.ends_with(r"whisper\ggml-base.bin"));
+
+    let states: Vec<_> = rec.0.lock().unwrap().iter().map(|e| e.state).collect();
+    assert_eq!(states.first(), Some(&ModelInstallState::CheckingSpace));
+    assert_eq!(states.last(), Some(&ModelInstallState::Ready));
+    let pos = |s| states.iter().position(|&x| x == s).unwrap();
+    assert!(pos(ModelInstallState::Downloading) < pos(ModelInstallState::Installing));
+
+    let list = m.list().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].artifact_id, "base");
+    assert_eq!(list[0].status, InstalledModelStatus::Installed);
+    assert!(!list[0].is_active);
+}
+
+#[tokio::test]
+async fn mod_03_mismatch_is_never_registered() {
+    let server = serve(b"not the model").await;
+    let root = TempRoot::new();
+    let (m, rec) = manager();
+    let a = artifact("base", format!("{}/m.bin", server.uri()), b"the real model");
+    let e = install(&m, &a, &root.0).await.unwrap_err();
+    assert_ne!(e.code, ErrorCode::Internal);
+    assert!(m.list().unwrap().is_empty(), "never registered early");
+    let last = rec.0.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(last.state, ModelInstallState::Failed);
+    assert!(last.error.is_some());
+}
+
+#[tokio::test]
+async fn one_download_at_a_time_and_cancel() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_bytes(vec![1_u8; 1000])
+                .set_delay(std::time::Duration::from_secs(10)),
+        )
+        .mount(&server)
+        .await;
+    let root = TempRoot::new();
+    let (m, rec) = manager();
+    let a = artifact("small", format!("{}/m.bin", server.uri()), &[1_u8; 1000]);
+    let (job, cancel) = m.begin(&a, &root.0).unwrap();
+    assert!(m.begin(&a, &root.0).is_err(), "second download refused");
+
+    let started = Instant::now();
+    let m = Arc::new(m);
+    let runner = {
+        let (m, a, root, job) = (m.clone(), a.clone(), root.0.clone(), job.clone());
+        tokio::spawn(async move { m.run(&job, &a, "t", &root, None, &cancel).await })
+    };
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    m.cancel(Some(&job));
+    let e = runner.await.unwrap().unwrap_err();
+    assert_eq!(e.code, ErrorCode::DownloadCancelled);
+    assert!(started.elapsed().as_secs() < 5);
+    assert_eq!(
+        rec.0.lock().unwrap().last().unwrap().state,
+        ModelInstallState::Cancelled
+    );
+    assert!(m.begin(&a, &root.0).is_ok(), "slot freed after cancel");
+}
+
+#[tokio::test]
+async fn activate_and_delete_rules() {
+    let data = vec![3_u8; 4000];
+    let server = serve(&data).await;
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    let a = artifact("tiny", format!("{}/a.bin", server.uri()), &data);
+    let b = artifact("base", format!("{}/b.bin", server.uri()), &data);
+    let pa = install(&m, &a, &root.0).await.unwrap();
+    let pb = install(&m, &b, &root.0).await.unwrap();
+
+    assert_eq!(
+        m.activate("nope").unwrap_err().code,
+        ErrorCode::ModelNotInstalled
+    );
+    m.activate("tiny").unwrap();
+    assert_eq!(m.active_artifact().unwrap().as_deref(), Some("tiny"));
+    let active: Vec<_> = m
+        .list()
+        .unwrap()
+        .into_iter()
+        .filter(|x| x.is_active)
+        .collect();
+    assert_eq!(active.len(), 1);
+
+    assert!(m.delete("tiny").is_err(), "active model can't be deleted");
+    assert!(pa.exists());
+    m.delete("base").unwrap();
+    assert!(!pb.exists(), "file removed");
+    assert_eq!(m.list().unwrap().len(), 1);
+
+    m.activate("tiny").unwrap(); // re-activating updates, doesn't duplicate
+    assert_eq!(m.active_artifact().unwrap().as_deref(), Some("tiny"));
+}
+
+#[tokio::test]
+async fn reverify_marks_missing_files() {
+    let data = vec![9_u8; 2048];
+    let server = serve(&data).await;
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    let a = artifact("tiny", format!("{}/a.bin", server.uri()), &data);
+    let path = install(&m, &a, &root.0).await.unwrap();
+    assert_eq!(m.reverify().unwrap(), 0);
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(m.reverify().unwrap(), 1);
+    assert_eq!(m.list().unwrap()[0].status, InstalledModelStatus::Missing);
+}
+
+#[tokio::test]
+async fn unhashed_artifact_is_refused() {
+    let (m, _) = manager();
+    let mut a = artifact("x", "https://example.com/x.bin".into(), b"x");
+    a.sha256 = None;
+    assert_eq!(
+        m.begin(&a, &std::env::temp_dir()).unwrap_err().code,
+        ErrorCode::ModelDownloadFailed
+    );
+}
+
+#[tokio::test]
+async fn interrupted_jobs_are_failed_on_startup() {
+    let (m, _) = manager();
+    let a = artifact("x", "https://example.com/x.bin".into(), b"x");
+    let (job, _) = m.begin(&a, &std::env::temp_dir()).unwrap();
+    m.fail_interrupted_jobs().unwrap();
+    let row = sayai_store::repo::jobs::get(&m.db.lock().unwrap(), &job)
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.state, "failed");
+}

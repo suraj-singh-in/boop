@@ -4,6 +4,9 @@ pub mod db;
 pub mod migrate;
 pub mod repo;
 
+/// Re-exported so callers can hold a connection without depending on rusqlite.
+pub use rusqlite::Connection;
+
 #[cfg(test)]
 mod schema_tests;
 
