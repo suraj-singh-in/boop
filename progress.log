@@ -20,3 +20,4 @@
 2026-12-03 17:08 | T-004A | done      | LOCAL x2 | formatBytes + 13 cases (attempt 1 lost to aider cp1252 crash); Claude tidied comments
 2026-12-03 17:30 | T-004B | done      | LOCAL x1 | formatDuration/formatEta; Claude fixed ETA edges (0 s, 59.5 s, 3599.5 s) + 3 tests
 2026-12-03 17:55 | T-004C | done      | LOCAL x2 | formatRelativeDate 14 cases; attempt 1 called month array as function, fixed on retry. T-004 complete
+2026-12-03 18:15 | T-010 | done      | LOCAL x1 | ErrorCode (32) + ErrorAction + SayAIError, 8 tests; Claude fixed unused import (clippy); bindings/ ignored until T-012
