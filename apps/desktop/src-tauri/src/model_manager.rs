@@ -373,6 +373,68 @@ impl ModelManager {
         Ok(())
     }
 
+    /// Registers catalogue model files already in `<root>/whisper/` that aren't in the
+    /// database (downloaded by an earlier install, a script, or copied by the user).
+    /// Each file must match the catalogue size AND SHA-256 — unverified files are never
+    /// used. Returns the adopted artifact ids. Slow for large models: run off the UI thread.
+    pub fn adopt_existing(
+        &self,
+        catalogue: &Catalogue,
+        root: &Path,
+    ) -> Result<Vec<String>, SayAIError> {
+        let dir = root.join("whisper");
+        let mut adopted = Vec::new();
+        for a in &catalogue.artifacts {
+            let (Some(sha), true) = (&a.sha256, a.size_bytes > 0) else {
+                continue;
+            };
+            if models::get(&lock(&self.db), &a.id)?.is_some() {
+                continue;
+            }
+            let Ok(file) = sayai_core::paths::safe_join(&dir, &a.file_name) else {
+                continue;
+            };
+            if !std::fs::metadata(&file).is_ok_and(|m| m.is_file() && m.len() == a.size_bytes) {
+                continue;
+            }
+            if sha256_file(&file).as_deref() != Some(sha.as_str()) {
+                continue; // damaged or a different file with the same name: leave it alone
+            }
+            models::insert(
+                &lock(&self.db),
+                &models::InstalledModelRow {
+                    artifact_id: a.id.clone(),
+                    catalogue_version: catalogue.catalogue_version.clone(),
+                    runtime_id: a.runtime_id.clone(),
+                    file_path: file.to_string_lossy().into_owned(),
+                    size_bytes: a.size_bytes as i64,
+                    sha256: sha.clone(),
+                    status: "installed".into(),
+                    installed_at: String::new(),
+                    last_verified_at: None,
+                },
+            )?;
+            adopted.push(a.id.clone());
+        }
+        Ok(adopted)
+    }
+
+    /// If no model is active yet, activates the first installed one (first run after a
+    /// download or adoption). Returns the activated id.
+    pub fn ensure_active(&self) -> Result<Option<String>, SayAIError> {
+        if self.active_artifact()?.is_some() {
+            return Ok(None);
+        }
+        let first = models::list(&lock(&self.db))?
+            .into_iter()
+            .find(|m| m.status == "installed")
+            .map(|m| m.artifact_id);
+        if let Some(id) = &first {
+            self.activate(id)?;
+        }
+        Ok(first)
+    }
+
     /// Startup check: files that vanished or changed size are marked `missing`.
     pub fn reverify(&self) -> Result<usize, SayAIError> {
         let conn = lock(&self.db);
@@ -397,6 +459,29 @@ impl ModelManager {
         }
         Ok(())
     }
+}
+
+/// Lowercase hex SHA-256 of a file, streamed (models are up to ~1.6 GB).
+fn sha256_file(path: &Path) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0_u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Some(
+        hasher
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect(),
+    )
 }
 
 /// Finds an artifact in the catalogue.

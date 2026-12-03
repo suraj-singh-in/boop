@@ -78,6 +78,30 @@ impl<R: Runtime> AppProviders<R> {
     }
 }
 
+impl<R: Runtime> AppProviders<R> {
+    /// Loads the active local model ahead of time (≈3 s for base.en on first use) so
+    /// the first dictation is as fast as later ones. Errors (no model yet) are ignored:
+    /// the user sees them when they actually dictate.
+    pub async fn warm_up(&self) {
+        let Ok(active) = self.resolve() else { return };
+        if active.provider.id() != WHISPER_PROVIDER_ID {
+            return; // online providers have nothing to warm
+        }
+        let req = sayai_stt::TranscribeRequest {
+            session_id: "warm-up".into(),
+            audio: vec![0.0; 8_000],
+            sample_rate_hz: 16_000,
+            language: active.language,
+            prompt: None,
+            offset_ms: 0,
+        };
+        let _ = active
+            .provider
+            .transcribe(req, tokio_util::sync::CancellationToken::new())
+            .await;
+    }
+}
+
 impl<R: Runtime> ProviderResolver for AppProviders<R> {
     fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
         let settings = self.app.state::<SettingsState>().get();

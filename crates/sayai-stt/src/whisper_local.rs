@@ -86,6 +86,56 @@ impl WhisperLocalProvider {
     }
 }
 
+/// A GPU as whisper.cpp counts them (dedicated and integrated, in ggml's order).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GpuCandidate {
+    pub dedicated: bool,
+    pub total_memory: usize,
+}
+
+/// Which `gpu_device` index to use: a dedicated GPU beats an integrated one (on hybrid
+/// laptops the iGPU is often listed first and is several times slower), then the one
+/// with the most memory, then the earliest.
+pub fn pick_gpu(candidates: &[GpuCandidate]) -> Option<usize> {
+    candidates
+        .iter()
+        .enumerate()
+        .max_by(|(ia, a), (ib, b)| {
+            (a.dedicated, a.total_memory)
+                .cmp(&(b.dedicated, b.total_memory))
+                .then(ib.cmp(ia))
+        })
+        .map(|(i, _)| i)
+}
+
+/// whisper.cpp's GPU list from the ggml backend registry.
+fn gpu_candidates() -> Vec<GpuCandidate> {
+    use whisper_rs::whisper_rs_sys as sys;
+    let mut out = Vec::new();
+    // SAFETY: read-only queries of ggml's static device registry; handles come from
+    // `ggml_backend_dev_get` for indices below `ggml_backend_dev_count`.
+    unsafe {
+        for i in 0..sys::ggml_backend_dev_count() {
+            let dev = sys::ggml_backend_dev_get(i);
+            if dev.is_null() {
+                continue;
+            }
+            let kind = sys::ggml_backend_dev_type(dev);
+            let dedicated = kind == sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_GPU;
+            if !dedicated && kind != sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_IGPU {
+                continue;
+            }
+            let (mut free, mut total) = (0_usize, 0_usize);
+            sys::ggml_backend_dev_memory(dev, &mut free, &mut total);
+            out.push(GpuCandidate {
+                dedicated,
+                total_memory: total,
+            });
+        }
+    }
+    out
+}
+
 fn load(cfg: &WhisperConfig) -> Result<(WhisperContext, &'static str), SayAIError> {
     if !cfg.model_path.is_file() {
         return Err(SayAIError::new(
@@ -98,6 +148,11 @@ fn load(cfg: &WhisperConfig) -> Result<(WhisperContext, &'static str), SayAIErro
     let try_load = |gpu: bool| {
         let mut p = WhisperContextParameters::default();
         p.use_gpu(gpu);
+        if gpu {
+            if let Some(i) = pick_gpu(&gpu_candidates()) {
+                p.gpu_device(i as i32);
+            }
+        }
         WhisperContext::new_with_params(&path, p)
     };
     let gpu_built = cfg!(feature = "vulkan");
@@ -334,6 +389,32 @@ mod whisper_tests {
     }
 
     crate::speech_provider_contract!(whisper_contract, missing);
+
+    #[test]
+    fn gpu_choice_prefers_dedicated_then_memory() {
+        let igpu = GpuCandidate {
+            dedicated: false,
+            total_memory: 8 << 30, // shared RAM can look large
+        };
+        let rtx = GpuCandidate {
+            dedicated: true,
+            total_memory: 4 << 30,
+        };
+        let big = GpuCandidate {
+            dedicated: true,
+            total_memory: 12 << 30,
+        };
+        // This laptop: Radeon iGPU listed first, RTX 3050 second → 1.
+        assert_eq!(pick_gpu(&[igpu, rtx]), Some(1));
+        assert_eq!(pick_gpu(&[rtx, big]), Some(1));
+        assert_eq!(pick_gpu(&[igpu]), Some(0), "an iGPU still beats the CPU");
+        assert_eq!(
+            pick_gpu(&[rtx, rtx]),
+            Some(0),
+            "ties keep whisper's default"
+        );
+        assert_eq!(pick_gpu(&[]), None);
+    }
 
     #[tokio::test]
     async fn missing_model_is_reported_with_install_action() {

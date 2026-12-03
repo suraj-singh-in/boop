@@ -21,10 +21,11 @@ workspace = true
 
 [dev-dependencies]
 sayai-audio = { path = "../sayai-audio" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 wiremock = "0.6"
 
 [features]
 # Local whisper.cpp provider (T-053). Off by default so the fast gate needs no C++ build.
-whisper = ["dep:whisper-rs"]
+whisper = ["dep:whisper-rs", "whisper-rs/raw-api"]
 # GPU via Vulkan; needs Ninja + vcvars64 + a short target dir on Windows (ADR-011).
 vulkan = ["whisper", "whisper-rs/vulkan"]

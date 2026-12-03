@@ -130,14 +130,35 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
     let device = selected.clone();
+    let providers = Arc::new(session::wiring::AppProviders::new(
+        app.clone(),
+        Arc::clone(&registry),
+        Arc::clone(&models),
+        Arc::clone(&db),
+    ));
+    // Adopt verified model files already on disk, make one active if none is, then
+    // load it so the first dictation is fast. Hashing large models takes seconds, so
+    // this runs in the background.
+    {
+        let (models, providers, root) = (
+            Arc::clone(&models),
+            Arc::clone(&providers),
+            std::path::PathBuf::from(settings.model_root.clone()),
+        );
+        tauri::async_runtime::spawn(async move {
+            let prep = tauri::async_runtime::spawn_blocking(move || {
+                if let Ok(catalogue) = crate::models::shipped_catalogue() {
+                    let _ = models.adopt_existing(&catalogue, &root);
+                }
+                let _ = models.ensure_active();
+            });
+            let _ = prep.await;
+            providers.warm_up().await;
+        });
+    }
     let coordinator = Coordinator::new(CoordinatorDeps {
         source: Arc::new(move || Box::new(CpalSource::new(device.get())) as Box<dyn AudioSource>),
-        providers: Arc::new(session::wiring::AppProviders::new(
-            app.clone(),
-            Arc::clone(&registry),
-            Arc::clone(&models),
-            Arc::clone(&db),
-        )),
+        providers: Arc::clone(&providers) as Arc<dyn session::coordinator::ProviderResolver>,
         inserter: inserter(&settings)?,
         events: Arc::new(TauriSink::new(app.clone())),
         runtime: tauri::async_runtime::handle().inner().clone(),

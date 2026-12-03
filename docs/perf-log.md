@@ -37,6 +37,30 @@ Append entries; newest at the bottom. Machine unless stated: Windows 11, Ryzen 7
 | base.en | 11.58 s | 6808 (0.59) | 577 (0.05) |
 | base.en | 24.0 s | — | 883 (0.04) |
 
+## App provider latency (T-058, 2026-12-04)
+
+`WhisperLocalProvider` in a release build with `--features vulkan`, measured with
+`scripts\vulkan-env.bat cargo run -p sayai-stt --features vulkan --release --example stt_bench -- <model>`
+on the dev laptop (Ryzen 7 4800H, RTX 3050 Laptop 4 GB), fixture `hello_en_3s.wav` (3.16 s).
+
+| Model | Backend | Cold (load + 1st) | Warm p50 | Warm p90 | RTF p50 | Text |
+|---|---|---|---|---|---|---|
+| base.en | Vulkan — RTX 3050 (dedicated, after fix) | 6899 ms | 255 ms | 257 ms | 0.081 | "Hello, this is the CGI test." |
+| base.en | Vulkan — Radeon iGPU (whisper.cpp default) | 3263 ms | 463 ms | 472 ms | 0.147 | same |
+| base.en | CPU (debug test build) | 1185 ms | — | — | — | same |
+
+whisper.cpp counts integrated GPUs too and picks device 0, which on this laptop is the
+Radeon iGPU. `WhisperLocalProvider` now passes `gpu_device` for the dedicated GPU with
+the most memory (`pick_gpu`): warm latency 463 → 255 ms. The larger cold time on the RTX
+is the NVIDIA driver compiling shaders on first use; startup warm-up absorbs it.
+
+Notes:
+- "Cold" is paid once: the app now loads the active model in the background at startup
+  (warm-up), so the first Caps Lock dictation already gets the warm latency.
+- "SayAI" is heard as "CGI": the custom-vocabulary prompt (P1 dictionary) is the fix.
+- Not measured yet: `large-v3-turbo-q5_0` (not downloaded) and live microphone
+  dictation end to end (needs a person speaking; T-H04).
+
 ## Insertion compatibility (T-H04)
 
 | App | Paste | Typing fallback | Notes |

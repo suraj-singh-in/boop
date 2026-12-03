@@ -241,3 +241,60 @@ async fn interrupted_jobs_are_failed_on_startup() {
         .unwrap();
     assert_eq!(row.state, "failed");
 }
+
+#[tokio::test]
+async fn adopts_verified_files_and_activates_one() {
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    let good = artifact(
+        "base",
+        "https://example.com/b.bin".into(),
+        b"real model bytes",
+    );
+    let bad = artifact(
+        "tiny",
+        "https://example.com/t.bin".into(),
+        b"expected content",
+    );
+    let dir = root.0.join("whisper");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(&good.file_name), b"real model bytes").unwrap();
+    // Same size, different bytes: must not be trusted.
+    std::fs::write(dir.join(&bad.file_name), b"tampered content").unwrap();
+    let catalogue = Catalogue {
+        schema_version: 1,
+        catalogue_version: "t".into(),
+        artifacts: vec![good, bad],
+    };
+
+    assert_eq!(m.adopt_existing(&catalogue, &root.0).unwrap(), ["base"]);
+    assert!(
+        m.adopt_existing(&catalogue, &root.0).unwrap().is_empty(),
+        "idempotent"
+    );
+    assert_eq!(m.ensure_active().unwrap().as_deref(), Some("base"));
+    assert_eq!(m.ensure_active().unwrap(), None, "keeps the user's choice");
+    let (id, path) = m.active_model_file().unwrap();
+    assert_eq!(id, "base");
+    assert!(path.ends_with("ggml-base.bin"));
+}
+
+#[tokio::test]
+async fn stt_01_and_02_active_model_errors() {
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    assert_eq!(
+        m.active_model_file().unwrap_err().code,
+        ErrorCode::ModelNotInstalled
+    );
+    let data = vec![1_u8; 3000];
+    let server = serve(&data).await;
+    let a = artifact("tiny", format!("{}/m.bin", server.uri()), &data);
+    let path = install(&m, &a, &root.0).await.unwrap();
+    m.activate("tiny").unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(
+        m.active_model_file().unwrap_err().code,
+        ErrorCode::ModelFileMissing
+    );
+}
