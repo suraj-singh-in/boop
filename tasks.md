@@ -27,7 +27,7 @@ Record with any recorder at 16 kHz mono WAV (Audacity works) and save in `tests/
 `hello_en_3s.wav` ("Hello, this is a SayAI test."), `bench_en_10s.wav` (any 10 s paragraph), `silence_2s.wav`, `note_en_90s.wav` (90 s of natural speech with pauses). Accept: files exist; `bash scripts/check-fixtures.sh` passes (created in T-007).
 _2026-12-03: provided as 48 kHz stereo WAV (hello/bench/silence), `note_en_20s.wav` (8 kHz mono, 24 s) and `sample-speech-1m.mp3`. Originals are kept; T-007 derives 16 kHz mono copies (see T-007)._
 
-### [ ] T-H08 · HUMAN · Hold-Ctrl trigger + paste check (after T-024)
+### [x] T-H08 · HUMAN · Hold-key trigger + paste check (after T-024)
 Run `cargo run -p sayai-platform --example hold_listen` and, within 30 s: hold Caps Lock ~1 s and release (expect one `Start` then one `Stop`, and the Caps Lock light must NOT change); tap Caps Lock quickly (expect "(tap …)" and the light toggles as normal; tap again to turn it back); press Caps Lock+A quickly (expect nothing). Optional: `… --example hold_listen -- Ctrl` checks the Ctrl variant. Then run `cargo run -p sayai-platform --example paste_demo` and click into Notepad within 5 s: expect "Hello from SayAI." to appear and your previous clipboard text to be back afterwards. Reply with the printed lines.
 
 ### [ ] T-H04 · HUMAN · Manual insertion check (after T-026)
