@@ -175,15 +175,15 @@ Accept: component test + manual meter moves when speaking.
 
 ## Phase 3 — Models (T-030 – T-039)
 
-### [ ] T-030 · LOCAL · Seed catalogue test
+### [x] T-030 · LOCAL · Seed catalogue test
 `model-catalogue/catalogue.v1.json` already holds the 8 seed artifacts (sizes 0, sha256 null until T-031). Add a test in `sayai-core` that loads the real file with the T-006 parser and checks 8 artifacts, unique IDs, and that every `.en` artifact has `languages == ["en"]`.
 Accept: `cargo test -p sayai-core catalogue_seed` (test loads the real file with T-006 parser).
 
-### [ ] T-031 · LOCAL · Catalogue hash filler script
+### [x] T-031 · LOCAL · Catalogue hash filler script
 `scripts/fill-catalogue-hashes.mjs` (Node 20, no deps): GET `https://huggingface.co/api/models/ggerganov/whisper.cpp/tree/main`, match `path` to `file_name`, write `size_bytes = size` and `sha256 = lfs.oid`, verify sha1 cross-check only if available, print a table; `--check` mode exits 1 if anything differs.
 Accept: `node scripts/fill-catalogue-hashes.mjs` updates the file; `--check` passes; commit the filled catalogue.
 
-### [ ] T-032 · LOCAL · Hardware profile types (pure)
+### [x] T-032 · LOCAL · Hardware profile types (pure)
 `sayai-core/src/hardware.rs`: `Fact<T>`, `HardwareProfile`, `GpuInfo` per MODEL_STRATEGY §3, `confidence()` computation, fixture JSONs in `tests/fixtures/hardware/` (5 profiles listed in TEST_PLAN §2).
 Accept: `cargo test -p sayai-core hardware`.
 
