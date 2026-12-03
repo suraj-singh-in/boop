@@ -39,3 +39,4 @@
 2026-12-03 23:05 | T-017 | done      | SUBAGENT | txt/md/json/srt/vtt exporters, 11 tests (HIST-02); Claude fixed cue text: blank lines and '-->' inside text broke SRT/VTT cues
 2026-12-03 23:06 | T-018 | done      | SUBAGENT | redact() for sk-ant/sk/gsk/Bearer/x-api-key, 13 tests; min secret 16 (prefix) / 8 (header) avoids false positives; idempotent
 2026-12-03 23:20 | T-019 | done      | SUBAGENT | classify_endpoint (fail-closed, PRIV-07) + safe_join (MOD-05), 11 tests; Claude fixed fail-open: '\' ends authority (http://evil.com\@localhost was Local)
+2026-12-03 23:21 | T-020 | done      | SUBAGENT | SampleRing (VecDeque, no alloc on push), 9 tests incl. CAP-08

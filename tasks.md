@@ -124,7 +124,7 @@ Accept: `cargo test -p sayai-core policy paths`.
 
 ## Phase 2 — Capture and platform, Windows (T-020 – T-029)
 
-### [~] T-020 · LOCAL · Ring buffer (pure)
+### [x] T-020 · LOCAL · Ring buffer (pure)
 `sayai-core/src/ringbuf.rs` (or use `ringbuf` crate wrapper in `sayai-audio`): bounded SPSC f32 buffer with `push_slice` that drops oldest on overflow and returns dropped count; `drain_into(&mut Vec<f32>)`. Tests incl. CAP-08.
 Accept: `cargo test -p sayai-core ringbuf`.
 
