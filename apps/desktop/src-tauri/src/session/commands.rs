@@ -45,3 +45,14 @@ pub fn cancel_capture(coordinator: State<'_, Arc<Coordinator>>) {
 pub fn get_capture_state(coordinator: State<'_, Arc<Coordinator>>) -> CaptureState {
     coordinator.state()
 }
+
+/// Notes only: stop capturing until resumed (NOTE-02). No-op for dictation.
+#[tauri::command]
+pub fn pause_capture(coordinator: State<'_, Arc<Coordinator>>) {
+    coordinator.pause();
+}
+
+#[tauri::command]
+pub fn resume_capture(coordinator: State<'_, Arc<Coordinator>>) {
+    coordinator.resume();
+}

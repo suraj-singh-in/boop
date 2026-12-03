@@ -50,6 +50,18 @@ impl CaptureState {
     }
 }
 
+pub const TRANSCRIPT_FINAL: &str = "transcript_final";
+
+/// `transcript_final` payload: one finished segment, sent as soon as its chunk is
+/// transcribed (notes stream segments while recording continues).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TranscriptFinal {
+    pub session_id: String,
+    pub segment: crate::domain::TranscriptSegment,
+}
+
 pub const INSERTION_RESULT: &str = "insertion_result";
 pub const TRANSCRIPT_COMPLETED: &str = "transcript_completed";
 

@@ -40,3 +40,10 @@ workspace = true
 
 [target."cfg(windows)".dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[features]
+# Real local transcription (whisper.cpp). Without it, local dictation uses the mock
+# transcriber's fixed sentence — the fast default for tests and UI work.
+whisper = ["sayai-stt/whisper"]
+# GPU via Vulkan (implies whisper). Build recipe: scripts/build-app-vulkan.bat (ADR-011).
+vulkan = ["whisper", "sayai-stt/vulkan"]

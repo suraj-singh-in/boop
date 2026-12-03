@@ -24,7 +24,6 @@ use sayai_audio::{AudioSource, CpalSource};
 use sayai_core::events::AUDIO_LEVEL;
 use sayai_core::settings::AppSettings;
 use sayai_platform::insertion::TextInserter;
-use sayai_stt::MockSttProvider;
 use tauri::{AppHandle, Emitter, Manager};
 
 use devices::{
@@ -32,13 +31,12 @@ use devices::{
 };
 use hotkeys::HotkeyManager;
 use mic_test::MicTester;
-use session::commands::{cancel_capture, get_capture_state, start_capture, stop_capture};
+use session::commands::{
+    cancel_capture, get_capture_state, pause_capture, resume_capture, start_capture, stop_capture,
+};
 use session::coordinator::{Coordinator, CoordinatorDeps};
 use session::tauri_sink::TauriSink;
 use tray::TrayCommand;
-
-/// What the placeholder transcriber returns until real providers arrive (T-056).
-const MOCK_TRANSCRIPT: &str = "This is a SayAI test transcript.";
 
 /// Starts the Tauri application. Exits the process if the runtime cannot start.
 pub fn run() {
@@ -54,6 +52,8 @@ pub fn run() {
             stop_capture,
             cancel_capture,
             get_capture_state,
+            pause_capture,
+            resume_capture,
             list_input_devices,
             set_input_device,
             start_mic_test,
@@ -110,15 +110,40 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app_db::start_retention_task(Arc::clone(&db));
 
     let policy = Arc::new(policy::PolicyGate::new(settings.local_only));
+    // Settings must be managed before anything that reads them at run time.
+    app.manage(model_root::SettingsState::new(
+        settings.clone(),
+        Some(Arc::clone(&db)),
+    ));
+    let models = model_commands::init(app, Arc::clone(&db))?;
+    // Configured speech providers by id, restored from the database at startup.
+    let registry = Arc::new(sayai_stt::ProviderRegistry::new());
+    // API keys live only in Windows Credential Manager (SECURITY_PRIVACY §4).
+    let secrets = settings_commands::Secrets(Arc::new(sayai_platform::secrets::VaultStore));
+    {
+        let conn = db.lock().unwrap_or_else(|p| p.into_inner());
+        if let Err(err) = speech_providers::load_registry(&conn, secrets.0.as_ref(), &registry) {
+            eprintln!("SayAI could not load speech providers: {err}");
+        }
+    }
+
     let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
     let device = selected.clone();
     let coordinator = Coordinator::new(CoordinatorDeps {
         source: Arc::new(move || Box::new(CpalSource::new(device.get())) as Box<dyn AudioSource>),
-        provider: Arc::new(MockSttProvider::new(MOCK_TRANSCRIPT)),
+        providers: Arc::new(session::wiring::AppProviders::new(
+            app.clone(),
+            Arc::clone(&registry),
+            Arc::clone(&models),
+        )),
         inserter: inserter(&settings)?,
         events: Arc::new(TauriSink::new(app.clone())),
         runtime: tauri::async_runtime::handle().inner().clone(),
         policy: Arc::clone(&policy),
+        history: Some(Arc::new(session::wiring::DbHistory {
+            app: app.clone(),
+            db: Arc::clone(&db),
+        })),
     });
 
     let mut hotkeys = HotkeyManager::default();
@@ -148,25 +173,11 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         }),
     ));
 
-    app.manage(model_commands::init(app, Arc::clone(&db))?);
+    app.manage(models);
     app.manage(hardware::HardwareCache::default());
     app.manage(policy);
-    // Configured speech providers by id; T-055 fills it from the database, T-056 uses it.
-    let registry = Arc::new(sayai_stt::ProviderRegistry::new());
-    // API keys live only in Windows Credential Manager (SECURITY_PRIVACY §4).
-    let secrets = settings_commands::Secrets(Arc::new(sayai_platform::secrets::VaultStore));
-    {
-        let conn = db.lock().unwrap_or_else(|p| p.into_inner());
-        if let Err(err) = speech_providers::load_registry(&conn, secrets.0.as_ref(), &registry) {
-            eprintln!("SayAI could not load speech providers: {err}");
-        }
-    }
     app.manage(registry);
     app.manage(secrets);
-    app.manage(model_root::SettingsState::new(
-        settings.clone(),
-        Some(Arc::clone(&db)),
-    ));
     // Commands that read or write history and notes take `State<app_db::Db>`.
     app.manage(db);
     app.manage(selected);

@@ -1,0 +1,250 @@
+//! App implementations of the coordinator's provider resolver and history sink.
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use sayai_core::domain::CaptureMode;
+use sayai_core::error::SayAIError;
+use sayai_core::settings::HistoryRetention;
+use sayai_store::repo::{history, notes};
+use sayai_stt::{ProviderRegistry, SpeechProvider};
+use tauri::{AppHandle, Manager, Runtime};
+
+use super::coordinator::{ActiveProvider, FinishedSession, HistorySink, ProviderResolver};
+use crate::model_manager::{ModelManager, WHISPER_PROVIDER_ID};
+use crate::model_root::SettingsState;
+
+/// Picks the provider in settings: local whisper with the active model, or a
+/// configured online/loopback provider from the registry.
+pub struct AppProviders<R: Runtime> {
+    pub app: AppHandle<R>,
+    pub registry: Arc<ProviderRegistry>,
+    pub models: Arc<ModelManager>,
+    /// The loaded whisper provider and the model file it was built for; reused while
+    /// the model stays the same so it stays warm between dictations.
+    whisper: Mutex<Option<(PathBuf, Arc<dyn SpeechProvider>)>>,
+}
+
+impl<R: Runtime> AppProviders<R> {
+    pub fn new(
+        app: AppHandle<R>,
+        registry: Arc<ProviderRegistry>,
+        models: Arc<ModelManager>,
+    ) -> Self {
+        Self {
+            app,
+            registry,
+            models,
+            whisper: Mutex::new(None),
+        }
+    }
+
+    #[cfg(feature = "whisper")]
+    fn local(&self, path: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
+        use sayai_stt::whisper_local::{Backend, WhisperConfig, WhisperLocalProvider};
+        let mut slot = self.whisper.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((p, provider)) = slot.as_ref() {
+            if *p == path {
+                return Ok(Arc::clone(provider));
+            }
+        }
+        let settings = self.app.state::<SettingsState>().get();
+        let provider: Arc<dyn SpeechProvider> =
+            Arc::new(WhisperLocalProvider::new(WhisperConfig {
+                id: WHISPER_PROVIDER_ID.into(),
+                model_path: path.clone(),
+                backend: Backend::Auto,
+                threads: settings.whisper.threads,
+                unload_after: std::time::Duration::from_secs(
+                    u64::from(settings.whisper.unload_after_idle_minutes) * 60,
+                ),
+            })?);
+        *slot = Some((path, Arc::clone(&provider)));
+        Ok(provider)
+    }
+
+    /// Builds without the `whisper` feature (the fast dev/test build) use the mock
+    /// transcriber, which returns a fixed sentence. Release builds enable `whisper`.
+    #[cfg(not(feature = "whisper"))]
+    fn local(&self, path: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
+        let _ = (&self.whisper, path);
+        Ok(Arc::new(sayai_stt::MockSttProvider::new(
+            "This is a SayAI test transcript.",
+        )))
+    }
+}
+
+impl<R: Runtime> ProviderResolver for AppProviders<R> {
+    fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
+        let settings = self.app.state::<SettingsState>().get();
+        let language = Some(settings.language.clone()).filter(|l| l != "auto");
+        if settings.active_speech_provider_id == WHISPER_PROVIDER_ID {
+            let (artifact, path) = self.models.active_model_file()?;
+            return Ok(ActiveProvider {
+                provider: self.local(path)?,
+                language,
+                model_id: Some(artifact),
+            });
+        }
+        Ok(ActiveProvider {
+            provider: self.registry.get(&settings.active_speech_provider_id)?,
+            language,
+            model_id: None,
+        })
+    }
+}
+
+/// Saves finished sessions to the database, honouring the retention setting.
+pub struct DbHistory<R: Runtime> {
+    pub app: AppHandle<R>,
+    pub db: crate::app_db::Db,
+}
+
+impl<R: Runtime> HistorySink for DbHistory<R> {
+    fn save(&self, s: &FinishedSession<'_>) -> Result<(), SayAIError> {
+        let retention = self.app.state::<SettingsState>().get().retention.history;
+        save_finished(&self.db, retention, s)
+    }
+}
+
+/// Testable core of [`DbHistory`]. Dictation with retention `none` is not kept
+/// (DATA_MODEL); notes are always kept and also become a note the user can edit.
+pub fn save_finished(
+    db: &crate::app_db::Db,
+    retention: HistoryRetention,
+    s: &FinishedSession<'_>,
+) -> Result<(), SayAIError> {
+    if s.mode == CaptureMode::Dictation && retention == HistoryRetention::None {
+        return Ok(());
+    }
+    let mut conn = db.lock().unwrap_or_else(|p| p.into_inner());
+    let session = history::NewSession {
+        id: s.id.to_string(),
+        mode: s.mode,
+        provider_id: s.active.provider.id().to_string(),
+        processing_location: s.active.provider.location(),
+        started_at: Some(s.started_at.to_string()),
+        ended_at: None,
+        duration_ms: Some(s.duration_ms),
+        model_id: s.active.model_id.clone(),
+        language: s.active.language.clone(),
+        input_device_name: None,
+        insertion_outcome: s.insertion.and_then(|o| {
+            serde_json::to_value(o)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_string))
+        }),
+        target_app: None,
+    };
+    history::save_completed(&mut conn, &session, s.doc)?;
+    if s.mode == CaptureMode::Note {
+        let title = format!("Note {}", s.started_at.get(..10).unwrap_or(s.started_at));
+        notes::create(
+            &conn,
+            &uuid::Uuid::new_v4().to_string(),
+            Some(s.id),
+            &title,
+            &s.doc.normalized_text,
+            Some(&s.doc.id),
+        )?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod wiring_tests {
+    use super::*;
+    use sayai_core::domain::{ProcessingLocation, TranscriptDocument};
+    use sayai_stt::MockSttProvider;
+
+    fn db() -> crate::app_db::Db {
+        let mut c = sayai_store::db::open_in_memory().unwrap();
+        sayai_store::migrate::migrate(&mut c, sayai_store::migrate::MIGRATIONS).unwrap();
+        Arc::new(Mutex::new(c))
+    }
+
+    fn doc(session: &str) -> TranscriptDocument {
+        TranscriptDocument {
+            id: format!("t-{session}"),
+            session_id: session.into(),
+            raw_text: "hello there".into(),
+            normalized_text: "Hello there".into(),
+            polished_text: None,
+            edited_text: None,
+            language: None,
+            segments: vec![],
+            provider_id: "mock-stt".into(),
+            model_id: None,
+            processing_location: ProcessingLocation::Local,
+            created_at: "2026-12-04T10:00:00Z".into(),
+        }
+    }
+
+    fn finished<'a>(
+        id: &'a str,
+        mode: CaptureMode,
+        active: &'a ActiveProvider,
+        d: &'a TranscriptDocument,
+    ) -> FinishedSession<'a> {
+        FinishedSession {
+            id,
+            mode,
+            active,
+            started_at: "2026-12-04T10:00:00Z",
+            duration_ms: 1500,
+            doc: d,
+            insertion: Some(sayai_core::domain::InsertOutcome::Pasted),
+        }
+    }
+
+    fn active() -> ActiveProvider {
+        ActiveProvider {
+            provider: Arc::new(MockSttProvider::new("x")),
+            language: Some("en".into()),
+            model_id: Some("whisper-base-en".into()),
+        }
+    }
+
+    #[test]
+    fn dictation_is_saved_unless_retention_is_none() {
+        let db = db();
+        let a = active();
+        let d1 = doc("s1");
+        save_finished(
+            &db,
+            HistoryRetention::Forever,
+            &finished("s1", CaptureMode::Dictation, &a, &d1),
+        )
+        .unwrap();
+        let d2 = doc("s2");
+        save_finished(
+            &db,
+            HistoryRetention::None,
+            &finished("s2", CaptureMode::Dictation, &a, &d2),
+        )
+        .unwrap();
+        let conn = db.lock().unwrap();
+        assert_eq!(history::count(&conn).unwrap(), 1);
+        assert!(history::get(&conn, "t-s1").unwrap().is_some());
+        assert!(history::get(&conn, "t-s2").unwrap().is_none());
+    }
+
+    #[test]
+    fn notes_are_kept_even_with_retention_none_and_become_a_note() {
+        let db = db();
+        let a = active();
+        let d = doc("n1");
+        save_finished(
+            &db,
+            HistoryRetention::None,
+            &finished("n1", CaptureMode::Note, &a, &d),
+        )
+        .unwrap();
+        let conn = db.lock().unwrap();
+        let list = notes::list(&conn, 10, 0).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].title, "Note 2026-12-04");
+        assert_eq!(list[0].body_markdown, "Hello there");
+        assert_eq!(list[0].transcript_id.as_deref(), Some("t-n1"));
+    }
+}

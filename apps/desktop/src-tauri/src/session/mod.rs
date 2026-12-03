@@ -3,3 +3,4 @@
 pub mod commands;
 pub mod coordinator;
 pub mod tauri_sink;
+pub mod wiring;

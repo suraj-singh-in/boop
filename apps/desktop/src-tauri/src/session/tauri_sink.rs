@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use sayai_core::events::{
-    AudioLevel, CaptureState, InsertionResultEvent, TranscriptCompleted, AUDIO_LEVEL,
-    CAPTURE_STATE_CHANGED, INSERTION_RESULT, TRANSCRIPT_COMPLETED,
+    AudioLevel, CaptureState, InsertionResultEvent, TranscriptCompleted, TranscriptFinal,
+    AUDIO_LEVEL, CAPTURE_STATE_CHANGED, INSERTION_RESULT, TRANSCRIPT_COMPLETED, TRANSCRIPT_FINAL,
 };
 use tauri::{AppHandle, Emitter, Runtime};
 
@@ -62,6 +62,10 @@ impl<R: Runtime> EventSink for TauriSink<R> {
 
     fn insertion_result(&self, event: &InsertionResultEvent) {
         let _ = self.app.emit(INSERTION_RESULT, event);
+    }
+
+    fn transcript_final(&self, event: &TranscriptFinal) {
+        let _ = self.app.emit(TRANSCRIPT_FINAL, event);
     }
 
     fn transcript_completed(&self, event: &TranscriptCompleted) {

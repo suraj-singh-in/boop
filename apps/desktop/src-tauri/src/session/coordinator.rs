@@ -1,20 +1,34 @@
-//! Session coordinator v1 (T-026): one capture at a time, from trigger to insertion.
+//! Session coordinator v2 (T-026, T-056): one capture at a time, from trigger to
+//! insertion and history.
 //!
 //! hotkey/command → [`CaptureMachine`] → audio source + [`CapturePump`] on a session
-//! thread → 16 kHz audio → [`SpeechProvider`] → normalize → [`TextInserter`] → events.
+//! thread → 16 kHz audio → [`SpeechProvider`] (via the [`PolicyGate`]) → normalize →
+//! [`TextInserter`] (dictation) → [`HistorySink`] → events.
+//!
+//! Dictation transcribes once at the end (max 120 s). Notes are cut into chunks at a
+//! VAD pause (≥ 700 ms after ≥ 1 s of audio) or every 30 s; each chunk is transcribed
+//! while recording continues, with its offset, and segments are emitted as they finish.
+//! Pausing a note cuts the current chunk and captures nothing until resumed (NOTE-02).
 //!
 //! Every status change goes through the state machine under one lock, so a late
-//! result from a cancelled session can never insert (STT-03). Tauri-free: events go
-//! to an [`EventSink`], so the whole flow is tested with mocks.
+//! result from a cancelled session can never insert or be saved (STT-03, CAP-05).
+//! Tauri-free: events go to an [`EventSink`], so the whole flow is tested with mocks.
+//!
+//! [`PolicyGate`]: crate::policy::PolicyGate
 
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sayai_audio::{AudioSource, CapturePump, PumpEvent, STT_SAMPLE_RATE_HZ};
 use sayai_core::capture_fsm::{CaptureEvent, CaptureMachine};
-use sayai_core::domain::{CaptureMode, CaptureStatus};
+use sayai_core::domain::{
+    CaptureMode, CaptureStatus, InsertOutcome, TranscriptDocument, TranscriptSegment,
+};
 use sayai_core::error::{ErrorCode, SayAIError};
-use sayai_core::events::{AudioLevel, CaptureState, InsertionResultEvent, TranscriptCompleted};
+use sayai_core::events::{
+    AudioLevel, CaptureState, InsertionResultEvent, TranscriptCompleted, TranscriptFinal,
+};
 use sayai_core::normalize::normalize_transcript;
 use sayai_core::settings::HotkeyMode;
 use sayai_core::trigger::{map_trigger, TriggerSignal};
@@ -26,12 +40,62 @@ use tokio_util::sync::CancellationToken;
 const POLL_INTERVAL: Duration = Duration::from_millis(15);
 /// How often the elapsed time is re-sent while recording (overlay clock).
 const CLOCK_INTERVAL_MS: u64 = 1_000;
+/// Notes: longest chunk (ARCHITECTURE §5).
+const NOTE_CHUNK_MAX_MS: u64 = 30_000;
+/// Notes: a VAD pause only cuts once the chunk has this much audio.
+const NOTE_CHUNK_MIN_MS: u64 = 1_000;
 
 pub trait EventSink: Send + Sync {
     fn capture_state(&self, state: &CaptureState);
     fn audio_level(&self, level: &AudioLevel);
     fn insertion_result(&self, event: &InsertionResultEvent);
     fn transcript_completed(&self, event: &TranscriptCompleted);
+    /// A finished segment (notes stream these while recording).
+    fn transcript_final(&self, _event: &TranscriptFinal) {}
+}
+
+/// The speech provider a session uses, resolved when it starts.
+#[derive(Clone)]
+pub struct ActiveProvider {
+    pub provider: Arc<dyn SpeechProvider>,
+    /// `None` = auto-detect.
+    pub language: Option<String>,
+    /// Model artifact id, for history (local whisper).
+    pub model_id: Option<String>,
+}
+
+pub trait ProviderResolver: Send + Sync {
+    /// The provider to use now, or why there is none (e.g. `MODEL_NOT_INSTALLED`, STT-01).
+    fn resolve(&self) -> Result<ActiveProvider, SayAIError>;
+}
+
+/// Always the same provider (tests, previews).
+pub struct FixedProvider(pub Arc<dyn SpeechProvider>);
+
+impl ProviderResolver for FixedProvider {
+    fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
+        Ok(ActiveProvider {
+            provider: Arc::clone(&self.0),
+            language: None,
+            model_id: None,
+        })
+    }
+}
+
+/// A completed session, ready to be saved.
+pub struct FinishedSession<'a> {
+    pub id: &'a str,
+    pub mode: CaptureMode,
+    pub active: &'a ActiveProvider,
+    pub started_at: &'a str,
+    pub duration_ms: u64,
+    pub doc: &'a TranscriptDocument,
+    pub insertion: Option<InsertOutcome>,
+}
+
+pub trait HistorySink: Send + Sync {
+    /// Saves (or, by retention policy, skips) a finished session.
+    fn save(&self, session: &FinishedSession<'_>) -> Result<(), SayAIError>;
 }
 
 /// Makes a fresh audio source per session. Called on the session thread, because a
@@ -40,13 +104,15 @@ pub type SourceFactory = Arc<dyn Fn() -> Box<dyn AudioSource> + Send + Sync>;
 
 pub struct CoordinatorDeps {
     pub source: SourceFactory,
-    pub provider: Arc<dyn SpeechProvider>,
+    pub providers: Arc<dyn ProviderResolver>,
     pub inserter: Arc<Mutex<dyn TextInserter + Send>>,
     pub events: Arc<dyn EventSink>,
     /// Runs async provider calls from the session thread.
     pub runtime: tokio::runtime::Handle,
     /// Decides whether the provider may be called at all (Local-only, ARCH §6.3).
     pub policy: Arc<crate::policy::PolicyGate>,
+    /// `None` keeps nothing (tests, or before the database is ready).
+    pub history: Option<Arc<dyn HistorySink>>,
 }
 
 struct Session {
@@ -55,6 +121,8 @@ struct Session {
     machine: CaptureMachine,
     error: Option<SayAIError>,
     cancel: CancellationToken,
+    active: Option<ActiveProvider>,
+    started_at: String,
 }
 
 pub struct Coordinator {
@@ -80,6 +148,17 @@ fn is_recording(status: CaptureStatus) -> bool {
     )
 }
 
+fn now_iso() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    sayai_platform::hardware::iso_utc(secs)
+}
+
+/// Chunk transcriptions still running (notes), in recording order.
+type Pending = VecDeque<tokio::task::JoinHandle<Result<Vec<TranscriptSegment>, SayAIError>>>;
+
 impl Coordinator {
     pub fn new(deps: CoordinatorDeps) -> Arc<Self> {
         Arc::new(Self {
@@ -103,8 +182,8 @@ impl Coordinator {
             session_id: Some(s.id.clone()),
             mode: Some(s.mode),
             status: s.machine.status(),
-            provider_id: Some(self.deps.provider.id().to_string()),
-            processing_location: Some(self.deps.provider.location()),
+            provider_id: s.active.as_ref().map(|a| a.provider.id().to_string()),
+            processing_location: s.active.as_ref().map(|a| a.provider.location()),
             elapsed_ms: Some(s.machine.elapsed_ms(self.now_ms())),
             error: s.error.clone(),
         }
@@ -145,7 +224,9 @@ impl Coordinator {
         Some(s.machine.status())
     }
 
-    /// Starts a capture. Errors with `CAPTURE_ALREADY_ACTIVE` while one is running.
+    /// Starts a capture. Errors with `CAPTURE_ALREADY_ACTIVE` while one is running, or
+    /// with the resolver's error (e.g. no model installed, STT-01) — that session is
+    /// shown as failed so the overlay can explain what to do.
     pub fn start(self: &Arc<Self>, mode: CaptureMode) -> Result<String, SayAIError> {
         let mut guard = self.lock();
         if guard
@@ -160,18 +241,26 @@ impl Coordinator {
         let id = uuid::Uuid::new_v4().to_string();
         let mut machine = CaptureMachine::new(mode);
         machine.handle(CaptureEvent::Start, self.now_ms());
+        let resolved = self.deps.providers.resolve();
         let session = Session {
             id: id.clone(),
             mode,
             machine,
             error: None,
             cancel: CancellationToken::new(),
+            active: resolved.as_ref().ok().cloned(),
+            started_at: now_iso(),
         };
         let state = self.snapshot(&session);
         let cancel = session.cancel.clone();
         *guard = Some(session);
         drop(guard);
         self.deps.events.capture_state(&state);
+
+        if let Err(e) = resolved {
+            self.apply(&id, CaptureEvent::DeviceError, Some(e.clone()));
+            return Err(e);
+        }
 
         let me = Arc::clone(self);
         let thread_id = id.clone();
@@ -187,6 +276,21 @@ impl Coordinator {
         let id = self.lock().as_ref().map(|s| s.id.clone());
         if let Some(id) = id {
             self.apply(&id, CaptureEvent::Stop, None);
+        }
+    }
+
+    /// Notes only: stop capturing until [`Self::resume`] (NOTE-02).
+    pub fn pause(&self) {
+        let id = self.lock().as_ref().map(|s| s.id.clone());
+        if let Some(id) = id {
+            self.apply(&id, CaptureEvent::Pause, None);
+        }
+    }
+
+    pub fn resume(&self) {
+        let id = self.lock().as_ref().map(|s| s.id.clone());
+        if let Some(id) = id {
+            self.apply(&id, CaptureEvent::Resume, None);
         }
     }
 
@@ -206,8 +310,8 @@ impl Coordinator {
     pub fn handle_trigger(self: &Arc<Self>, mode: HotkeyMode, signal: TriggerSignal) {
         match map_trigger(mode, signal, self.status()) {
             Some(CaptureEvent::Start) => {
-                // Only fails when already active, which map_trigger has ruled out; a race
-                // with the UI's start button simply loses.
+                // Errors are already shown as a failed capture state; a race with the
+                // UI's start button simply loses.
                 let _ = self.start(CaptureMode::Dictation);
             }
             Some(CaptureEvent::Stop) => self.stop(),
@@ -223,7 +327,82 @@ impl Coordinator {
             .map(|s| s.machine.status())
     }
 
+    fn session_info(&self, id: &str) -> Option<(ActiveProvider, CaptureMode, String, u64)> {
+        let now = self.now_ms();
+        self.lock().as_ref().filter(|s| s.id == id).and_then(|s| {
+            s.active
+                .clone()
+                .map(|a| (a, s.mode, s.started_at.clone(), s.machine.elapsed_ms(now)))
+        })
+    }
+
+    /// Policy check, then start transcribing one chunk on the runtime.
+    fn spawn_chunk(
+        &self,
+        id: &str,
+        active: &ActiveProvider,
+        audio: Vec<f32>,
+        offset_ms: u64,
+        cancel: &CancellationToken,
+    ) -> Result<tokio::task::JoinHandle<Result<Vec<TranscriptSegment>, SayAIError>>, SayAIError>
+    {
+        // PRIV-01: the gate decides before the provider is ever called.
+        self.deps.policy.check(crate::policy::NetworkOp::Stt {
+            provider_id: active.provider.id(),
+            location: active.provider.location(),
+        })?;
+        let req = TranscribeRequest {
+            session_id: id.to_string(),
+            audio,
+            sample_rate_hz: STT_SAMPLE_RATE_HZ,
+            language: active.language.clone(),
+            prompt: None,
+            offset_ms,
+        };
+        let (provider, token) = (Arc::clone(&active.provider), cancel.clone());
+        Ok(self
+            .deps
+            .runtime
+            .spawn(async move { provider.transcribe(req, token).await }))
+    }
+
+    /// Notes: collect finished chunks in order, renumber and emit their segments.
+    fn drain_finished(
+        &self,
+        id: &str,
+        pending: &mut Pending,
+        segments: &mut Vec<TranscriptSegment>,
+        wait: bool,
+    ) -> Result<(), SayAIError> {
+        while let Some(front) = pending.front() {
+            if !wait && !front.is_finished() {
+                break;
+            }
+            let Some(handle) = pending.pop_front() else {
+                break;
+            };
+            let chunk = self
+                .deps
+                .runtime
+                .block_on(handle)
+                .map_err(|e| SayAIError::new(ErrorCode::Internal, e.to_string()))??;
+            for mut seg in chunk {
+                seg.sequence = segments.len() as u32;
+                seg.id = format!("{id}-{}", seg.sequence);
+                self.deps.events.transcript_final(&TranscriptFinal {
+                    session_id: id.to_string(),
+                    segment: seg.clone(),
+                });
+                segments.push(seg);
+            }
+        }
+        Ok(())
+    }
+
     fn run_session(&self, id: &str, cancel: &CancellationToken) {
+        let Some((active, mode, _, _)) = self.session_info(id) else {
+            return;
+        };
         let source = (self.deps.source)();
         let stream = match source.open() {
             Ok(s) => s,
@@ -238,15 +417,32 @@ impl Coordinator {
 
         let mut events = Vec::new();
         let mut last_clock = self.now_ms();
+        let mut pending: Pending = VecDeque::new();
+        let mut segments: Vec<TranscriptSegment> = Vec::new();
+        let mut chunk_error: Option<SayAIError> = None;
+        let mut speech_ended = false;
+        let mut was_paused = false;
+        let cut = |pump: &mut CapturePump, pending: &mut Pending, err: &mut Option<SayAIError>| {
+            match pump.take_chunk() {
+                Ok((audio, _)) if audio.is_empty() => {}
+                Ok((audio, offset)) => match self.spawn_chunk(id, &active, audio, offset, cancel) {
+                    Ok(h) => pending.push_back(h),
+                    Err(e) => *err = err.take().or(Some(e)),
+                },
+                Err(e) => *err = err.take().or(Some(e)),
+            }
+        };
+
         loop {
             std::thread::sleep(POLL_INTERVAL);
             pump.poll(&mut events);
+            let paused = self.current_status(id) == Some(CaptureStatus::Paused);
             for e in events.drain(..) {
                 match e {
                     PumpEvent::Level {
                         rms_dbfs,
                         peak_dbfs,
-                    } => self.deps.events.audio_level(&AudioLevel::from_dbfs(
+                    } if !paused => self.deps.events.audio_level(&AudioLevel::from_dbfs(
                         Some(id.to_string()),
                         rms_dbfs,
                         peak_dbfs,
@@ -254,8 +450,27 @@ impl Coordinator {
                     PumpEvent::Error(err) => {
                         self.apply(id, CaptureEvent::DeviceError, Some(err));
                     }
-                    // Overflow is reported by T-056; VAD drives note chunking there too.
-                    PumpEvent::Overflow { .. } | PumpEvent::SpeechStart | PumpEvent::SpeechEnd => {}
+                    PumpEvent::SpeechEnd => speech_ended = true,
+                    // Overflow surfaces in diagnostics later; capture continues.
+                    _ => {}
+                }
+            }
+            if mode == CaptureMode::Note {
+                if paused {
+                    // NOTE-02: finish what was said before the pause, keep nothing after.
+                    if !was_paused {
+                        cut(&mut pump, &mut pending, &mut chunk_error);
+                    }
+                    pump.discard_captured();
+                } else if pump.captured_ms() >= NOTE_CHUNK_MAX_MS
+                    || (speech_ended && pump.captured_ms() >= NOTE_CHUNK_MIN_MS)
+                {
+                    cut(&mut pump, &mut pending, &mut chunk_error);
+                }
+                speech_ended = false;
+                was_paused = paused;
+                if let Err(e) = self.drain_finished(id, &mut pending, &mut segments, false) {
+                    chunk_error = chunk_error.or(Some(e));
                 }
             }
             // 120 s dictation limit (CAP-07).
@@ -279,44 +494,43 @@ impl Coordinator {
         drop(guard);
 
         if self.current_status(id) != Some(CaptureStatus::Finalizing) {
-            return; // cancelled, too short, or device failure: discard the audio
+            // Cancelled, too short, or device failure: discard audio and running chunks.
+            for h in pending {
+                h.abort();
+            }
+            return;
         }
-        let audio = match pump.finish() {
-            Ok(a) => a,
-            Err(e) => {
-                self.apply(id, CaptureEvent::AudioDone, None);
-                self.apply(id, CaptureEvent::TranscribeErr, Some(e));
-                return;
+
+        let result = match mode {
+            CaptureMode::Note => {
+                cut(&mut pump, &mut pending, &mut chunk_error);
+                if self.apply(id, CaptureEvent::AudioDone, None) != Some(CaptureStatus::Processing)
+                {
+                    return;
+                }
+                match self.drain_finished(id, &mut pending, &mut segments, true) {
+                    Ok(()) => chunk_error.map_or(Ok(segments), Err),
+                    Err(e) => Err(e),
+                }
+            }
+            _ => {
+                let audio = pump.finish();
+                if self.apply(id, CaptureEvent::AudioDone, None) != Some(CaptureStatus::Processing)
+                {
+                    return;
+                }
+                audio
+                    .and_then(|audio| self.spawn_chunk(id, &active, audio, 0, cancel))
+                    .and_then(|h| {
+                        self.deps
+                            .runtime
+                            .block_on(h)
+                            .map_err(|e| SayAIError::new(ErrorCode::Internal, e.to_string()))?
+                    })
             }
         };
-        if self.apply(id, CaptureEvent::AudioDone, None) != Some(CaptureStatus::Processing) {
-            return;
-        }
 
-        // PRIV-01: the gate decides before the provider is ever called.
-        let op = crate::policy::NetworkOp::Stt {
-            provider_id: self.deps.provider.id(),
-            location: self.deps.provider.location(),
-        };
-        if let Err(e) = self.deps.policy.check(op) {
-            self.apply(id, CaptureEvent::TranscribeErr, Some(e));
-            return;
-        }
-
-        let request = TranscribeRequest {
-            session_id: id.to_string(),
-            audio,
-            sample_rate_hz: STT_SAMPLE_RATE_HZ,
-            language: None,
-            prompt: None,
-            offset_ms: 0,
-        };
-        let result = self
-            .deps
-            .runtime
-            .block_on(self.deps.provider.transcribe(request, cancel.clone()));
-
-        // STT-03: a cancel during inference wins; never insert a late result.
+        // STT-03: a cancel during inference wins; never insert or save a late result.
         if cancel.is_cancelled() || self.current_status(id) != Some(CaptureStatus::Processing) {
             return;
         }
@@ -327,19 +541,63 @@ impl Coordinator {
                 return;
             }
         };
+        self.finish(id, &active, segments);
+    }
+
+    /// Builds the document, inserts (dictation), saves history, completes.
+    fn finish(&self, id: &str, active: &ActiveProvider, segments: Vec<TranscriptSegment>) {
+        let Some((_, mode, started_at, duration_ms)) = self.session_info(id) else {
+            return;
+        };
         let raw: Vec<&str> = segments.iter().map(|s| s.text.as_str()).collect();
-        let text = normalize_transcript(&raw.join(" "));
+        let raw = raw.join(" ");
+        let text = normalize_transcript(&raw);
+        let doc = TranscriptDocument {
+            id: uuid::Uuid::new_v4().to_string(),
+            session_id: id.to_string(),
+            raw_text: raw,
+            normalized_text: text.clone(),
+            polished_text: None,
+            edited_text: None,
+            language: active.language.clone(),
+            segments,
+            provider_id: active.provider.id().to_string(),
+            model_id: active.model_id.clone(),
+            processing_location: active.provider.location(),
+            created_at: now_iso(),
+        };
+        let save = |insertion: Option<InsertOutcome>| match &self.deps.history {
+            Some(h) if !text.is_empty() => h.save(&FinishedSession {
+                id,
+                mode,
+                active,
+                started_at: &started_at,
+                duration_ms,
+                doc: &doc,
+                insertion,
+            }),
+            _ => Ok(()),
+        };
+
+        // Notes are saved before completing: a note that can't be saved is a failure.
+        if mode != CaptureMode::Dictation {
+            if let Err(e) = save(None) {
+                self.apply(id, CaptureEvent::TranscribeErr, Some(e));
+                return;
+            }
+        }
         let status = self.apply(id, CaptureEvent::TranscribeOk, None);
         if !text.is_empty() {
             self.deps.events.transcript_completed(&TranscriptCompleted {
                 session_id: id.to_string(),
-                transcript_id: None,
+                transcript_id: Some(doc.id.clone()),
                 display_text: text.clone(),
             });
         }
         if status != Some(CaptureStatus::Inserting) {
-            return; // notes are not inserted
+            return;
         }
+        let mut outcome = None;
         if !text.is_empty() {
             let result = self
                 .deps
@@ -347,12 +605,15 @@ impl Coordinator {
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
                 .insert(&text, InsertToken(id.to_string()));
+            outcome = Some(result.outcome);
             self.deps.events.insertion_result(&InsertionResultEvent {
                 session_id: id.to_string(),
                 outcome: result.outcome,
                 error: result.error,
             });
         }
+        // The text is already in the target app; a history failure must not undo that.
+        let _ = save(outcome);
         self.apply(id, CaptureEvent::InsertDone, None);
     }
 }
@@ -371,9 +632,30 @@ mod tests {
         levels: Mutex<usize>,
         inserted: Mutex<Vec<InsertionResultEvent>>,
         completed: Mutex<Vec<TranscriptCompleted>>,
+        finals: Mutex<Vec<TranscriptFinal>>,
+    }
+
+    /// Records what would be saved.
+    #[derive(Default)]
+    struct RecordingHistory(Mutex<Vec<(CaptureMode, String, Option<InsertOutcome>, Vec<u64>)>>);
+
+    impl HistorySink for RecordingHistory {
+        fn save(&self, s: &FinishedSession<'_>) -> Result<(), SayAIError> {
+            let starts = s.doc.segments.iter().filter_map(|x| x.start_ms).collect();
+            self.0.lock().unwrap().push((
+                s.mode,
+                s.doc.normalized_text.clone(),
+                s.insertion,
+                starts,
+            ));
+            Ok(())
+        }
     }
 
     impl EventSink for RecordingSink {
+        fn transcript_final(&self, event: &TranscriptFinal) {
+            self.finals.lock().unwrap().push(event.clone());
+        }
         fn capture_state(&self, state: &CaptureState) {
             self.states.lock().unwrap().push(state.clone());
         }
@@ -409,6 +691,15 @@ mod tests {
         source: SourceFactory,
         local_only: bool,
     ) -> Harness {
+        harness_full(Arc::new(FixedProvider(provider)), source, local_only, None)
+    }
+
+    fn harness_full(
+        providers: Arc<dyn ProviderResolver>,
+        source: SourceFactory,
+        local_only: bool,
+        history: Option<Arc<dyn HistorySink>>,
+    ) -> Harness {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_time()
@@ -418,11 +709,12 @@ mod tests {
         let inserter = Arc::new(Mutex::new(MockInserter::default()));
         let coordinator = Coordinator::new(CoordinatorDeps {
             source,
-            provider,
+            providers,
             inserter: inserter.clone(),
             events: sink.clone(),
             runtime: rt.handle().clone(),
             policy: Arc::new(crate::policy::PolicyGate::new(local_only)),
+            history,
         });
         Harness {
             coordinator,
@@ -674,6 +966,138 @@ mod tests {
         async fn health_check(&self) -> Result<(), SayAIError> {
             Ok(())
         }
+    }
+
+    fn silence(ms: u32) -> Vec<f32> {
+        vec![0.0; (48 * ms) as usize]
+    }
+
+    fn source_of(samples: Vec<f32>) -> SourceFactory {
+        Arc::new(move || {
+            Box::new(MockAudioSource::from_samples(samples.clone(), 48_000).realtime(true))
+                as Box<dyn AudioSource>
+        })
+    }
+
+    fn with_history(
+        provider: MockSttProvider,
+        source: SourceFactory,
+    ) -> (Harness, Arc<RecordingHistory>) {
+        let history = Arc::new(RecordingHistory::default());
+        let h = harness_full(
+            Arc::new(FixedProvider(Arc::new(provider))),
+            source,
+            false,
+            Some(history.clone()),
+        );
+        (h, history)
+    }
+
+    #[test]
+    fn dictation_is_saved_after_insertion() {
+        let (h, history) = with_history(MockSttProvider::new("hello"), mock_source(3_000));
+        h.coordinator.start(CaptureMode::Dictation).unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(400));
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Completed);
+        let saved = history.0.lock().unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].0, CaptureMode::Dictation);
+        assert_eq!(saved[0].2, Some(InsertOutcome::Pasted));
+        let done = h.sink.completed.lock().unwrap();
+        assert!(
+            done[0].transcript_id.is_some(),
+            "UI can open the saved transcript"
+        );
+    }
+
+    #[test]
+    fn note_01_chunks_at_pauses_streams_segments_and_saves_without_inserting() {
+        let mut audio = speech(1_500);
+        audio.extend(silence(1_200));
+        audio.extend(speech(1_500));
+        audio.extend(silence(1_200));
+        let (h, history) = with_history(MockSttProvider::new("part"), source_of(audio));
+        h.coordinator.start(CaptureMode::Note).unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(5_600));
+        let streamed_while_recording = h.sink.finals.lock().unwrap().len();
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Completed);
+
+        assert!(streamed_while_recording >= 1, "segments arrive before stop");
+        let finals = h.sink.finals.lock().unwrap();
+        assert!(
+            finals.len() >= 2,
+            "one segment per chunk, got {}",
+            finals.len()
+        );
+        let seqs: Vec<u32> = finals.iter().map(|f| f.segment.sequence).collect();
+        assert_eq!(seqs, (0..finals.len() as u32).collect::<Vec<_>>());
+        let starts: Vec<u64> = finals.iter().filter_map(|f| f.segment.start_ms).collect();
+        assert!(
+            starts.windows(2).all(|w| w[0] < w[1]),
+            "monotonic: {starts:?}"
+        );
+        assert!(
+            h.inserter.lock().unwrap().inserted.is_empty(),
+            "notes never paste"
+        );
+        let saved = history.0.lock().unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].0, CaptureMode::Note);
+    }
+
+    #[test]
+    fn note_02_pause_captures_nothing_and_timestamps_continue() {
+        let (h, history) = with_history(MockSttProvider::new("part"), source_of(speech(4_000)));
+        h.coordinator.start(CaptureMode::Note).unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(1_200));
+        h.coordinator.pause();
+        wait_for(&h, CaptureStatus::Paused);
+        std::thread::sleep(Duration::from_millis(1_500));
+        h.coordinator.resume();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(1_600));
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Completed);
+
+        let saved = history.0.lock().unwrap();
+        let starts = &saved[0].3;
+        assert!(starts.len() >= 2, "{starts:?}");
+        // The chunk after the pause starts where recorded audio ended (~1.2 s), not
+        // where the wall clock is (~2.7 s): paused time is not in the note.
+        assert!(starts[1] < 2_000, "{starts:?}");
+    }
+
+    #[test]
+    fn stt_01_no_model_fails_at_start_with_install_action() {
+        struct NoModel;
+        impl ProviderResolver for NoModel {
+            fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
+                Err(SayAIError::new(ErrorCode::ModelNotInstalled, "no model")
+                    .with_action(sayai_core::error::ErrorAction::InstallModel))
+            }
+        }
+        let h = harness_full(Arc::new(NoModel), mock_source(1_000), false, None);
+        let e = h.coordinator.start(CaptureMode::Dictation).unwrap_err();
+        assert_eq!(e.code, ErrorCode::ModelNotInstalled);
+        let state = h.coordinator.state();
+        assert_eq!(state.status, CaptureStatus::Failed);
+        assert_eq!(
+            state.error.and_then(|e| e.action),
+            Some(sayai_core::error::ErrorAction::InstallModel)
+        );
+        // Nothing is stuck: a later start is allowed again.
+        assert_eq!(
+            h.coordinator
+                .start(CaptureMode::Dictation)
+                .unwrap_err()
+                .code,
+            ErrorCode::ModelNotInstalled
+        );
     }
 
     #[test]

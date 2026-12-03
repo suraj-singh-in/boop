@@ -250,6 +250,28 @@ impl ModelManager {
         )
     }
 
+    /// The active local model's file, or why it can't be used (STT-01, STT-02).
+    pub fn active_model_file(&self) -> Result<(String, PathBuf), SayAIError> {
+        let not_installed = || {
+            SayAIError::new(
+                ErrorCode::ModelNotInstalled,
+                "No speech model is installed yet. Download one in Models, or choose an online provider.",
+            )
+            .with_action(sayai_core::error::ErrorAction::InstallModel)
+        };
+        let artifact = self.active_artifact()?.ok_or_else(not_installed)?;
+        let row = models::get(&lock(&self.db), &artifact)?.ok_or_else(not_installed)?;
+        let path = PathBuf::from(&row.file_path);
+        if row.status != "installed" || !path.is_file() {
+            return Err(SayAIError::new(
+                ErrorCode::ModelFileMissing,
+                "The model file is missing. Download it again in Models.",
+            )
+            .with_action(sayai_core::error::ErrorAction::InstallModel));
+        }
+        Ok((artifact, path))
+    }
+
     pub fn list(&self) -> Result<Vec<InstalledModel>, SayAIError> {
         let active = self.active_artifact()?;
         let conn = lock(&self.db);

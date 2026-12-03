@@ -292,7 +292,7 @@ Accept: `cargo test -p sayai-desktop policy`.
 `list_speech_providers`, `save_speech_provider` (secret stored via T-049, config without key), `delete_speech_provider`, `test_speech_provider` (sends `silence_2s.wav`; empty result = OK). Connection tests (wiremock): 200 → ok; 401/403 → `CLOUD_PROVIDER_AUTH_FAILED`; 404 model → `STT_PROVIDER_REJECTED`; 429 → `CLOUD_PROVIDER_RATE_LIMITED` (retryable); timeout → `STT_PROVIDER_TIMEOUT`; connection refused → `STT_PROVIDER_UNAVAILABLE`; key never appears in error/log text, `select_speech_provider`.
 Accept: `cargo test -p sayai-desktop speech_providers_cmd`.
 
-### [ ] T-056 · CLAUDE · Coordinator v2 (real providers, persistence, notes chunking)
+### [x] T-056 · CLAUDE · Coordinator v2 (real providers, persistence, notes chunking)
 Replace mock with registry; persist sessions/transcripts (respect retention); note mode: VAD/30 s chunking, offsets, pause/resume (NOTE-02), segments appended and emitted; dictation 120 s limit; model-missing errors (STT-01/02). Integration tests with MockAudioSource + MockSttProvider.
 Accept: `cargo test -p sayai-desktop coordinator` all scenarios.
 

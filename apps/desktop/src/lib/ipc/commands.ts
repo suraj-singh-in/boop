@@ -298,3 +298,12 @@ export function testSpeechProvider(id: string): Promise<void> {
 export function selectSpeechProvider(id: string): Promise<void> {
   return call("select_speech_provider", { id });
 }
+
+/** Notes: stop capturing until resumed; nothing is recorded while paused. */
+export function pauseCapture(): Promise<void> {
+  return call("pause_capture");
+}
+
+export function resumeCapture(): Promise<void> {
+  return call("resume_capture");
+}

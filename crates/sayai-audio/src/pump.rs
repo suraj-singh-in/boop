@@ -39,6 +39,8 @@ pub struct CapturePump {
     level_every: usize,
     level_buf: Vec<f32>,
     captured: Vec<f32>,
+    /// Samples already handed out by `take_chunk` (offset of the next chunk).
+    chunked_samples: u64,
     reported_dropped: u64,
     failure_reported: bool,
 }
@@ -57,6 +59,7 @@ impl CapturePump {
             captured: Vec::with_capacity(rate as usize * 10),
             reader,
             reported_dropped: 0,
+            chunked_samples: 0,
             failure_reported: false,
         }
     }
@@ -127,6 +130,18 @@ impl CapturePump {
             }
             self.vad_frame.clear();
         }
+    }
+
+    /// Hands out the audio kept since the last chunk as 16 kHz mono, with its offset in
+    /// the recording (ms). Used by note mode to transcribe while recording continues.
+    /// Paused (discarded) audio doesn't count, so offsets stay contiguous (NOTE-02).
+    pub fn take_chunk(&mut self) -> Result<(Vec<f32>, u64), SayAIError> {
+        let rate = u64::from(self.reader.sample_rate_hz.max(1));
+        let offset_ms = self.chunked_samples * 1000 / rate;
+        self.chunked_samples += self.captured.len() as u64;
+        let audio = resample_to_16k(&self.captured, self.reader.sample_rate_hz)?;
+        self.captured.clear();
+        Ok((audio, offset_ms))
     }
 
     /// Drops the audio kept so far (level metering and VAD state stay). Used by the
@@ -262,6 +277,35 @@ mod tests {
             })
             .collect();
         assert_eq!(errors, [ErrorCode::InputDeviceUnavailable]);
+    }
+
+    #[test]
+    fn chunks_carry_contiguous_offsets_and_skip_discarded_audio() {
+        let rate = 16_000;
+        let stream = MockAudioSource::from_samples(sine(3000, rate), rate)
+            .open()
+            .unwrap();
+        let mut pump = CapturePump::new(stream.reader);
+        let mut events = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !pump.is_drained() {
+            assert!(Instant::now() < deadline);
+            pump.poll(&mut events);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        pump.poll(&mut events);
+        let (a, off_a) = pump.take_chunk().unwrap();
+        assert_eq!((a.len(), off_a), (48_000, 0));
+        let (b, off_b) = pump.take_chunk().unwrap();
+        assert_eq!(
+            (b.len(), off_b),
+            (0, 3000),
+            "next chunk starts where the last ended"
+        );
+        pump.discard_captured(); // paused audio is not counted
+        let (_, off_c) = pump.take_chunk().unwrap();
+        assert_eq!(off_c, 3000);
+        drop(stream.guard);
     }
 
     #[test]
