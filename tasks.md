@@ -244,7 +244,7 @@ Accept: `cargo test -p sayai-store history`.
 Notes CRUD, ai_results insert/list/delete-by-source, `search(query, filters, page)` using FTS5 `MATCH` with prefix terms and bm25 (HIST-01). Escape user query safely (quote terms).
 Accept: `cargo test -p sayai-store notes search`.
 
-### [ ] T-045 · LOCAL · Retention cleanup
+### [x] T-045 · LOCAL · Retention cleanup
 `sayai-store/src/retention.rs`: delete dictation sessions older than policy (notes excluded), remove FTS rows and retained audio paths (return paths for the caller to delete). Tests with fake clock.
 Accept: `cargo test -p sayai-store retention`.
 

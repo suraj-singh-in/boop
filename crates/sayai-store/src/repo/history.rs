@@ -336,6 +336,14 @@ pub fn delete_session(conn: &mut Connection, session_id: &str) -> Result<bool, S
     let tx = conn
         .transaction()
         .map_err(|e| db_err("could not start transaction", &e))?;
+    let existed = delete_session_in(&tx, session_id)?;
+    tx.commit()
+        .map_err(|e| db_err("could not commit the deletion", &e))?;
+    Ok(existed)
+}
+
+/// Body of [`delete_session`] for callers that already hold a transaction.
+pub(crate) fn delete_session_in(tx: &Connection, session_id: &str) -> Result<bool, SayAIError> {
     let ids: Vec<String> = {
         let mut stmt = tx
             .prepare("SELECT id FROM transcripts WHERE session_id = ?1")
@@ -350,15 +358,13 @@ pub fn delete_session(conn: &mut Connection, session_id: &str) -> Result<bool, S
         v
     };
     for id in &ids {
-        search_index::remove(&tx, IndexKind::Transcript, id)?;
+        search_index::remove(tx, IndexKind::Transcript, id)?;
         // ai_results has no FK to transcripts; remove them explicitly so nothing orphans.
-        super::notes::delete_for_source(&tx, "transcript", id)?;
+        super::notes::delete_for_source(tx, "transcript", id)?;
     }
     let n = tx
         .execute("DELETE FROM capture_sessions WHERE id = ?1", [session_id])
         .map_err(|e| db_err("could not delete the session", &e))?;
-    tx.commit()
-        .map_err(|e| db_err("could not commit the deletion", &e))?;
     Ok(n > 0)
 }
 

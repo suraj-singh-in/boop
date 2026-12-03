@@ -3,6 +3,7 @@
 pub mod db;
 pub mod migrate;
 pub mod repo;
+pub mod retention;
 
 /// Re-exported so callers can hold a connection without depending on rusqlite.
 pub use rusqlite::Connection;
