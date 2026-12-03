@@ -38,7 +38,10 @@ if [[ -f Cargo.toml ]]; then
     # whisper.cpp's C++ build hits MSVC's path-length limit (C1083) under a deep repo
     # path, so build it in a short target folder (ADR-011).
     WHISPER_TARGET="${SAYAI_WHISPER_TARGET:-}"
-    if [[ -z "$WHISPER_TARGET" && "${OS:-}" == "Windows_NT" ]]; then WHISPER_TARGET="C:/sxw"; fi
+    if [[ -z "$WHISPER_TARGET" && "${OS:-}" == "Windows_NT" ]]; then
+      # Prefer D: when present: C: on the dev laptop is small (it filled up 2026-12-04).
+      if [[ -d "/d" ]]; then WHISPER_TARGET="D:/sxw"; else WHISPER_TARGET="C:/sxw"; fi
+    fi
     CARGO_TARGET_DIR="${WHISPER_TARGET:-target}" \
       cargo test -p sayai-stt --features whisper -- --include-ignored --nocapture
   fi

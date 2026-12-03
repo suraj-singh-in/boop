@@ -248,3 +248,53 @@ export function hasSecret(secretRef: string): Promise<SecretStatus> {
 export function deleteSecret(secretRef: string): Promise<void> {
   return call("delete_secret", { secretRef });
 }
+
+// Hand-typed mirrors of speech_providers.rs (these types are not ts-rs generated).
+export interface SpeechProviderInput {
+  /** Omit to create; the backend generates the id. */
+  id?: string;
+  preset: "openai" | "groq" | "custom";
+  displayName: string;
+  baseUrl?: string;
+  model: string;
+  responseFormat?: "verbose_json" | "json";
+  timeoutMs?: number;
+  /** Write-only. Omit or leave empty to keep the stored key. */
+  apiKey?: string;
+}
+
+export interface SpeechProviderInfo {
+  id: string;
+  kind: "whisper_local" | "openai_compatible";
+  displayName: string;
+  preset: string | null;
+  baseUrl: string | null;
+  model: string | null;
+  location: "local" | "cloud";
+  hasKey: boolean;
+  /** Masked key such as "sk-…a1b2"; never the key. */
+  keyMask: string | null;
+  isActive: boolean;
+}
+
+export function listSpeechProviders(): Promise<SpeechProviderInfo[]> {
+  return call("list_speech_providers");
+}
+
+/** The key is sent once to the backend vault; do not keep it in UI state afterwards. */
+export function saveSpeechProvider(input: SpeechProviderInput): Promise<SpeechProviderInfo> {
+  return call("save_speech_provider", { input });
+}
+
+export function deleteSpeechProvider(id: string): Promise<void> {
+  return call("delete_speech_provider", { id });
+}
+
+/** "Test connection": resolves when the provider answers; rejects with a SayAIError. */
+export function testSpeechProvider(id: string): Promise<void> {
+  return call("test_speech_provider", { id });
+}
+
+export function selectSpeechProvider(id: string): Promise<void> {
+  return call("select_speech_provider", { id });
+}

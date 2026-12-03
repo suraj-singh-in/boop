@@ -85,7 +85,12 @@ pub fn run() {
             notes_commands::create_note,
             notes_commands::update_note,
             notes_commands::delete_note,
-            notes_commands::export_note
+            notes_commands::export_note,
+            speech_providers::list_speech_providers,
+            speech_providers::save_speech_provider,
+            speech_providers::delete_speech_provider,
+            speech_providers::test_speech_provider,
+            speech_providers::select_speech_provider
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
@@ -147,11 +152,17 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(hardware::HardwareCache::default());
     app.manage(policy);
     // Configured speech providers by id; T-055 fills it from the database, T-056 uses it.
-    app.manage(Arc::new(sayai_stt::ProviderRegistry::new()));
+    let registry = Arc::new(sayai_stt::ProviderRegistry::new());
     // API keys live only in Windows Credential Manager (SECURITY_PRIVACY §4).
-    app.manage(settings_commands::Secrets(Arc::new(
-        sayai_platform::secrets::VaultStore,
-    )));
+    let secrets = settings_commands::Secrets(Arc::new(sayai_platform::secrets::VaultStore));
+    {
+        let conn = db.lock().unwrap_or_else(|p| p.into_inner());
+        if let Err(err) = speech_providers::load_registry(&conn, secrets.0.as_ref(), &registry) {
+            eprintln!("SayAI could not load speech providers: {err}");
+        }
+    }
+    app.manage(registry);
+    app.manage(secrets);
     app.manage(model_root::SettingsState::new(
         settings.clone(),
         Some(Arc::clone(&db)),

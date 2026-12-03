@@ -21,6 +21,11 @@ import {
   getHardwareProfile,
   getModelRoot,
   deleteSecret,
+  deleteSpeechProvider,
+  listSpeechProviders,
+  saveSpeechProvider,
+  selectSpeechProvider,
+  testSpeechProvider,
   getSettings,
   hasSecret,
   setSecret,
@@ -270,5 +275,30 @@ describe("settings and secret commands", () => {
     await getSettings();
     await updateSettings({} as never);
     expect(mockInvoke).toHaveBeenLastCalledWith("update_settings", { next: {} });
+  });
+});
+
+describe("speech provider commands", () => {
+  it("send the right names and arguments", async () => {
+    mockInvoke.mockResolvedValue([]);
+    await listSpeechProviders();
+    expect(mockInvoke).toHaveBeenLastCalledWith("list_speech_providers", undefined);
+    const input = { preset: "groq" as const, displayName: "Groq", model: "m", apiKey: "gsk-x" };
+    mockInvoke.mockResolvedValue({ id: "groq-1", hasKey: true, keyMask: "gsk-…x" });
+    const info = await saveSpeechProvider(input);
+    expect(mockInvoke).toHaveBeenLastCalledWith("save_speech_provider", { input });
+    expect(JSON.stringify(info)).not.toContain("gsk-x");
+    mockInvoke.mockResolvedValue(undefined);
+    await testSpeechProvider("groq-1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("test_speech_provider", { id: "groq-1" });
+    await selectSpeechProvider("groq-1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("select_speech_provider", { id: "groq-1" });
+    await deleteSpeechProvider("groq-1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("delete_speech_provider", { id: "groq-1" });
+  });
+
+  it("surfaces backend errors as SayAIErrorException", async () => {
+    mockInvoke.mockRejectedValue({ code: "CLOUD_PROVIDER_AUTH_FAILED", message: "no" });
+    await expect(testSpeechProvider("x")).rejects.toBeInstanceOf(SayAIErrorException);
   });
 });

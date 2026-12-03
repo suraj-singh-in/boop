@@ -288,7 +288,7 @@ Accept: `bash scripts/check.sh --whisper` transcribes `hello_en_3s.wav` containi
 `src-tauri/src/policy.rs` per ARCHITECTURE §6.3; every provider invocation and AI call goes through it; tests PRIV-01 with mock call counters (cloud mocks = 0 calls; loopback mock works).
 Accept: `cargo test -p sayai-desktop policy`.
 
-### [ ] T-055 · LOCAL · Speech provider commands
+### [x] T-055 · LOCAL · Speech provider commands
 `list_speech_providers`, `save_speech_provider` (secret stored via T-049, config without key), `delete_speech_provider`, `test_speech_provider` (sends `silence_2s.wav`; empty result = OK). Connection tests (wiremock): 200 → ok; 401/403 → `CLOUD_PROVIDER_AUTH_FAILED`; 404 model → `STT_PROVIDER_REJECTED`; 429 → `CLOUD_PROVIDER_RATE_LIMITED` (retryable); timeout → `STT_PROVIDER_TIMEOUT`; connection refused → `STT_PROVIDER_UNAVAILABLE`; key never appears in error/log text, `select_speech_provider`.
 Accept: `cargo test -p sayai-desktop speech_providers_cmd`.
 
