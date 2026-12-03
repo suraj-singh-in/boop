@@ -248,7 +248,7 @@ Accept: `cargo test -p sayai-store notes search`.
 `sayai-store/src/retention.rs`: delete dictation sessions older than policy (notes excluded), remove FTS rows and retained audio paths (return paths for the caller to delete). Tests with fake clock.
 Accept: `cargo test -p sayai-store retention`.
 
-### [ ] T-046 · CLAUDE · DB wiring in app
+### [x] T-046 · CLAUDE · DB wiring in app
 Open DB in app data dir with pragmas, run migrations at startup (error screen if refused), `spawn_blocking` access pattern, startup retention task + every 6 h, interrupted download jobs handling.
 Accept: app starts twice with the same DB; integration test for startup.
 

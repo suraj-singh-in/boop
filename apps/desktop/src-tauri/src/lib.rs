@@ -1,5 +1,6 @@
 //! SayAI desktop shell: wires Tauri to the SayAI crates.
 
+pub mod app_db;
 pub mod devices;
 pub mod hardware;
 pub mod hotkeys;
@@ -73,10 +74,13 @@ pub fn run() {
 }
 
 fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    // Settings persistence arrives with the DB (T-046); until then, defaults.
-    // ADR-016: default to the roomiest non-system drive (D:SayAImodels here).
-    let model_root = sayai_platform::hardware::suggested_model_root();
-    let settings = AppSettings::defaults(model_root, "en");
+    // The database lives in the app-data folder; models live in the chosen model folder.
+    // A database from a newer SayAI is refused here and the app exits with the message.
+    let db = app_db::open(&app.path().app_data_dir()?)?;
+    // Saved settings, or first-run defaults with the suggested folder (ADR-016).
+    let settings =
+        app_db::load_or_init_settings(&db, sayai_platform::hardware::suggested_model_root)?;
+    app_db::start_retention_task(Arc::clone(&db));
 
     let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
     let device = selected.clone();
@@ -125,10 +129,10 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             let _ = level_app.emit(AUDIO_LEVEL, level);
         }),
     ));
-    // Database lives in the app-data folder; models live in the chosen model folder.
-    app.manage(model_commands::init(app, app.path().app_data_dir()?)?);
+
+    app.manage(model_commands::init(app, Arc::clone(&db))?);
     app.manage(hardware::HardwareCache::default());
-    app.manage(model_root::SettingsState(Mutex::new(settings.clone())));
+    app.manage(model_root::SettingsState::new(settings.clone(), Some(db)));
     app.manage(selected);
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));

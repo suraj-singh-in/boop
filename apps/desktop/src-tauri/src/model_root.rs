@@ -12,19 +12,36 @@ use tauri::State;
 
 use crate::hardware::HardwareCache;
 
-/// The app's settings. Persisted to the database once T-046 wires storage.
-pub struct SettingsState(pub Mutex<AppSettings>);
+/// The app's settings, in memory and (when a database is attached) saved on change.
+pub struct SettingsState {
+    current: Mutex<AppSettings>,
+    db: Option<crate::app_db::Db>,
+}
 
 impl SettingsState {
-    pub fn get(&self) -> AppSettings {
-        self.0.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    pub fn new(settings: AppSettings, db: Option<crate::app_db::Db>) -> Self {
+        Self {
+            current: Mutex::new(settings),
+            db,
+        }
     }
 
+    pub fn get(&self) -> AppSettings {
+        self.current
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+
+    /// Validates, saves, then updates memory — a failed save changes nothing.
     fn set_model_root(&self, root: String) -> Result<(), SayAIError> {
-        let mut guard = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        let mut guard = self.current.lock().unwrap_or_else(|p| p.into_inner());
         let mut next = guard.clone();
         next.model_root = root;
         next.validate()?;
+        if let Some(db) = &self.db {
+            crate::app_db::save_settings(db, &next)?;
+        }
         *guard = next;
         Ok(())
     }
@@ -86,7 +103,7 @@ mod model_root_tests {
     use super::*;
 
     fn state() -> SettingsState {
-        SettingsState(Mutex::new(AppSettings::defaults(r"D:\SayAI\models", "en")))
+        SettingsState::new(AppSettings::defaults(r"D:\SayAI\models", "en"), None)
     }
 
     #[test]

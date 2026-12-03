@@ -101,24 +101,13 @@ pub async fn delete_model(
         .map_err(internal)?
 }
 
-/// Opens `sayai.db` in the app-data folder (not the model folder), runs migrations,
-/// then cleans up after a previous run. Full DB wiring (settings, retention): T-046.
+/// Builds the model manager on the app's database and cleans up after a previous run
+/// (interrupted downloads → failed, vanished files → missing).
 pub fn init<R: Runtime>(
     app: &AppHandle<R>,
-    data_dir: PathBuf,
+    db: crate::app_db::Db,
 ) -> Result<Arc<ModelManager>, SayAIError> {
-    std::fs::create_dir_all(&data_dir).map_err(|e| {
-        SayAIError::new(
-            ErrorCode::DbError,
-            format!("cannot create app data folder: {e}"),
-        )
-    })?;
-    let mut conn = sayai_store::db::open(&data_dir.join("sayai.db"))?;
-    sayai_store::migrate::migrate(&mut conn, sayai_store::migrate::MIGRATIONS)?;
-    let manager = ModelManager::new(
-        Arc::new(std::sync::Mutex::new(conn)),
-        Arc::new(TauriDownloadEvents(app.clone())),
-    )?;
+    let manager = ModelManager::new(db, Arc::new(TauriDownloadEvents(app.clone())))?;
     manager.fail_interrupted_jobs()?;
     manager.reverify()?;
     Ok(Arc::new(manager))
