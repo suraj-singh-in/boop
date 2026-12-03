@@ -236,11 +236,11 @@ Accept: `cargo test -p sayai-store schema` (asserts tables/indexes exist; FTS5 a
 `sayai-store/src/repo/{settings,providers,models,jobs}.rs` with CRUD + tests. Providers repo must reject a `config_json` containing keys named `api_key`, `key`, `token`, `secret` (defence in depth).
 Accept: `cargo test -p sayai-store repo`.
 
-### [ ] T-043 · LOCAL · Repositories: sessions, transcripts, segments
+### [x] T-043 · LOCAL · Repositories: sessions, transcripts, segments
 Insert session + transcript + segments in one transaction; update edited text; delete cascade + FTS removal; list with pagination.
 Accept: `cargo test -p sayai-store history`.
 
-### [ ] T-044 · LOCAL · Repositories: notes, ai_results, search
+### [x] T-044 · LOCAL · Repositories: notes, ai_results, search
 Notes CRUD, ai_results insert/list/delete-by-source, `search(query, filters, page)` using FTS5 `MATCH` with prefix terms and bm25 (HIST-01). Escape user query safely (quote terms).
 Accept: `cargo test -p sayai-store notes search`.
 
