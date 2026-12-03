@@ -88,7 +88,7 @@ Accept: `cargo test -p sayai-core error` (serde round-trip + JSON shape test).
 `sayai-core/src/domain.rs`: `CaptureMode`, `CaptureStatus`, `ProcessingLocation`, `AudioFormat`, `TranscriptSegment`, `TranscriptDocument`, `display_text()` rule (edited > polished > normalized). ts-rs export.
 Accept: `cargo test -p sayai-core domain`.
 
-### [ ] T-012 · CLAUDE · ts-rs export pipeline
+### [x] T-012 · CLAUDE · ts-rs export pipeline
 Configure ts-rs to export into `apps/desktop/src/lib/ipc/generated/`; add `scripts/gen-types.sh` (`cargo test -p sayai-core export_bindings`); add a check in `check.sh` that fails if generated files are stale (`git diff --exit-code` on that folder after generation).
 Accept: `bash scripts/gen-types.sh && git status --porcelain apps/desktop/src/lib/ipc/generated` is clean after commit.
 

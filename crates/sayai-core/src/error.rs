@@ -106,7 +106,9 @@ impl SayAIError {
 
     /// Insert a single detail entry.
     ///
-    /// The value is converted to `serde_json::Value` automatically.
+    /// Pass only strings, numbers or booleans: the TypeScript type is
+    /// `Record<string, string | number | boolean>`, so arrays, objects or null
+    /// would not match what the UI expects.
     pub fn with_detail(
         mut self,
         key: impl Into<String>,

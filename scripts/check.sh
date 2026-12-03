@@ -54,8 +54,15 @@ fi
 if [[ -x scripts/gen-types.sh && -d apps/desktop/src/lib/ipc/generated ]]; then
   step "generated TS types are up to date"
   bash scripts/gen-types.sh >/dev/null
-  git diff --exit-code -- apps/desktop/src/lib/ipc/generated \
-    || { echo "Generated types changed: run scripts/gen-types.sh and commit the result."; exit 1; }
+  # Drift = regenerated files differ from what is staged/committed, or a new binding is untracked.
+  # Staged bindings count as up to date, so the gate passes right before a commit.
+  GEN=apps/desktop/src/lib/ipc/generated
+  drift="$(git diff --name-status -- "$GEN")$(git ls-files --others --exclude-standard -- "$GEN")"
+  if [[ -n "$drift" ]]; then
+    echo "$drift"
+    echo "Generated types changed: run scripts/gen-types.sh and commit the result."
+    exit 1
+  fi
 fi
 
 printf '\nAll checks passed.\n'

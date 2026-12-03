@@ -26,3 +26,4 @@
 2026-12-03 19:40 | T-011 | blocked   | LOCAL x0 | worker run killed by Claude Code (system critically low on memory); tree restored; brief kept at .sayai-agent/msg/T-011.md
 2026-12-03 20:05 | T-011 | done      | LOCAL x1 | domain types + display_text, 8 tests; aider finished writing after the reap, Claude reviewed, added pub mod + cargo fmt
 2026-12-03 20:25 | —     | review    | —        | T-004..T-011: fixed check-fixtures 16k/ branch (local outside function, fixed offsets; valid 16k mono failed) + zero rate guard; bytes.ts dead ternary. Noted: SayAIError.details TS type narrower than Rust Value
+2026-12-03 20:50 | T-012 | done      | CLAUDE   | .cargo/config.toml TS_RS_EXPORT_DIR -> apps/desktop/src/lib/ipc/generated; gen-types clears stale files; gate drift check = unstaged diff + untracked (staged OK); removed crates/*/bindings ignore
