@@ -40,7 +40,7 @@ Enter a Claude API key in Settings → AI (from console.anthropic.com; billed se
 
 ## Phase 0 — Foundations (T-000 – T-009)
 
-### [ ] T-000 · CLAUDE · Verify environment
+### [x] T-000 · CLAUDE · Verify environment
 Run `bash scripts/doctor.sh` (already in the repo: checks Rust, Node, pnpm, Git, CMake, LLVM/libclang, Vulkan SDK, Ollama + worker model, aider, Claude Code, test model folder). Record versions in `progress.log`.
 Accept: doctor prints all OK, or missing items are listed for T-H01.
 
