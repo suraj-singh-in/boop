@@ -34,8 +34,13 @@ if [[ -f Cargo.toml ]]; then
 
   if [[ $WHISPER -eq 1 ]]; then
     step "whisper integration tests"
-    : "${SAYAI_TEST_MODEL_DIR:?Set SAYAI_TEST_MODEL_DIR to the folder with ggml-tiny.en.bin}"
-    cargo test -p sayai-stt --features whisper -- --include-ignored
+    : "${SAYAI_TEST_MODEL_DIR:?Set SAYAI_TEST_MODEL_DIR to the folder with ggml-tiny.en.bin or ggml-base.en.bin}"
+    # whisper.cpp's C++ build hits MSVC's path-length limit (C1083) under a deep repo
+    # path, so build it in a short target folder (ADR-011).
+    WHISPER_TARGET="${SAYAI_WHISPER_TARGET:-}"
+    if [[ -z "$WHISPER_TARGET" && "${OS:-}" == "Windows_NT" ]]; then WHISPER_TARGET="C:/sxw"; fi
+    CARGO_TARGET_DIR="${WHISPER_TARGET:-target}" \
+      cargo test -p sayai-stt --features whisper -- --include-ignored --nocapture
   fi
 else
   step "no Cargo.toml yet — skipping Rust checks"

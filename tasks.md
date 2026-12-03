@@ -280,7 +280,7 @@ Accept: `cargo test -p sayai-core wav`.
 `sayai-stt/src/openai_compat.rs`: multipart request per API_CONTRACTS §2.2, presets table (data), verbose_json/json mapping with offset, error mapping (STT-04, STT-05), 24 MB guard, timeout. wiremock tests. Claude reviews.
 Accept: `cargo test -p sayai-stt openai_compat`.
 
-### [ ] T-053 · CLAUDE · Whisper local provider (feature `whisper`)
+### [x] T-053 · CLAUDE · Whisper local provider (feature `whisper`)
 `sayai-stt/src/whisper_local.rs`: load model lazily on a dedicated thread, keep warm, unload after idle, backend selection with CPU fallback, params per ARCHITECTURE §6.1, segments with timestamps, cancellation via abort callback. Integration test behind feature using `ggml-tiny.en.bin` from `SAYAI_TEST_MODEL_DIR`.
 Accept: `bash scripts/check.sh --whisper` transcribes `hello_en_3s.wav` containing "test".
 

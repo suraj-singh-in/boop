@@ -2,8 +2,11 @@
 
 pub mod contract_tests;
 pub mod mock;
+pub mod openai_compat;
 pub mod provider;
 pub mod registry;
+#[cfg(feature = "whisper")]
+pub mod whisper_local;
 
 pub use mock::MockSttProvider;
 pub use provider::{SpeechCapabilities, SpeechProvider, TranscribeRequest};
