@@ -191,11 +191,11 @@ Accept: `cargo test -p sayai-core hardware`.
 `sayai-platform/src/hardware/`: sysinfo (CPU, cores, RAM), DXGI adapters (name, vendor ID → vendor, dedicated memory, skip software adapter), optional NVML, free disk via `GetDiskFreeSpaceExW` for the model root, runtime capabilities from the stt crate. Command `get_hardware_profile`, `rescan_hardware`.
 Accept: manual on the laptop shows Ryzen 7 4800H / 16 GB / RTX 3050 4 GB; unit tests for vendor mapping.
 
-### [ ] T-034 · LOCAL · Recommendation engine (pure)
+### [x] T-034 · LOCAL · Recommendation engine (pure)
 `sayai-core/src/recommend.rs`: implement MODEL_STRATEGY §5 (feasibility, scoring, labels, reasons/warnings text, `suggest_online`). `RecommendationPolicy` holds weights. Snapshot tests per fixture profile (`insta` crate) incl. REC-01, REC-02 and the worked example.
 Accept: `cargo test -p sayai-core recommend`.
 
-### [ ] T-035 · LOCAL · Disk preflight + model root validation
+### [x] T-035 · LOCAL · Disk preflight + model root validation
 `sayai-core/src/models_preflight.rs` (pure given inputs): required space rule (size × 1.1 + 200 MB), root must be absolute, existing dir check result passed in. `sayai-models` adds the I/O wrapper (write-test file, free space).
 Accept: `cargo test -p sayai-core models_preflight` + `cargo test -p sayai-models preflight`.
 

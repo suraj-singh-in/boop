@@ -1,0 +1,98 @@
+---
+source: crates/sayai-core/src/recommend.rs
+expression: run(&p)
+---
+{
+  "policyVersion": 1,
+  "confidence": "high",
+  "recommended": {
+    "artifactId": "whisper-small-en",
+    "displayName": "Whisper Small (English)",
+    "tier": "balanced",
+    "estimatedResourceClass": "moderate",
+    "sizeBytes": 487614201,
+    "requiredDiskBytes": 736375621,
+    "backend": "cpu",
+    "confidence": "high",
+    "score": 0.8326,
+    "latencyFit": 1.0,
+    "reasons": [
+      "Optimised for English",
+      "Fits comfortably in your 8 GB of RAM"
+    ],
+    "warnings": []
+  },
+  "faster": {
+    "artifactId": "whisper-base-en",
+    "displayName": "Whisper Base (English)",
+    "tier": "fast",
+    "estimatedResourceClass": "low",
+    "sizeBytes": 147964211,
+    "requiredDiskBytes": 362760632,
+    "backend": "cpu",
+    "confidence": "high",
+    "score": 0.8206,
+    "latencyFit": 1.0,
+    "reasons": [
+      "Optimised for English",
+      "Fits comfortably in your 8 GB of RAM"
+    ],
+    "warnings": []
+  },
+  "moreAccurate": {
+    "artifactId": "whisper-large-v3-turbo-q5_0",
+    "displayName": "Whisper Large v3 Turbo (compressed)",
+    "tier": "quality",
+    "estimatedResourceClass": "high",
+    "sizeBytes": 574041195,
+    "requiredDiskBytes": 831445314,
+    "backend": "cpu",
+    "confidence": "high",
+    "score": 0.7427,
+    "latencyFit": 0.55,
+    "reasons": [
+      "Supports English and 98 other languages",
+      "Fits comfortably in your 8 GB of RAM"
+    ],
+    "warnings": [
+      "Will run on CPU and may be slow."
+    ]
+  },
+  "smaller": {
+    "artifactId": "whisper-tiny-en",
+    "displayName": "Whisper Tiny (English)",
+    "tier": "fast",
+    "estimatedResourceClass": "low",
+    "sizeBytes": 77704715,
+    "requiredDiskBytes": 285475186,
+    "backend": "cpu",
+    "confidence": "high",
+    "score": 0.795,
+    "latencyFit": 1.0,
+    "reasons": [
+      "Optimised for English",
+      "Fits comfortably in your 8 GB of RAM"
+    ],
+    "warnings": []
+  },
+  "languageVariant": {
+    "artifactId": "whisper-small",
+    "displayName": "Whisper Small (Multilingual)",
+    "tier": "balanced",
+    "estimatedResourceClass": "moderate",
+    "sizeBytes": 487601967,
+    "requiredDiskBytes": 736362163,
+    "backend": "cpu",
+    "confidence": "high",
+    "score": 0.8051,
+    "latencyFit": 1.0,
+    "reasons": [
+      "Supports English and 98 other languages",
+      "Fits comfortably in your 8 GB of RAM"
+    ],
+    "warnings": []
+  },
+  "suggestOnline": false,
+  "hardwareWarnings": [],
+  "infeasible": []
+}
