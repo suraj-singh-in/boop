@@ -65,7 +65,19 @@ pub fn run() {
             model_commands::activate_model,
             model_commands::delete_model,
             models::get_model_recommendations,
-            models::get_model_catalogue
+            models::get_model_catalogue,
+            history_commands::search_history,
+            history_commands::get_transcript,
+            history_commands::update_transcript_text,
+            history_commands::delete_transcript,
+            history_commands::delete_all_history,
+            history_commands::export_transcript,
+            notes_commands::list_notes,
+            notes_commands::get_note,
+            notes_commands::create_note,
+            notes_commands::update_note,
+            notes_commands::delete_note,
+            notes_commands::export_note
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {

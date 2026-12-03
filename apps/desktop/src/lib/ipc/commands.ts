@@ -4,6 +4,8 @@ import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
+import type { ProcessingLocation } from "@/lib/ipc/generated/ProcessingLocation";
+import type { TranscriptDocument } from "@/lib/ipc/generated/TranscriptDocument";
 import type { ModelRootInfo } from "@/lib/ipc/generated/ModelRootInfo";
 import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
 import type { RecommendationRequest } from "@/lib/ipc/generated/RecommendationRequest";
@@ -103,4 +105,119 @@ export function activateModel(artifactId: string): Promise<void> {
 /** Deletes an installed model; refused for the model in use. */
 export function deleteModel(artifactId: string): Promise<void> {
   return call("delete_model", { artifactId });
+}
+
+// Notes types are defined by hand: the desktop crate has no ts-rs export for them.
+/** A saved note (mirrors `NoteRow`). */
+export interface Note {
+  id: string;
+  sessionId: string | null;
+  title: string;
+  bodyMarkdown: string;
+  transcriptId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One row of the notes list. */
+export interface NoteListItem {
+  id: string;
+  title: string;
+  preview: string;
+  updatedAt: string;
+}
+
+/** Notes, newest-updated first; a non-empty query searches and returns matches by rank. */
+export function listNotes(
+  query?: string,
+  page?: { limit?: number; offset?: number },
+): Promise<NoteListItem[]> {
+  return call("list_notes", { query: query ?? null, page: page ?? null });
+}
+
+export function getNote(id: string): Promise<Note> {
+  return call("get_note", { id });
+}
+
+/** An empty title becomes "Untitled note"; titles over 200 characters are refused. */
+export function createNote(
+  title: string,
+  bodyMarkdown: string,
+  sessionId?: string,
+  transcriptId?: string,
+): Promise<Note> {
+  return call("create_note", {
+    title,
+    bodyMarkdown,
+    sessionId: sessionId ?? null,
+    transcriptId: transcriptId ?? null,
+  });
+}
+
+export function updateNote(id: string, title: string, bodyMarkdown: string): Promise<Note> {
+  return call("update_note", { id, title, bodyMarkdown });
+}
+
+export function deleteNote(id: string): Promise<void> {
+  return call("delete_note", { id });
+}
+
+/** Writes the note to an absolute `.md` or `.txt` path; resolves to the path written. */
+export function exportNote(id: string, format: "md" | "txt", path: string): Promise<string> {
+  return call("export_note", { id, format, path });
+}
+
+/**
+ * One history row or search hit. Hand-typed (the desktop crate has no ts-rs): mirrors
+ * `HistoryEntry` in `history_commands.rs`. Search hits carry only `transcriptId` and `snippet`.
+ */
+export interface HistoryEntry {
+  transcriptId: string;
+  sessionId?: string;
+  mode?: CaptureMode;
+  startedAt?: string;
+  durationMs?: number;
+  processingLocation?: ProcessingLocation;
+  snippet: string;
+}
+
+export type TranscriptExportFormat = "txt" | "md" | "json" | "srt" | "vtt";
+
+/** Empty query lists newest first; otherwise searches transcripts by word prefix. */
+export function searchHistory(
+  query: string,
+  page?: { limit: number; offset: number },
+): Promise<HistoryEntry[]> {
+  return call("search_history", { query, page: page ?? null });
+}
+
+export function getTranscript(transcriptId: string): Promise<TranscriptDocument> {
+  return call("get_transcript", { transcriptId });
+}
+
+/** `null` or blank text clears the edit. */
+export function updateTranscriptText(
+  transcriptId: string,
+  editedText: string | null,
+): Promise<void> {
+  return call("update_transcript_text", { transcriptId, editedText });
+}
+
+/** Deletes the transcript's whole session. */
+export function deleteTranscript(transcriptId: string): Promise<void> {
+  return call("delete_transcript", { transcriptId });
+}
+
+/** Deletes all capture history (every mode); notes are kept. Returns sessions removed. */
+export function deleteAllHistory(): Promise<number> {
+  return call("delete_all_history");
+}
+
+/** Writes the export to an absolute path from a save dialog; returns the written path. */
+export function exportTranscript(
+  transcriptId: string,
+  format: TranscriptExportFormat,
+  path: string,
+): Promise<string> {
+  return call("export_transcript", { transcriptId, format, path });
 }

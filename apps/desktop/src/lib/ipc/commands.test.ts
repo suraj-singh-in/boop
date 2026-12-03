@@ -5,6 +5,18 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 import { invoke } from "@tauri-apps/api/core";
 import {
   cancelCapture,
+  createNote,
+  deleteNote,
+  deleteAllHistory,
+  deleteTranscript,
+  exportTranscript,
+  getTranscript,
+  searchHistory,
+  updateTranscriptText,
+  exportNote,
+  getNote,
+  listNotes,
+  updateNote,
   getCaptureState,
   getHardwareProfile,
   getModelRoot,
@@ -160,5 +172,75 @@ describe("model manager commands", () => {
     expect(mockInvoke).toHaveBeenLastCalledWith("delete_model", { artifactId: "a" });
     mockInvoke.mockResolvedValue([]);
     await expect(listInstalledModels()).resolves.toEqual([]);
+  });
+});
+
+describe("notes commands", () => {
+  it("send the expected arguments", async () => {
+    mockInvoke.mockResolvedValue([]);
+    await listNotes("bana", { limit: 10 });
+    expect(mockInvoke).toHaveBeenLastCalledWith("list_notes", {
+      query: "bana",
+      page: { limit: 10 },
+    });
+    await listNotes();
+    expect(mockInvoke).toHaveBeenLastCalledWith("list_notes", { query: null, page: null });
+    await getNote("n1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("get_note", { id: "n1" });
+    await createNote("T", "B");
+    expect(mockInvoke).toHaveBeenLastCalledWith("create_note", {
+      title: "T",
+      bodyMarkdown: "B",
+      sessionId: null,
+      transcriptId: null,
+    });
+    await updateNote("n1", "T", "B");
+    expect(mockInvoke).toHaveBeenLastCalledWith("update_note", {
+      id: "n1",
+      title: "T",
+      bodyMarkdown: "B",
+    });
+    await deleteNote("n1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("delete_note", { id: "n1" });
+    mockInvoke.mockResolvedValue(String.raw`C:\a.md`);
+    await expect(exportNote("n1", "md", String.raw`C:\a.md`)).resolves.toBe(String.raw`C:\a.md`);
+    expect(mockInvoke).toHaveBeenLastCalledWith("export_note", {
+      id: "n1",
+      format: "md",
+      path: String.raw`C:\a.md`,
+    });
+  });
+});
+
+describe("history commands", () => {
+  it("send camelCase arguments", async () => {
+    mockInvoke.mockResolvedValue([]);
+    await expect(searchHistory("hi")).resolves.toEqual([]);
+    expect(mockInvoke).toHaveBeenLastCalledWith("search_history", { query: "hi", page: null });
+    await searchHistory("", { limit: 10, offset: 5 });
+    expect(mockInvoke).toHaveBeenLastCalledWith("search_history", {
+      query: "",
+      page: { limit: 10, offset: 5 },
+    });
+    await getTranscript("t1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("get_transcript", { transcriptId: "t1" });
+    await updateTranscriptText("t1", null);
+    expect(mockInvoke).toHaveBeenLastCalledWith("update_transcript_text", {
+      transcriptId: "t1",
+      editedText: null,
+    });
+    await deleteTranscript("t1");
+    expect(mockInvoke).toHaveBeenLastCalledWith("delete_transcript", { transcriptId: "t1" });
+    await deleteAllHistory();
+    expect(mockInvoke).toHaveBeenLastCalledWith("delete_all_history", undefined);
+    mockInvoke.mockResolvedValue(String.raw`C:\a.srt`);
+    await expect(exportTranscript("t1", "srt", String.raw`C:\a.srt`)).resolves.toBe(
+      String.raw`C:\a.srt`,
+    );
+    expect(mockInvoke).toHaveBeenLastCalledWith("export_transcript", {
+      transcriptId: "t1",
+      format: "srt",
+      path: String.raw`C:\a.srt`,
+    });
   });
 });

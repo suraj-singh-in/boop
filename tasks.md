@@ -252,11 +252,11 @@ Accept: `cargo test -p sayai-store retention`.
 Open DB in app data dir with pragmas, run migrations at startup (error screen if refused), `spawn_blocking` access pattern, startup retention task + every 6 h, interrupted download jobs handling.
 Accept: app starts twice with the same DB; integration test for startup.
 
-### [ ] T-047 · LOCAL · History commands
+### [x] T-047 · LOCAL · History commands
 `search_history`, `get_transcript`, `update_transcript_text`, `delete_transcript`, `delete_all_history`, `export_transcript` (uses T-017; writes via save dialog path given by UI).
 Accept: `cargo test -p sayai-desktop history_cmd`.
 
-### [ ] T-048 · LOCAL · Notes commands
+### [x] T-048 · LOCAL · Notes commands
 `list_notes`, `get_note`, `create_note`, `update_note`, `delete_note`, `export_note`.
 Accept: `cargo test -p sayai-desktop notes_cmd`.
 
