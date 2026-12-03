@@ -8,9 +8,23 @@ publish.workspace = true
 
 [dependencies]
 async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "multipart", "json"] }
 sayai-core = { path = "../sayai-core" }
-tokio = { version = "1", features = ["time", "macros", "rt"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+tokio = { version = "1", features = ["time", "macros", "rt", "sync"] }
 tokio-util = "0.7"
+whisper-rs = { version = "0.16", optional = true }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+sayai-audio = { path = "../sayai-audio" }
+wiremock = "0.6"
+
+[features]
+# Local whisper.cpp provider (T-053). Off by default so the fast gate needs no C++ build.
+whisper = ["dep:whisper-rs"]
+# GPU via Vulkan; needs Ninja + vcvars64 + a short target dir on Windows (ADR-011).
+vulkan = ["whisper", "whisper-rs/vulkan"]

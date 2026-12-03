@@ -276,7 +276,7 @@ Accept: `cargo test -p sayai-stt`.
 `sayai-core/src/wav.rs`: f32 mono → 16-bit PCM WAV bytes (RIFF header), resample not included. Round-trip test with a reader.
 Accept: `cargo test -p sayai-core wav`.
 
-### [ ] T-052 · LOCAL · OpenAI-compatible STT adapter
+### [x] T-052 · LOCAL · OpenAI-compatible STT adapter
 `sayai-stt/src/openai_compat.rs`: multipart request per API_CONTRACTS §2.2, presets table (data), verbose_json/json mapping with offset, error mapping (STT-04, STT-05), 24 MB guard, timeout. wiremock tests. Claude reviews.
 Accept: `cargo test -p sayai-stt openai_compat`.
 
