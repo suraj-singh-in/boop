@@ -42,6 +42,37 @@ pub(super) fn dxgi_adapters() -> Result<Vec<RawAdapter>, String> {
     }
 }
 
+/// `GetDriveTypeW` value for a local fixed disk (WindowsProgramming::DRIVE_FIXED).
+const DRIVE_FIXED: u32 = 3;
+
+/// Every drive letter with its type and free space.
+pub(super) fn list_drives() -> Vec<sayai_core::model_root::DriveInfo> {
+    // SAFETY: no arguments; returns a bitmask of present drive letters.
+    let mask = unsafe { windows_sys::Win32::Storage::FileSystem::GetLogicalDrives() };
+    (0..26_u8)
+        .filter(|i| mask & (1 << i) != 0)
+        .map(|i| {
+            let root = format!("{}:\\", char::from(b'A' + i));
+            let wide = HSTRING::from(root.as_str());
+            // SAFETY: valid NUL-terminated root path.
+            let kind =
+                unsafe { windows_sys::Win32::Storage::FileSystem::GetDriveTypeW(wide.as_ptr()) };
+            let fixed = kind == DRIVE_FIXED;
+            sayai_core::model_root::DriveInfo {
+                // Only query space on fixed disks: an empty card reader or a sleeping
+                // network share can block for seconds.
+                free_bytes: if fixed {
+                    free_disk_bytes(&root).ok()
+                } else {
+                    None
+                },
+                root,
+                fixed,
+            }
+        })
+        .collect()
+}
+
 /// Free bytes available to this user at `path`, or at its nearest existing parent
 /// (the model folder may not exist yet).
 pub(super) fn free_disk_bytes(path: &str) -> Result<u64, String> {

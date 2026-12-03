@@ -7,10 +7,12 @@ import {
   cancelCapture,
   getCaptureState,
   getHardwareProfile,
+  getModelRoot,
   getModelCatalogue,
   getModelRecommendations,
   listInputDevices,
   rescanHardware,
+  setModelRoot,
   setInputDevice,
   startCapture,
   startMicTest,
@@ -123,5 +125,15 @@ describe("model commands", () => {
     mockInvoke.mockResolvedValue({ artifacts: [] });
     await getModelCatalogue();
     expect(mockInvoke).toHaveBeenCalledWith("get_model_catalogue", undefined);
+  });
+});
+
+describe("model folder commands", () => {
+  it("get and set pass the path", async () => {
+    const info = { current: "D:\SayAI\models", suggested: "D:\SayAI\models" };
+    mockInvoke.mockResolvedValue(info);
+    await expect(getModelRoot()).resolves.toBe(info);
+    await expect(setModelRoot("E:\models")).resolves.toBe(info);
+    expect(mockInvoke).toHaveBeenLastCalledWith("set_model_root", { path: "E:\models" });
   });
 });

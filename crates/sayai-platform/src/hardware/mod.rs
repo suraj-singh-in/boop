@@ -163,6 +163,27 @@ fn free_bytes(_path: &str) -> Fact<u64> {
     Fact::unknown("disk space detection is only implemented on Windows")
 }
 
+/// Free space at `path` (or its nearest existing parent), as a fact.
+pub fn free_space(path: &str) -> Fact<u64> {
+    free_bytes(path)
+}
+
+/// The model folder SayAI suggests on this computer (ADR-016).
+#[cfg(windows)]
+pub fn suggested_model_root() -> String {
+    let system = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    let app_data = std::env::var("LOCALAPPDATA")
+        .unwrap_or_else(|_| std::env::temp_dir().to_string_lossy().into_owned());
+    sayai_core::model_root::suggest_model_root(&windows::list_drives(), &system, &app_data)
+}
+
+/// Non-Windows: the per-user data folder (no drive letters to compare).
+#[cfg(not(windows))]
+pub fn suggested_model_root() -> String {
+    let base = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    format!("{base}/.local/share/SayAI/models")
+}
+
 /// Probes this computer. Slow-ish (tens of ms): call off the UI thread.
 pub fn probe(model_root: &str, build_backends: &[GpuBackend]) -> HardwareProfile {
     let sys = system::read();

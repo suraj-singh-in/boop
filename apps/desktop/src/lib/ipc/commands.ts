@@ -3,6 +3,7 @@ import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
+import type { ModelRootInfo } from "@/lib/ipc/generated/ModelRootInfo";
 import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
 import type { RecommendationRequest } from "@/lib/ipc/generated/RecommendationRequest";
 import { SayAIErrorException, toSayAIError } from "@/lib/ipc/errors";
@@ -67,4 +68,14 @@ export function getModelRecommendations(request: RecommendationRequest): Promise
 /** The shipped model catalogue. Not exported to TS by sayai-core yet, so it is untyped. */
 export function getModelCatalogue(): Promise<unknown> {
   return call("get_model_catalogue");
+}
+
+/** Current and suggested model folder, with free space where models go now. */
+export function getModelRoot(): Promise<ModelRootInfo> {
+  return call("get_model_root");
+}
+
+/** Use another folder for future downloads (checked: absolute, a folder, writable). */
+export function setModelRoot(path: string): Promise<ModelRootInfo> {
+  return call("set_model_root", { path });
 }

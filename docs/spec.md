@@ -130,7 +130,7 @@ SayAI stands out through:
 3. Screen 2: microphone permission and selection, with a live level meter and 3-second test.
 4. Screen 3: SayAI scans hardware (locally, nothing uploaded) and shows a summary: CPU, RAM, GPU + VRAM, free disk, with "unknown" where detection failed.
 5. Screen 4: recommendation card: one recommended model plus alternatives labelled **Faster**, **More accurate**, **Smaller**, **English-only**. Each shows size, resource class, "why recommended" and warnings. A secondary option, "Use an online provider instead", is always available.
-6. User picks a destination folder (default: `%LOCALAPPDATA%\SayAI\models`; the user can choose e.g. `D:\models\sayai`). SayAI checks that it is writable and has enough space.
+6. User picks a destination folder (suggested default: `X:\SayAI\models` on the roomiest non-system drive, e.g. `D:\SayAI\models`, else `%LOCALAPPDATA%\SayAI\models` — ADR-016; changeable any time in Settings). SayAI checks that it is writable and has enough space.
 7. User reviews size, source host, license and checksum status, then starts the download.
 8. Progress shows percentage, speed, remaining size, cancel. Interrupted downloads resume when the server supports it.
 9. After verification, the model is activated and a test dictation is offered ("Hold Caps Lock and say: 'SayAI is ready'").

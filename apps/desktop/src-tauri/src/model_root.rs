@@ -1,0 +1,117 @@
+//! Model folder commands (ADR-016): show the current and suggested folder, and let
+//! the user pick another one. Existing installs keep their absolute paths (MOD-04).
+
+use std::path::Path;
+use std::sync::Mutex;
+
+use sayai_core::error::SayAIError;
+use sayai_core::model_root::ModelRootInfo;
+use sayai_core::models_preflight::validate_model_root;
+use sayai_core::settings::AppSettings;
+use tauri::State;
+
+use crate::hardware::HardwareCache;
+
+/// The app's settings. Persisted to the database once T-046 wires storage.
+pub struct SettingsState(pub Mutex<AppSettings>);
+
+impl SettingsState {
+    pub fn get(&self) -> AppSettings {
+        self.0.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    fn set_model_root(&self, root: String) -> Result<(), SayAIError> {
+        let mut guard = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        let mut next = guard.clone();
+        next.model_root = root;
+        next.validate()?;
+        *guard = next;
+        Ok(())
+    }
+}
+
+fn info(current: String) -> ModelRootInfo {
+    let free = sayai_platform::hardware::free_space(&current);
+    ModelRootInfo {
+        free_bytes: free.value().copied(),
+        suggested: sayai_platform::hardware::suggested_model_root(),
+        current,
+    }
+}
+
+#[tauri::command]
+pub async fn get_model_root(
+    settings: State<'_, SettingsState>,
+) -> Result<ModelRootInfo, SayAIError> {
+    let current = settings.get().model_root;
+    tauri::async_runtime::spawn_blocking(move || info(current))
+        .await
+        .map_err(|e| SayAIError::new(sayai_core::error::ErrorCode::Internal, e.to_string()))
+}
+
+/// Uses `path` for future downloads after checking it is absolute, a folder (created
+/// if missing) and writable. Free space is checked per download, not here.
+#[tauri::command]
+pub async fn set_model_root(
+    settings: State<'_, SettingsState>,
+    cache: State<'_, HardwareCache>,
+    path: String,
+) -> Result<ModelRootInfo, SayAIError> {
+    let candidate = path.trim().to_string();
+    let checked = candidate.clone();
+    let check = tauri::async_runtime::spawn_blocking(move || {
+        // Pure checks first, so a relative path never creates anything on disk.
+        validate_model_root(
+            &checked,
+            &sayai_core::models_preflight::RootCheck {
+                exists: true,
+                is_dir: true,
+                writable: true,
+            },
+        )?;
+        let check = sayai_models::preflight::check_root(Path::new(&checked));
+        validate_model_root(&checked, &check)?;
+        Ok::<_, SayAIError>(info(checked))
+    })
+    .await
+    .map_err(|e| SayAIError::new(sayai_core::error::ErrorCode::Internal, e.to_string()))??;
+    settings.set_model_root(candidate)?;
+    // Free disk space in the hardware profile refers to the model folder.
+    cache.clear();
+    Ok(check)
+}
+
+#[cfg(test)]
+mod model_root_tests {
+    use super::*;
+
+    fn state() -> SettingsState {
+        SettingsState(Mutex::new(AppSettings::defaults(r"D:\SayAI\models", "en")))
+    }
+
+    #[test]
+    fn accepts_an_absolute_folder() {
+        let s = state();
+        s.set_model_root(r"E:\models\sayai".into()).unwrap();
+        assert_eq!(s.get().model_root, r"E:\models\sayai");
+    }
+
+    #[test]
+    fn rejects_a_relative_folder_and_keeps_the_old_one() {
+        let s = state();
+        let err = s.set_model_root("models".into()).unwrap_err();
+        assert_eq!(err.code, sayai_core::error::ErrorCode::SettingsInvalid);
+        assert_eq!(s.get().model_root, r"D:\SayAI\models");
+    }
+
+    #[test]
+    fn info_reports_free_space_for_an_existing_folder() {
+        let tmp = std::env::temp_dir().to_string_lossy().into_owned();
+        let i = info(tmp.clone());
+        assert_eq!(i.current, tmp);
+        assert!(!i.suggested.is_empty());
+        if cfg!(windows) {
+            assert!(i.free_bytes.is_some_and(|b| b > 0));
+        }
+    }
+}

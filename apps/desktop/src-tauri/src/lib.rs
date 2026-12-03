@@ -4,6 +4,7 @@ pub mod devices;
 pub mod hardware;
 pub mod hotkeys;
 pub mod mic_test;
+pub mod model_root;
 pub mod models;
 pub mod overlay;
 pub mod session;
@@ -51,6 +52,8 @@ pub fn run() {
             stop_mic_test,
             hardware::get_hardware_profile,
             hardware::rescan_hardware,
+            model_root::get_model_root,
+            model_root::set_model_root,
             models::get_model_recommendations,
             models::get_model_catalogue
         ])
@@ -64,8 +67,9 @@ pub fn run() {
 
 fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     // Settings persistence arrives with the DB (T-046); until then, defaults.
-    let model_root = app.path().app_data_dir()?.join("models");
-    let settings = AppSettings::defaults(model_root.to_string_lossy(), "en");
+    // ADR-016: default to the roomiest non-system drive (D:SayAImodels here).
+    let model_root = sayai_platform::hardware::suggested_model_root();
+    let settings = AppSettings::defaults(model_root, "en");
 
     let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
     let device = selected.clone();
@@ -115,6 +119,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         }),
     ));
     app.manage(hardware::HardwareCache::default());
+    app.manage(model_root::SettingsState(Mutex::new(settings.clone())));
     app.manage(selected);
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));

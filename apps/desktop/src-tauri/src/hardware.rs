@@ -10,12 +10,18 @@ use tauri::{AppHandle, Manager, Runtime, State};
 #[derive(Default)]
 pub struct HardwareCache(Mutex<Option<HardwareProfile>>);
 
+impl HardwareCache {
+    /// Forget the cached profile (e.g. after the model folder moved drives).
+    pub fn clear(&self) {
+        *self.0.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    }
+}
+
+/// The configured model folder (disk free space is measured there).
 fn model_root<R: Runtime>(app: &AppHandle<R>) -> Result<String, SayAIError> {
-    // Until settings storage (T-046) the model folder is the default one.
-    app.path()
-        .app_data_dir()
-        .map(|d| d.join("models").to_string_lossy().into_owned())
-        .map_err(|e| SayAIError::new(ErrorCode::InvalidPath, e.to_string()))
+    app.try_state::<crate::model_root::SettingsState>()
+        .map(|s| s.get().model_root)
+        .ok_or_else(|| SayAIError::new(ErrorCode::Internal, "settings are not ready yet"))
 }
 
 async fn scan<R: Runtime>(app: &AppHandle<R>) -> Result<HardwareProfile, SayAIError> {

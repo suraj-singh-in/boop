@@ -203,7 +203,7 @@ Accept: `cargo test -p sayai-core models_preflight` + `cargo test -p sayai-model
 `sayai-models/src/download.rs`: reqwest streaming, redirects, Range resume with ETag, streaming SHA-256, progress throttled 250 ms, cancellation token, atomic rename, error mapping. wiremock tests: MOD-02 (interrupt + resume), MOD-03 (mismatch), 404, slow server cancel.
 Accept: `cargo test -p sayai-models download`.
 
-### [~] T-037A · CLAUDE · Model folder: suggested default + configurable (developer request)
+### [x] T-037A · CLAUDE · Model folder: suggested default + configurable (developer request)
 Pure `suggest_model_root(drives, system_drive, local_app_data)` in sayai-core (non-system fixed drive with most free space ≥ 10 GB → `X:SayAImodels`, else `%LOCALAPPDATA%SayAImodels`); drive listing in sayai-platform; commands `get_model_root` (current + suggested + free space) and `set_model_root` (validated with preflight check_root; persisted with settings once T-046 lands). ADR-016.
 Accept: `cargo test -p sayai-core model_root` + this PC suggests `D:SayAImodels`.
 

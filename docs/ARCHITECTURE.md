@@ -177,7 +177,7 @@ Each field is `Known(value, source)` or `Unknown(reason)`. VRAM is never guessed
 
 Lifecycle: `queued → checking_space → downloading → verifying → installing → ready`, with terminal `cancelled` or `failed`.
 
-- Root folder chosen by user; default `%LOCALAPPDATA%\SayAI\models`.
+- Root folder chosen by user (onboarding and Settings, `set_model_root`). Suggested default (ADR-016): `X:\SayAI\models` on the non-system fixed drive with the most free space (≥ 10 GB), else `%LOCALAPPDATA%\SayAI\models`.
 - Paths: `<root>/.partial/<artifact_id>.partial` → `<root>/whisper/<file_name>`. File names come from the catalogue but are validated against `^[A-Za-z0-9._-]{1,128}$` and canonicalized under the root (no traversal, no absolute paths, no reserved Windows names).
 - Preflight: writable, free space ≥ size × 1.1 + 200 MB.
 - HTTP: follow redirects (Hugging Face uses them), Range resume when `Accept-Ranges: bytes` and the ETag matches the saved one; otherwise restart.
