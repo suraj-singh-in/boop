@@ -128,7 +128,7 @@ Accept: `cargo test -p sayai-core policy paths`.
 `sayai-core/src/ringbuf.rs` (or use `ringbuf` crate wrapper in `sayai-audio`): bounded SPSC f32 buffer with `push_slice` that drops oldest on overflow and returns dropped count; `drain_into(&mut Vec<f32>)`. Tests incl. CAP-08.
 Accept: `cargo test -p sayai-core ringbuf`.
 
-### [~] T-021 · LOCAL · Level meter + energy VAD (pure)
+### [x] T-021 · LOCAL · Level meter + energy VAD (pure)
 `sayai-core/src/vad.rs`: `rms`, `peak`; `EnergyVad { threshold_db, hang_ms, min_speech_ms }` with `process(frame) -> VadEvent {SpeechStart, SpeechEnd, None}`; `trim_silence(samples, rate, pad_ms=200)`. Tests with synthetic sine + silence.
 Accept: `cargo test -p sayai-core vad`.
 
