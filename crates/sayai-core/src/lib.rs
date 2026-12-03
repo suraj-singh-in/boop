@@ -1,6 +1,7 @@
 //! Pure SayAI domain logic: no I/O, no OS calls, no network.
 
 pub mod catalogue;
+pub mod domain;
 pub mod error;
 
 /// Crate name, used in diagnostics.

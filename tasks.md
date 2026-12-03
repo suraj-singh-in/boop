@@ -84,7 +84,7 @@ Accept: script passes with T-H03 files; fails with a clear message when one is m
 `sayai-core/src/error.rs`: `enum ErrorCode` (all codes in `docs/ARCHITECTURE.md` §12, `SCREAMING_SNAKE_CASE` serde), `struct SayAIError { code, message, retryable, action: Option<ErrorAction>, details: BTreeMap<String, serde_json::Value> }`, constructors `SayAIError::new(code, msg)`, `.retryable()`, `.with_action()`. Derive `ts_rs::TS` with export.
 Accept: `cargo test -p sayai-core error` (serde round-trip + JSON shape test).
 
-### [ ] T-011 · LOCAL · Domain types
+### [x] T-011 · LOCAL · Domain types
 `sayai-core/src/domain.rs`: `CaptureMode`, `CaptureStatus`, `ProcessingLocation`, `AudioFormat`, `TranscriptSegment`, `TranscriptDocument`, `display_text()` rule (edited > polished > normalized). ts-rs export.
 Accept: `cargo test -p sayai-core domain`.
 
