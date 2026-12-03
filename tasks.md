@@ -59,7 +59,7 @@ Accept: UI_SPEC §3 has no `_tbd_` rows for screens that exist in Figma; tokens.
 Add: rustfmt + clippy config, ESLint (typescript-eslint, react-hooks), Prettier, Vitest + Testing Library + jsdom, Tailwind (reading tokens.css variables), path alias `@/`. Create `scripts/check.sh` (already drafted) wiring: `cargo fmt --check`, `cargo clippy -D warnings` (workspace minus desktop), `cargo test` (minus desktop, minus whisper), `pnpm lint`, `pnpm typecheck`, `pnpm test --run`.
 Accept: `bash scripts/check.sh` passes on the scaffold.
 
-### [~] T-004 · LOCAL · Formatting helpers (TS)
+### [x] T-004 · LOCAL · Formatting helpers (TS)
 Create `apps/desktop/src/lib/format/{bytes,duration,date}.ts` with tests: `formatBytes(547_000_000) → "547 MB"` (SI units, 0–1 decimals), `formatDuration(754_000) → "12:34"`, `formatEta(seconds)`, `formatRelativeDate(iso, now)`.
 Accept: `pnpm -C apps/desktop test --run src/lib/format`.
 
