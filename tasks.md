@@ -116,7 +116,7 @@ Accept: `cargo test -p sayai-core export` (HIST-02).
 `sayai-core/src/redact.rs`: `redact(&str) -> Cow<str>` masking `sk-ant-…`, `sk-…`, `gsk_…`, `Bearer …`, `x-api-key: …` (keep last 4). Tests incl. multiple keys per line and no false positives on normal words.
 Accept: `cargo test -p sayai-core redact`.
 
-### [~] T-019 · LOCAL · Endpoint classification + path guard
+### [x] T-019 · LOCAL · Endpoint classification + path guard
 `sayai-core/src/policy.rs`: `classify_endpoint(url) -> ProcessingLocation` (only literal `localhost`, `127.0.0.0/8`, `::1` are Local; PRIV-07 cases). `sayai-core/src/paths.rs`: `safe_join(root, file_name) -> Result<PathBuf>` (regex, reserved Windows names, no separators/`..`) (MOD-05).
 Accept: `cargo test -p sayai-core policy paths`.
 
