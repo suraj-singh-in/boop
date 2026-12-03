@@ -67,7 +67,7 @@ Accept: `pnpm -C apps/desktop test --run src/lib/format`.
 In `spikes/e2e` (excluded from workspace): cpal record 3 s → resample to 16 kHz → whisper-rs (`ggml-base.en.bin` from `D:\models\sayai\whisper`) → arboard + enigo paste into Notepad after 3 s delay. Try CPU, then `vulkan` feature; record build steps, timings and RTF in `docs/perf-log.md`. Confirm or reject ADR-011.
 Accept: text appears in Notepad; perf-log entry written; ADR-011 status updated.
 
-### [ ] T-006 · LOCAL · Catalogue JSON schema validator (Rust, pure)
+### [x] T-006 · LOCAL · Catalogue JSON schema validator (Rust, pure)
 In `sayai-core/src/catalogue.rs`: serde structs matching `docs/MODEL_STRATEGY.md` §4.2; `fn parse_catalogue(json: &str) -> Result<Catalogue, SayAIError>` that rejects: duplicate IDs, bad file names (regex `^[A-Za-z0-9._-]{1,128}$`), non-https URLs, `size_bytes == 0` when `sha256` is set. Tests for each rule.
 Accept: `cargo test -p sayai-core catalogue`.
 Depends: T-010.

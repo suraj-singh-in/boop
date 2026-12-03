@@ -27,6 +27,7 @@ pub enum ErrorCode {
     InvalidPath,
     ModelDownloadFailed,
     ModelChecksumMismatch,
+    CatalogueInvalid,
     DownloadCancelled,
     DownloadInterrupted,
     InvalidExport,
