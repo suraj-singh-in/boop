@@ -3,6 +3,8 @@ import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
+import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
+import type { RecommendationRequest } from "@/lib/ipc/generated/RecommendationRequest";
 import { SayAIErrorException, toSayAIError } from "@/lib/ipc/errors";
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -55,4 +57,14 @@ export function getHardwareProfile(): Promise<HardwareProfile> {
 /** "Scan again": re-probes and refreshes the cache. */
 export function rescanHardware(): Promise<HardwareProfile> {
   return call("rescan_hardware");
+}
+
+/** Recommended models for this computer (hardware profile + catalogue + benchmarks). */
+export function getModelRecommendations(request: RecommendationRequest): Promise<Recommendation> {
+  return call("get_model_recommendations", { request });
+}
+
+/** The shipped model catalogue. Not exported to TS by sayai-core yet, so it is untyped. */
+export function getModelCatalogue(): Promise<unknown> {
+  return call("get_model_catalogue");
 }

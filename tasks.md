@@ -212,7 +212,7 @@ Depends: T-042.
 `sayai-core/src/benchmark.rs`: `BenchmarkResult { audio_ms, load_ms, process_ms, rtf, backend }`, `latency_fit_from_rtf(rtf)` per MODEL_STRATEGY §5, human text "About 0.15× real time — a 10-second dictation takes about 1.5 s".
 Accept: `cargo test -p sayai-core benchmark`.
 
-### [ ] T-039 · LOCAL · Recommendation command glue
+### [x] T-039 · LOCAL · Recommendation command glue
 Command `get_model_recommendations(request)` combining the probe, catalogue, installed models and benchmarks; returns `RecommendationResult`. Claude reviews.
 Accept: `cargo test -p sayai-desktop recommendations_cmd` with fixture profile.
 
@@ -220,7 +220,7 @@ Accept: `cargo test -p sayai-desktop recommendations_cmd` with fixture profile.
 
 ## Phase 4 — Persistence (T-040 – T-049)
 
-### [ ] T-040 · LOCAL · Migration runner
+### [x] T-040 · LOCAL · Migration runner
 `sayai-store/src/migrate.rs`: embed `migrations/*.sql` (`include_str!`), apply in order in transactions, record in `schema_migrations`, refuse newer DB versions. Tests on temp DB.
 Accept: `cargo test -p sayai-store migrate`.
 

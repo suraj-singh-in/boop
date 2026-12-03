@@ -7,6 +7,8 @@ import {
   cancelCapture,
   getCaptureState,
   getHardwareProfile,
+  getModelCatalogue,
+  getModelRecommendations,
   listInputDevices,
   rescanHardware,
   setInputDevice,
@@ -105,5 +107,21 @@ describe("hardware commands", () => {
       "get_hardware_profile",
       "rescan_hardware",
     ]);
+  });
+});
+
+describe("model commands", () => {
+  it("getModelRecommendations sends the request", async () => {
+    const rec = { policyVersion: 1 };
+    mockInvoke.mockResolvedValue(rec);
+    const request = { requiredLanguage: "en", preference: "balanced" } as const;
+    await expect(getModelRecommendations(request)).resolves.toBe(rec);
+    expect(mockInvoke).toHaveBeenCalledWith("get_model_recommendations", { request });
+  });
+
+  it("getModelCatalogue calls its command", async () => {
+    mockInvoke.mockResolvedValue({ artifacts: [] });
+    await getModelCatalogue();
+    expect(mockInvoke).toHaveBeenCalledWith("get_model_catalogue", undefined);
   });
 });

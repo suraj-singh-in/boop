@@ -26,16 +26,26 @@ async fn scan<R: Runtime>(app: &AppHandle<R>) -> Result<HardwareProfile, SayAIEr
         .map_err(|e| SayAIError::new(ErrorCode::Internal, format!("hardware scan failed: {e}")))
 }
 
+/// Cached profile, scanning on first use. Shared by every command that needs the profile.
+pub async fn cached_profile<R: Runtime>(
+    app: &AppHandle<R>,
+    cache: &HardwareCache,
+) -> Result<HardwareProfile, SayAIError> {
+    if let Some(p) = cache.0.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+        return Ok(p);
+    }
+    let profile = scan(app).await?;
+    *cache.0.lock().unwrap_or_else(|p| p.into_inner()) = Some(profile.clone());
+    Ok(profile)
+}
+
 /// Cached profile, scanning on first use.
 #[tauri::command]
 pub async fn get_hardware_profile<R: Runtime>(
     app: AppHandle<R>,
     cache: State<'_, HardwareCache>,
 ) -> Result<HardwareProfile, SayAIError> {
-    if let Some(p) = cache.0.lock().unwrap_or_else(|p| p.into_inner()).clone() {
-        return Ok(p);
-    }
-    rescan_hardware(app, cache).await
+    cached_profile(&app, &cache).await
 }
 
 /// "Scan again": always probes and refreshes the cache.

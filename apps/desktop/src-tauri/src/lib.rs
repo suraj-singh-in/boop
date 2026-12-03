@@ -4,6 +4,7 @@ pub mod devices;
 pub mod hardware;
 pub mod hotkeys;
 pub mod mic_test;
+pub mod models;
 pub mod overlay;
 pub mod session;
 pub mod tray;
@@ -49,7 +50,9 @@ pub fn run() {
             start_mic_test,
             stop_mic_test,
             hardware::get_hardware_profile,
-            hardware::rescan_hardware
+            hardware::rescan_hardware,
+            models::get_model_recommendations,
+            models::get_model_catalogue
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
