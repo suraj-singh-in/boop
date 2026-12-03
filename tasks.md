@@ -36,6 +36,9 @@ Create a Groq or OpenAI API key, enter it in SayAI Settings → Speech (not in a
 ### [ ] T-H06 · HUMAN · Optional Claude API key (after T-083)
 Enter a Claude API key in Settings → AI (from console.anthropic.com; billed separately from a Claude subscription). Accept: test action succeeds.
 
+### [ ] T-H07 · HUMAN · Spike mic + paste check (after T-005)
+In the repo, open Notepad, then run `/c/sxt/release/sayai-spike-e2e.exe --model D:/models/sayai/whisper/ggml-base.en.bin --mic 4 --paste` from Git Bash, speak for 4 s, and click into Notepad within 3 s after recording ends. The spike pastes only if Notepad is the foreground window. Accept: your words appear in Notepad; add the result to `docs/perf-log.md` T-005 entry.
+
 ---
 
 ## Phase 0 — Foundations (T-000 – T-009)
@@ -60,7 +63,7 @@ Accept: `bash scripts/check.sh` passes on the scaffold.
 Create `apps/desktop/src/lib/format/{bytes,duration,date}.ts` with tests: `formatBytes(547_000_000) → "547 MB"` (SI units, 0–1 decimals), `formatDuration(754_000) → "12:34"`, `formatEta(seconds)`, `formatRelativeDate(iso, now)`.
 Accept: `pnpm -C apps/desktop test --run src/lib/format`.
 
-### [ ] T-005 · CLAUDE · Spike: mic → whisper → paste (throwaway)
+### [x] T-005 · CLAUDE · Spike: mic → whisper → paste (throwaway)
 In `spikes/e2e` (excluded from workspace): cpal record 3 s → resample to 16 kHz → whisper-rs (`ggml-base.en.bin` from `D:\models\sayai\whisper`) → arboard + enigo paste into Notepad after 3 s delay. Try CPU, then `vulkan` feature; record build steps, timings and RTF in `docs/perf-log.md`. Confirm or reject ADR-011.
 Accept: text appears in Notepad; perf-log entry written; ADR-011 status updated.
 

@@ -1,0 +1,19 @@
+[package]
+name = "sayai-spike-e2e"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Throwaway spike (T-005): mic/WAV -> 16 kHz -> whisper-rs -> clipboard paste"
+
+[workspace]
+
+[features]
+vulkan = ["whisper-rs/vulkan"]
+
+[dependencies]
+whisper-rs = "0.16"
+cpal = "0.18"
+hound = "3.5"
+arboard = "3.7"
+enigo = "0.6"
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }

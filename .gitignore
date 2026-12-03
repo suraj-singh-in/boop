@@ -8,7 +8,7 @@ target/
 node_modules/
 dist/
 apps/desktop/src-tauri/gen/
-spikes/**/target/
+spikes/**/target*/
 
 # Agent working files (logs, messages to the local model)
 .sayai-agent/

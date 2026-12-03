@@ -50,10 +50,11 @@ Status values: **Accepted**, **Proposed** (to confirm during a spike), **Superse
 **Decision:** Windows 10/11 x64 is the only fully supported MVP platform; macOS/Linux stay buildable behind platform traits.
 **Reason:** The developer's machine is Windows; one platform done well beats three done badly.
 
-## ADR-011: Vulkan as the default GPU backend on Windows — Proposed
+## ADR-011: Vulkan as the default GPU backend on Windows — Accepted (T-005, 2026-12-03)
 **Decision:** Build whisper.cpp with Vulkan for GPU acceleration; CPU always available; CUDA optional later.
 **Reason:** Works on NVIDIA, AMD and Intel without shipping CUDA runtimes.
 **To confirm (T-005):** Vulkan build works with `whisper-rs` on the dev laptop and gives a meaningful speed-up over CPU for large-v3-turbo-q5_0. If not, ship CPU-only for MVP and evaluate CUDA.
+**Result (T-005):** Vulkan build works with whisper-rs 0.16 and is ~13× faster than CPU for base.en on short clips (3 s clip: 0.49 s vs 6.5 s; RTF 0.04–0.16). large-v3-turbo not yet measured (model not downloaded); re-measure in T-074. **Build constraints:** whisper.cpp builds its Vulkan shader generator as a nested CMake project, which (a) cannot find MSVC under the Visual Studio generator → build with `CMAKE_GENERATOR=Ninja` inside `vcvars64`, and (b) fails with C1083 on long paths → use a short `CARGO_TARGET_DIR` (e.g. `C:sxt`). See `spikes/e2e/build-vulkan.bat`. T-053 must bake this into `scripts/` (and the installer build in T-095). The machine reports 2 Vulkan devices; device selection belongs in T-053.
 
 ## ADR-012: Types generated from Rust with ts-rs — Accepted
 **Decision:** Domain/IPC types are defined once in `sayai-core` and exported to TypeScript.
