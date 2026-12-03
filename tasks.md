@@ -92,7 +92,7 @@ Accept: `cargo test -p sayai-core domain`.
 Configure ts-rs to export into `apps/desktop/src/lib/ipc/generated/`; add `scripts/gen-types.sh` (`cargo test -p sayai-core export_bindings`); add a check in `check.sh` that fails if generated files are stale (`git diff --exit-code` on that folder after generation).
 Accept: `bash scripts/gen-types.sh && git status --porcelain apps/desktop/src/lib/ipc/generated` is clean after commit.
 
-### [ ] T-013 · LOCAL · Settings struct + validation
+### [x] T-013 · LOCAL · Settings struct + validation
 `sayai-core/src/settings.rs`: `AppSettings` per `docs/API_CONTRACTS.md` §7 with `Default` (hotkey `Ctrl` hold-key with `holdMs` 300 — ADR-015, mode hold, paste method, restore on, delay 400, retention forever, keepAudio false, autoPolish off, unload 10 min) and `validate()` (absolute model root, delay 100–2000, known enum values, hotkey parse via T-014).
 Accept: `cargo test -p sayai-core settings`.
 

@@ -4,6 +4,7 @@ pub mod catalogue;
 pub mod domain;
 pub mod error;
 pub mod hotkey;
+pub mod settings;
 
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-core";
