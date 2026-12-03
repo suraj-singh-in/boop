@@ -112,7 +112,7 @@ Accept: `cargo test -p sayai-core normalize`.
 `sayai-core/src/export.rs`: `to_txt`, `to_markdown(title, meta, segments)`, `to_json`, `to_srt(segments)`, `to_vtt(segments)` with correct timestamp formats (`HH:MM:SS,mmm` / `HH:MM:SS.mmm`). Segments without times → SRT returns error `INVALID_EXPORT`.
 Accept: `cargo test -p sayai-core export` (HIST-02).
 
-### [~] T-018 · LOCAL · Log redaction
+### [x] T-018 · LOCAL · Log redaction
 `sayai-core/src/redact.rs`: `redact(&str) -> Cow<str>` masking `sk-ant-…`, `sk-…`, `gsk_…`, `Bearer …`, `x-api-key: …` (keep last 4). Tests incl. multiple keys per line and no false positives on normal words.
 Accept: `cargo test -p sayai-core redact`.
 

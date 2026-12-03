@@ -37,3 +37,4 @@
 2026-12-03 22:50 | T-015 | done      | SUBAGENT | capture FSM, 12 tests (CAP-02/05/06/07); sonnet, 26 s, spec followed exactly
 2026-12-03 22:52 | T-016 | done      | SUBAGENT | normalize_transcript, 29 tests; whitelisted artefact tags only, dash only before space, '.X' spacing only after lowercase/digit (keeps U.S.A, 3.14, urls)
 2026-12-03 23:05 | T-017 | done      | SUBAGENT | txt/md/json/srt/vtt exporters, 11 tests (HIST-02); Claude fixed cue text: blank lines and '-->' inside text broke SRT/VTT cues
+2026-12-03 23:06 | T-018 | done      | SUBAGENT | redact() for sk-ant/sk/gsk/Bearer/x-api-key, 13 tests; min secret 16 (prefix) / 8 (header) avoids false positives; idempotent
