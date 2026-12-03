@@ -55,3 +55,4 @@
 2026-12-04 03:55 | —     | review    | —        | T-025..T-029: hotkey press now stops a running mic test (dictation and test could both hold the mic and emit levels); Overlay.tsx uses typed onEvent instead of raw listen. No other cross-task issues
 2026-12-04 04:20 | T-030 | done      | CLAUDE   | tests/catalogue_seed.rs: real file parses, 8 unique ids/files, .en -> ["en"] else ["multilingual"], all tiers, pinned whisper.cpp URLs
 2026-12-04 04:21 | T-031 | done      | SUBAGENT | fill-catalogue-hashes.mjs (HF tree API, lfs.oid/size, --check), pure applyTree + 6 node tests; catalogue filled: 8/8 sizes + sha256, --check ok; sha1_upstream not comparable with HF oid (git pointer sha)
+2026-12-04 04:22 | T-032 | done      | SUBAGENT | hardware.rs: Fact<T> tagged known/unknown (never 0), HardwareProfile/Os/Cpu/Memory/Gpu/Disk, confidence high/medium/low per MODEL_STRATEGY §3, 5 fixtures; Claude changed low_disk to a known 1.2 GB free (unknown defeated its purpose)

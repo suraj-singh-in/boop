@@ -1,0 +1,15 @@
+{
+  "scannedAt": "2026-12-01T09:00:00Z",
+  "os": { "family": "macos", "version": { "status": "known", "value": "14.5", "source": "sysinfo" }, "arch": "aarch64" },
+  "cpu": {
+    "brand": { "status": "known", "value": "Apple M2", "source": "sysinfo" },
+    "logicalCores": { "status": "known", "value": 8, "source": "sysinfo" },
+    "physicalCores": { "status": "known", "value": 8, "source": "sysinfo" },
+    "features": ["neon"]
+  },
+  "memory": { "totalBytes": { "status": "known", "value": 17179869184, "source": "sysinfo" }, "availableBytes": { "status": "known", "value": 8589934592, "source": "sysinfo" } },
+  "gpus": [{ "name": "Apple M2", "vendor": "apple", "dedicatedMemoryBytes": { "status": "known", "value": 17179869184, "source": "unified memory" }, "integrated": true, "backends": ["metal"] }],
+  "disk": { "modelRoot": "/Users/test/Library/Application Support/SayAI/models", "freeBytes": { "status": "known", "value": 268435456000, "source": "fs" } },
+  "runtimeCapabilities": ["cpu","metal"],
+  "confidence": "high"
+}

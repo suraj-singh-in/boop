@@ -1,0 +1,15 @@
+{
+  "scannedAt": "2026-12-01T09:00:00Z",
+  "os": { "family": "windows", "version": { "status": "known", "value": "10.0.26100", "source": "sysinfo" }, "arch": "x86_64" },
+  "cpu": {
+    "brand": { "status": "known", "value": "AMD Ryzen 5 5600", "source": "sysinfo" },
+    "logicalCores": { "status": "known", "value": 12, "source": "sysinfo" },
+    "physicalCores": { "status": "known", "value": 6, "source": "sysinfo" },
+    "features": ["avx2","fma"]
+  },
+  "memory": { "totalBytes": { "status": "known", "value": 17179869184, "source": "sysinfo" }, "availableBytes": { "status": "known", "value": 10737418240, "source": "sysinfo" } },
+  "gpus": [{ "name": "Unknown display adapter", "vendor": "other", "dedicatedMemoryBytes": { "status": "unknown", "reason": "driver did not report VRAM" }, "integrated": false, "backends": ["vulkan"] }],
+  "disk": { "modelRoot": "C:/Users/test/AppData/Roaming/SayAI/models", "freeBytes": { "status": "known", "value": 214748364800, "source": "fs" } },
+  "runtimeCapabilities": ["cpu","vulkan"],
+  "confidence": "low"
+}

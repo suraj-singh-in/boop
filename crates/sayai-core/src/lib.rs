@@ -6,6 +6,7 @@ pub mod domain;
 pub mod error;
 pub mod events;
 pub mod export;
+pub mod hardware;
 pub mod hold_key;
 pub mod hotkey;
 pub mod normalize;

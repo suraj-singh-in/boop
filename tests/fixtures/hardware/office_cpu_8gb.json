@@ -1,0 +1,15 @@
+{
+  "scannedAt": "2026-12-01T09:00:00Z",
+  "os": { "family": "windows", "version": { "status": "known", "value": "10.0.26100", "source": "sysinfo" }, "arch": "x86_64" },
+  "cpu": {
+    "brand": { "status": "known", "value": "Intel(R) Core(TM) i3-8100", "source": "sysinfo" },
+    "logicalCores": { "status": "known", "value": 4, "source": "sysinfo" },
+    "physicalCores": { "status": "known", "value": 4, "source": "sysinfo" },
+    "features": ["avx2"]
+  },
+  "memory": { "totalBytes": { "status": "known", "value": 8589934592, "source": "sysinfo" }, "availableBytes": { "status": "known", "value": 4294967296, "source": "sysinfo" } },
+  "gpus": [],
+  "disk": { "modelRoot": "C:/Users/test/AppData/Roaming/SayAI/models", "freeBytes": { "status": "known", "value": 128849018880, "source": "fs" } },
+  "runtimeCapabilities": ["cpu"],
+  "confidence": "high"
+}
