@@ -22,6 +22,8 @@ pub enum CaptureEvent {
     TranscribeErr,
     InsertDone,
     Tick,
+    /// The microphone failed or could not be opened.
+    DeviceError,
 }
 
 #[derive(Debug, Clone)]
@@ -49,6 +51,15 @@ impl CaptureMachine {
 
     pub fn status(&self) -> CaptureStatus {
         self.status
+    }
+
+    /// Milliseconds since `Start` (0 before it).
+    pub fn elapsed_ms(&self, now_ms: u64) -> u64 {
+        if self.status == CaptureStatus::Idle {
+            0
+        } else {
+            now_ms.saturating_sub(self.started_at_ms)
+        }
     }
 
     /// Set only when the session ended as `CaptureTooShort`.
@@ -95,6 +106,7 @@ impl CaptureMachine {
                 }
             }
             (S::Processing, E::TranscribeErr) => S::Failed,
+            (S::Starting | S::Capturing | S::Paused, E::DeviceError) => S::Failed,
             (S::Inserting, E::InsertDone) => S::Completed,
             _ => return false,
         };
@@ -259,6 +271,28 @@ mod tests {
             ],
         );
         assert_eq!(m.status(), Failed);
+    }
+
+    #[test]
+    fn device_error_fails_while_recording_only() {
+        let m = run(
+            CaptureMode::Dictation,
+            &[(Start, 0), (StreamReady, 10), (DeviceError, 500)],
+        );
+        assert_eq!(m.status(), Failed);
+        let m = run(CaptureMode::Dictation, &[(Start, 0), (DeviceError, 5)]);
+        assert_eq!(m.status(), Failed);
+        // Once finalizing, the audio is already captured; a late device error is ignored.
+        let m = run(
+            CaptureMode::Dictation,
+            &[
+                (Start, 0),
+                (StreamReady, 10),
+                (Stop, 1000),
+                (DeviceError, 1001),
+            ],
+        );
+        assert_eq!(m.status(), Finalizing);
     }
 
     #[test]

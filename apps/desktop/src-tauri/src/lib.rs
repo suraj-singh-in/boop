@@ -2,18 +2,94 @@
 
 pub mod hotkeys;
 pub mod overlay;
+pub mod session;
+
+use std::sync::{Arc, Mutex};
+
+use sayai_audio::{AudioSource, CpalSource};
+use sayai_core::settings::AppSettings;
+use sayai_platform::insertion::TextInserter;
+use sayai_stt::MockSttProvider;
+use tauri::{AppHandle, Manager};
+
+use hotkeys::HotkeyManager;
+use session::commands::{cancel_capture, get_capture_state, start_capture, stop_capture};
+use session::coordinator::{Coordinator, CoordinatorDeps};
+use session::tauri_sink::TauriSink;
+
+/// What the placeholder transcriber returns until real providers arrive (T-056).
+const MOCK_TRANSCRIPT: &str = "This is a SayAI test transcript.";
 
 /// Starts the Tauri application. Exits the process if the runtime cannot start.
 pub fn run() {
     let result = tauri::Builder::default()
         // Shortcuts are registered from Rust (hotkeys.rs); the webview gets no permission.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .setup(|app| {
+            setup(app.handle())?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            start_capture,
+            stop_capture,
+            cancel_capture,
+            get_capture_state
+        ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
         // No logger exists yet at this point; stderr is the only channel.
         eprintln!("SayAI failed to start: {err}");
         std::process::exit(1);
     }
+}
+
+fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    // Settings persistence arrives with the DB (T-046); until then, defaults.
+    let model_root = app.path().app_data_dir()?.join("models");
+    let settings = AppSettings::defaults(model_root.to_string_lossy(), "en");
+
+    let device = settings.input_device_id.clone();
+    let coordinator = Coordinator::new(CoordinatorDeps {
+        source: Arc::new(move || Box::new(CpalSource::new(device.clone())) as Box<dyn AudioSource>),
+        provider: Arc::new(MockSttProvider::new(MOCK_TRANSCRIPT)),
+        inserter: inserter(&settings)?,
+        events: Arc::new(TauriSink::new(app.clone())),
+        runtime: tauri::async_runtime::handle().inner().clone(),
+    });
+
+    let mut hotkeys = HotkeyManager::default();
+    let trigger_target = Arc::clone(&coordinator);
+    let mode = settings.hotkeys.mode;
+    if let Err(err) = hotkeys.apply(
+        app,
+        &settings.hotkeys,
+        Arc::new(move |signal| trigger_target.handle_trigger(mode, signal)),
+    ) {
+        // The Settings screen (T-049) will surface this; the app still runs.
+        eprintln!("SayAI hotkey unavailable: {err}");
+    }
+
+    app.manage(coordinator);
+    app.manage(Mutex::new(hotkeys));
+    Ok(())
+}
+
+#[cfg(windows)]
+fn inserter(
+    settings: &AppSettings,
+) -> Result<Arc<Mutex<dyn TextInserter + Send>>, Box<dyn std::error::Error>> {
+    let inserter =
+        sayai_platform::insertion::windows::windows_inserter(settings.insertion.clone())?;
+    Ok(Arc::new(Mutex::new(inserter)))
+}
+
+#[cfg(not(windows))]
+fn inserter(
+    _settings: &AppSettings,
+) -> Result<Arc<Mutex<dyn TextInserter + Send>>, Box<dyn std::error::Error>> {
+    Ok(Arc::new(Mutex::new(
+        sayai_platform::insertion::MockInserter::default(),
+    )))
 }
 
 #[cfg(test)]

@@ -31,7 +31,7 @@ _2026-12-03: provided as 48 kHz stereo WAV (hello/bench/silence), `note_en_20s.w
 Run `cargo run -p sayai-platform --example hold_listen` and, within 30 s: hold Ctrl ~1 s and release (expect one `Start` then one `Stop`); press Ctrl+C and a quick Ctrl tap (expect nothing); hold Right Ctrl (expect Start/Stop). Then run `cargo run -p sayai-platform --example paste_demo` and click into Notepad within 5 s: expect "Hello from SayAI." to appear and your previous clipboard text to be back afterwards. Reply with the printed lines.
 
 ### [ ] T-H04 · HUMAN · Manual insertion check (after T-026)
-Hold the hotkey and dictate into Notepad, VS Code, Chrome (Gmail), Word, Slack/Teams, an elevated Notepad. Note results in `docs/perf-log.md`. Accept: table filled in.
+Start the app with `pnpm -C apps/desktop tauri dev` (until T-056 it inserts the fixed text "This is a SayAI test transcript."). Hold Ctrl ~1 s and release in each of: Notepad, VS Code, Chrome (Gmail), Word, Slack/Teams, an elevated Notepad (expect "Copied — press Ctrl+V"). Check the dark pill appears bottom-centre while holding and that typing continues in the target app afterwards (overlay must not steal focus, T-025). Note results in `docs/perf-log.md`. Accept: table filled in.
 
 ### [ ] T-H05 · HUMAN · Optional online provider key (after T-055)
 Create a Groq or OpenAI API key, enter it in SayAI Settings → Speech (not in any file). Accept: "Test connection" succeeds.
@@ -155,7 +155,7 @@ Accept: `cargo test -p sayai-platform insertion` + manual paste into Notepad.
 Second Tauri window `overlay` (transparent, no decorations, always on top, skip taskbar, not focusable; apply `WS_EX_NOACTIVATE` if needed), positioned bottom-centre of the monitor with the cursor; show/hide driven by `capture_state_changed`. React entry `src/overlay/main.tsx` with placeholder UI.
 Accept: manual: overlay appears on hold without stealing focus from Notepad (typing continues in Notepad after release).
 
-### [ ] T-026 · CLAUDE · Session coordinator v1 (mock STT)
+### [x] T-026 · CLAUDE · Session coordinator v1 (mock STT)
 `src-tauri/src/session/coordinator.rs`: wires FSM + audio + MockSttProvider + inserter + events. Commands `start_capture`, `stop_capture`, `cancel_capture`, `get_capture_state`. Integration test with `MockAudioSource` and `MockInserter` (CAP-01, CAP-05, STT-03).
 Accept: `cargo test -p sayai-desktop coordinator` + manual hold-to-dictate inserts mock text into Notepad. Then ask for T-H04 (partial, mock text).
 
@@ -265,7 +265,7 @@ Accept: `cargo test -p sayai-desktop settings_cmd secrets`.
 ## Phase 5 — Speech providers + session engine (T-050 – T-059)
 
 ### [ ] T-050 · CLAUDE · SpeechProvider trait, registry, contract tests
-`sayai-stt`: trait per API_CONTRACTS §2.1, registry (by id), `contract_tests.rs` macro every provider runs (empty audio → empty result not error; cancellation honoured; error mapping), `MockSttProvider`.
+`sayai-stt`: trait per API_CONTRACTS §2.1, registry (by id), `contract_tests.rs` macro every provider runs (empty audio → empty result not error; cancellation honoured; error mapping), `MockSttProvider`. (Trait and `MockSttProvider` landed early with T-026; `session_id` is a `String`, not `Uuid`. Remaining: registry + contract-test macro.)
 Accept: `cargo test -p sayai-stt`.
 
 ### [ ] T-051 · LOCAL · WAV encoder (pure)

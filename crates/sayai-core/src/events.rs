@@ -50,6 +50,33 @@ impl CaptureState {
     }
 }
 
+pub const INSERTION_RESULT: &str = "insertion_result";
+pub const TRANSCRIPT_COMPLETED: &str = "transcript_completed";
+
+/// `insertion_result` payload.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InsertionResultEvent {
+    pub session_id: String,
+    pub outcome: crate::domain::InsertOutcome,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub error: Option<SayAIError>,
+}
+
+/// `transcript_completed` payload. `transcript_id` is unset until persistence (T-056).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TranscriptCompleted {
+    pub session_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub transcript_id: Option<String>,
+    pub display_text: String,
+}
+
 /// `audio_level` payload: linear levels in 0..=1, about 15 per second.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

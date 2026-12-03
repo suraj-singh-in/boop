@@ -7,6 +7,10 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+async-trait = "0.1"
+sayai-core = { path = "../sayai-core" }
+tokio = { version = "1", features = ["time", "macros", "rt"] }
+tokio-util = "0.7"
 
 [lints]
 workspace = true

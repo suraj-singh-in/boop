@@ -1,5 +1,11 @@
 //! Speech-to-text providers (local whisper and OpenAI-compatible).
 
+pub mod mock;
+pub mod provider;
+
+pub use mock::MockSttProvider;
+pub use provider::{SpeechCapabilities, SpeechProvider, TranscribeRequest};
+
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-stt";
 
