@@ -47,6 +47,18 @@ pub enum SampleFormat {
     I16,
 }
 
+/// A microphone the user can pick in Settings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InputDeviceInfo {
+    /// Stable id to store in settings (`inputDeviceId`).
+    pub id: String,
+    /// Human-readable name shown in the device picker.
+    pub name: String,
+    pub is_default: bool,
+}
+
 /// Audio format used for capture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

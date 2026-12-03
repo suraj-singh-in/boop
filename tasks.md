@@ -132,7 +132,7 @@ Accept: `cargo test -p sayai-core ringbuf`.
 `sayai-core/src/vad.rs`: `rms`, `peak`; `EnergyVad { threshold_db, hang_ms, min_speech_ms }` with `process(frame) -> VadEvent {SpeechStart, SpeechEnd, None}`; `trim_silence(samples, rate, pad_ms=200)`. Tests with synthetic sine + silence.
 Accept: `cargo test -p sayai-core vad`.
 
-### [ ] T-022 · CLAUDE · cpal capture in sayai-audio
+### [x] T-022 · CLAUDE · cpal capture in sayai-audio
 Device enumeration (name, id, default flag), open stream at native config, mix to mono f32, push to ring buffer from the callback without allocation; capture pump task (resample with `rubato` to 16 kHz, levels at 15 Hz, VAD); device-lost error → `INPUT_DEVICE_UNAVAILABLE`. Include `MockAudioSource` reading a WAV for tests.
 Accept: `cargo test -p sayai-audio` (mock source) + `cargo run -p sayai-audio --example record_5s` writes a playable WAV.
 

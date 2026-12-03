@@ -7,6 +7,11 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+cpal = "0.18"
+hound = "3.5"
+rtrb = "0.4"
+rubato = "5"
+sayai-core = { path = "../sayai-core" }
 
 [lints]
 workspace = true

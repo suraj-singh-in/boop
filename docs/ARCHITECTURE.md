@@ -123,7 +123,7 @@ Every experience creates a `CaptureSession { id, mode, provider, language, start
 Pipeline:
 
 1. Resolve input device (selected or default).
-2. Open stream at native format; callback writes `f32` mono-mixed frames into a lock-free SPSC ring buffer (capacity = 2 s of audio; overflow drops oldest and emits `audio_overflow`).
+2. Open stream at native format; callback writes `f32` mono-mixed frames into a lock-free SPSC ring buffer (`rtrb`, capacity = 2 s of audio; if the pump stalls that long the callback drops the newest samples — an SPSC producer cannot evict the oldest — and the pump emits `audio_overflow` with the count).
 3. Capture pump drains every ~20 ms: computes RMS level (emitted ~15×/s as `audio_level`), runs VAD, appends to the session buffer (bounded: `dictation` 120 s, `note` chunk 30 s).
 4. On finalize (key release / VAD chunk end), the chunk is resampled to 16 kHz mono and sent to the STT provider through the registry, after the **PolicyGate** check.
 5. Provider returns normalized `TranscriptSegment`s.

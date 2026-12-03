@@ -1,4 +1,19 @@
 //! Audio capture, resampling and level metering.
+//!
+//! Flow: [`AudioSource::open`] (cpal or mock) → callback pushes mono `f32` into a
+//! lock-free ring → [`CapturePump`] drains it (levels, VAD, session buffer) →
+//! [`CapturePump::finish`] returns 16 kHz mono for speech-to-text.
+
+pub mod device;
+pub mod mix;
+pub mod pump;
+pub mod resample;
+pub mod source;
+
+pub use device::{list_input_devices, CpalSource};
+pub use pump::{CapturePump, PumpEvent};
+pub use resample::{resample_to_16k, STT_SAMPLE_RATE_HZ};
+pub use source::{AudioSource, CaptureReader, CaptureStream, MockAudioSource, StreamGuard};
 
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-audio";
