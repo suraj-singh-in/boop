@@ -155,3 +155,4 @@
 2026-12-05 02:15 | —     | review    | —        | T-094..T-096 + tester fixes: only debug timing logs added (no text), unwraps confined to tests; no issues
 2026-12-05 02:15 | T-097 | done      | CLAUDE   | spec §14 ticked with evidence (push-to-talk app matrix deferred to HUMAN T-H04); TEST_PLAN §6 gates ticked; CHANGELOG v0.1.0
 2026-12-05 02:45 | —     | fix       | CLAUDE   | Found in app test: notes showed [BLANK_AUDIO] and (speaking in foreign language). Normalizer now drops all-caps tags and sound descriptions; live and saved segments are normalized, tag-only lines dropped
+2026-12-05 03:10 | —     | verified  | CLAUDE   | Release build D:\sxv\release\sayai-desktop.exe rebuilt with all fixes; note smoke test clean (no tag lines)
