@@ -3,6 +3,7 @@ import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
+import type { GpuDevice } from "@/lib/ipc/generated/GpuDevice";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
 import type { InstalledBenchmark } from "@/lib/ipc/generated/InstalledBenchmark";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
@@ -117,6 +118,11 @@ export function setModelRoot(path: string): Promise<ModelRootInfo> {
 }
 
 /** Opens the current model folder in File Explorer. */
+/** A session's kept recording as WAV bytes; empty when none was kept (T-105). */
+export function getSessionAudio(sessionId: string): Promise<ArrayBuffer> {
+  return call<ArrayBuffer>("get_session_audio", { sessionId });
+}
+
 /** Plays a cue sound with the saved volume (Settings › Audio, T-104). */
 export function previewCue(cue: "start" | "stop" | "error"): Promise<void> {
   return call("preview_cue", { cue });
@@ -349,4 +355,9 @@ export function listAiResults(
   sourceId: string,
 ): Promise<AiResult[]> {
   return call("list_ai_results", { sourceType, sourceId });
+}
+
+/** GPUs the speech engine can use, in the engine's own index order ("Processor" picker). */
+export function listGpus(): Promise<GpuDevice[]> {
+  return call("list_gpus");
 }

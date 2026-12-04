@@ -5,6 +5,7 @@ pub mod ai_actions;
 mod ai_cmd_tests;
 pub mod ai_providers;
 pub mod app_db;
+pub mod audio_files;
 pub mod benchmark;
 pub mod cli;
 pub mod devices;
@@ -106,10 +107,12 @@ pub fn run() {
             stop_mic_test,
             hardware::get_hardware_profile,
             hardware::rescan_hardware,
+            hardware::list_gpus,
             model_root::get_model_root,
             model_root::set_model_root,
             model_root::open_model_folder,
             sounds::preview_cue,
+            audio_files::get_session_audio,
             settings_commands::get_settings,
             settings_commands::update_settings,
             settings_commands::set_secret,
@@ -175,7 +178,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     // Saved settings, or first-run defaults with the suggested folder (ADR-016).
     let settings =
         app_db::load_or_init_settings(&db, sayai_platform::hardware::suggested_model_root)?;
-    app_db::start_retention_task(Arc::clone(&db));
+    app_db::start_retention_task(Arc::clone(&db), audio_files::audio_dir(app));
 
     let policy = Arc::new(policy::PolicyGate::new(settings.local_only));
     // Settings must be managed before anything that reads them at run time.

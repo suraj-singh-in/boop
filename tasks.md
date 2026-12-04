@@ -503,7 +503,7 @@ Accept: VAD tests on fixtures (speech vs silence vs noise); perf: < 1 ms per 30 
 Short start, stop and error sounds (bundled, < 30 KB each, original), played without blocking capture. Settings › General: "Sound cues" switch (default on), volume, custom sound files (WAV).
 Accept: unit test for cue selection; manual check (HUMAN T-H07 list).
 
-### [ ] T-105 · CLAUDE · Keep audio + playback
+### [x] T-105 · CLAUDE · Keep audio + playback
 Implement `retention.keepAudio`: save each dictation/note recording as 16 kHz mono WAV under the data folder, linked to the transcript; deleted with the transcript and by retention. TranscriptPage: play/pause, scrub, "Open file location". Privacy settings switch (S16).
 Accept: store tests (save, delete cascades, retention); UI test with mocked audio.
 
@@ -519,7 +519,7 @@ Accept: models-crate tests with temp folder; Models page test.
 Second local engine for PCs without a good GPU (Parakeet TDT 0.6B v3, Moonshine base), via sherpa-onnx or transcribe.cpp (spike first, record ADR). Catalogue entries with hashes; recommendation prefers it on CPU-only machines.
 Accept: ADR + engine contract tests + perf-log CPU numbers better than Whisper base on CPU.
 
-### [ ] T-109 · CLAUDE · GPU selection
+### [x] T-109 · CLAUDE · GPU selection
 List GPUs (DXGI + Vulkan device index); Settings › Speech: "Graphics card" (Automatic / each device / CPU only). Passed to whisper `gpu_device`.
 Accept: unit tests for mapping; manual check on this laptop (iGPU + RTX 3050).
 
@@ -531,7 +531,7 @@ Accept: inserter tests for each method/timing with the mock desktop.
 Setting `overlayPosition`: bottom-center (default), top-center, bottom-left, bottom-right, top-left, top-right, hidden. Applied on show; hidden still keeps tray state + sounds.
 Accept: pure position function tests (multi-monitor, taskbar); settings UI test.
 
-### [ ] T-112 · CLAUDE · Tray menu: language and model quick switch
+### [x] T-112 · CLAUDE · Tray menu: language and model quick switch
 Tray submenus "Language" (common list + current) and "Model" (installed), checkmarks on current; changes saved like Settings.
 Accept: tray menu model tests.
 

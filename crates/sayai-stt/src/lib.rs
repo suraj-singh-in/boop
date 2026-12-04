@@ -1,6 +1,7 @@
 //! Speech-to-text providers (local whisper and OpenAI-compatible).
 
 pub mod contract_tests;
+pub mod device;
 pub mod mock;
 pub mod openai_compat;
 pub mod provider;

@@ -121,6 +121,7 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
   get_settings: () => settings,
   update_settings: (a) => Object.assign(settings, a.next),
   preview_cue: () => null,
+  get_session_audio: () => new ArrayBuffer(0),
   get_usage_stats: () => ({
     wordsDictated: 2468,
     dictationMs: 14 * 60_000,
@@ -293,6 +294,10 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
     runtimeCapabilities: ["cpu", "vulkan"],
     confidence: "high",
   }),
+  list_gpus: () => [
+    { index: 0, name: "AMD Radeon(TM) Graphics", vramMb: 512 },
+    { index: 1, name: "NVIDIA GeForce RTX 3050 Laptop GPU", vramMb: 4096 },
+  ],
   list_input_devices: () => [
     { id: "realtek", name: "Microphone Array (Realtek)", isDefault: true },
     { id: "usb", name: "USB Headset", isDefault: false },

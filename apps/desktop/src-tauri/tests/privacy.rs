@@ -254,6 +254,7 @@ fn active() -> ActiveProvider {
         language: Some("en".into()),
         model_id: None,
         text: Default::default(),
+        keep_audio_in: None,
     }
 }
 

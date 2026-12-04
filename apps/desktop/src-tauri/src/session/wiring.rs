@@ -25,9 +25,16 @@ pub struct AppProviders<R: Runtime> {
     /// Read for the cloud disclosure record.
     pub db: crate::app_db::Db,
     /// The loaded whisper provider and the model file it was built for; reused while
-    /// the model stays the same so it stays warm between dictations.
-    whisper: Mutex<Option<(PathBuf, Arc<dyn SpeechProvider>)>>,
+    /// the model and processor stay the same so it stays warm between dictations.
+    whisper: Mutex<Option<WarmWhisper>>,
 }
+
+/// Model file and processor choice the cached provider was built for, plus the provider.
+type WarmWhisper = (
+    PathBuf,
+    sayai_core::settings::ComputeDevice,
+    Arc<dyn SpeechProvider>,
+);
 
 impl<R: Runtime> AppProviders<R> {
     pub fn new(
@@ -49,23 +56,25 @@ impl<R: Runtime> AppProviders<R> {
     fn local(&self, path: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
         use sayai_stt::whisper_local::{Backend, WhisperConfig, WhisperLocalProvider};
         let mut slot = self.whisper.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some((p, provider)) = slot.as_ref() {
-            if *p == path {
+        let settings = self.app.state::<SettingsState>().get();
+        let device = settings.whisper.device;
+        if let Some((p, d, provider)) = slot.as_ref() {
+            if *p == path && *d == device {
                 return Ok(Arc::clone(provider));
             }
         }
-        let settings = self.app.state::<SettingsState>().get();
         let provider: Arc<dyn SpeechProvider> =
             Arc::new(WhisperLocalProvider::new(WhisperConfig {
                 id: WHISPER_PROVIDER_ID.into(),
                 model_path: path.clone(),
                 backend: Backend::Auto,
+                device,
                 threads: settings.whisper.threads,
                 unload_after: std::time::Duration::from_secs(
                     u64::from(settings.whisper.unload_after_idle_minutes) * 60,
                 ),
             })?);
-        *slot = Some((path, Arc::clone(&provider)));
+        *slot = Some((path, device, Arc::clone(&provider)));
         Ok(provider)
     }
 
@@ -113,6 +122,12 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
     fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
         let settings = self.app.state::<SettingsState>().get();
         let language = Some(settings.language.clone()).filter(|l| l != "auto");
+        // T-105: kept recordings live next to the database, only when the user asked.
+        let keep_audio_in = settings
+            .retention
+            .keep_audio
+            .then(|| crate::audio_files::audio_dir(&self.app))
+            .flatten();
         if settings.active_speech_provider_id == WHISPER_PROVIDER_ID {
             let (artifact, path) = self.models.active_model_file()?;
             return Ok(ActiveProvider {
@@ -120,6 +135,7 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
                 language,
                 model_id: Some(artifact),
                 text: settings.text.clone(),
+                keep_audio_in,
             });
         }
         {
@@ -131,6 +147,7 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
             language,
             model_id: None,
             text: settings.text.clone(),
+            keep_audio_in,
         })
     }
 }
@@ -324,6 +341,7 @@ mod wiring_tests {
             language: Some("en".into()),
             model_id: Some("whisper-base-en".into()),
             text: Default::default(),
+            keep_audio_in: None,
         }
     }
 

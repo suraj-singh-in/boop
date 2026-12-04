@@ -95,6 +95,20 @@ export function PrivacySettingsPage() {
             options={RETENTION_OPTIONS}
           />
           <div className="mt-4">
+            <Switch
+              label="Keep audio recordings"
+              description="Save the recording with each dictation and note so you can play it back. Stored only on this computer and deleted with its history item."
+              checked={s.retention.keepAudio}
+              disabled={save.isPending}
+              onCheckedChange={(keepAudio) =>
+                persist(
+                  { ...s, retention: { ...s.retention, keepAudio } },
+                  keepAudio ? "Recordings will be kept." : "New recordings won't be kept.",
+                )
+              }
+            />
+          </div>
+          <div className="mt-4">
             <DeleteAllHistory />
           </div>
         </section>

@@ -6,6 +6,7 @@ import { CircleAlert, Copy, Download, Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
 import { AiPanel } from "@/features/ai/AiPanel";
+import { Recording } from "@/features/history/Recording";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
@@ -276,6 +277,8 @@ export function TranscriptPage() {
           </p>
         )}
       </div>
+
+      <Recording sessionId={d.sessionId} />
 
       <AiPanel
         className="mt-6"

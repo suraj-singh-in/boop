@@ -14,10 +14,13 @@ use std::time::Duration;
 use async_trait::async_trait;
 use sayai_core::domain::{ProcessingLocation, TranscriptSegment};
 use sayai_core::error::{ErrorCode, SayAIError};
+use sayai_core::hardware::GpuDevice;
+use sayai_core::settings::ComputeDevice;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
+use crate::device::{plan, GpuPlan};
 use crate::provider::{SpeechCapabilities, SpeechProvider, TranscribeRequest};
 
 /// whisper.cpp only accepts 16 kHz mono f32.
@@ -35,6 +38,8 @@ pub struct WhisperConfig {
     pub id: String,
     pub model_path: PathBuf,
     pub backend: Backend,
+    /// The user's processor choice (`whisper.device`); `Backend::Cpu` overrides it.
+    pub device: ComputeDevice,
     /// `None` = physical cores − 1 (estimated), at least 1.
     pub threads: Option<u32>,
     pub unload_after: Duration,
@@ -108,6 +113,46 @@ pub fn pick_gpu(candidates: &[GpuCandidate]) -> Option<usize> {
         .map(|(i, _)| i)
 }
 
+/// GPUs as whisper.cpp numbers them, with names for the Settings picker (T-109).
+/// The index is the one `gpu_device` takes. It follows ggml's registry order, which can
+/// differ from the Windows (DXGI) adapter order, so names come from ggml itself.
+pub fn list_gpu_devices() -> Vec<GpuDevice> {
+    use whisper_rs::whisper_rs_sys as sys;
+    let mut out = Vec::new();
+    // SAFETY: read-only queries of ggml's device registry; the description pointer is a
+    // NUL-terminated string owned by ggml, copied before returning.
+    unsafe {
+        for i in 0..sys::ggml_backend_dev_count() {
+            let dev = sys::ggml_backend_dev_get(i);
+            if dev.is_null() {
+                continue;
+            }
+            let kind = sys::ggml_backend_dev_type(dev);
+            if kind != sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_GPU
+                && kind != sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_IGPU
+            {
+                continue;
+            }
+            let desc = sys::ggml_backend_dev_description(dev);
+            let name = if desc.is_null() {
+                "Graphics card".to_string()
+            } else {
+                std::ffi::CStr::from_ptr(desc)
+                    .to_string_lossy()
+                    .into_owned()
+            };
+            let (mut free, mut total) = (0_usize, 0_usize);
+            sys::ggml_backend_dev_memory(dev, &mut free, &mut total);
+            out.push(GpuDevice {
+                index: out.len() as u32,
+                name,
+                vram_mb: (total > 0).then(|| (total / (1024 * 1024)) as u64),
+            });
+        }
+    }
+    out
+}
+
 /// whisper.cpp's GPU list from the ggml backend registry.
 fn gpu_candidates() -> Vec<GpuCandidate> {
     use whisper_rs::whisper_rs_sys as sys;
@@ -149,14 +194,20 @@ fn load(cfg: &WhisperConfig) -> Result<(WhisperContext, &'static str), SayAIErro
         let mut p = WhisperContextParameters::default();
         p.use_gpu(gpu);
         if gpu {
-            if let Some(i) = pick_gpu(&gpu_candidates()) {
+            let found = gpu_candidates();
+            let chosen = match plan(cfg.device, found.len()) {
+                GpuPlan::Gpu(Some(i)) => Some(i),
+                _ => pick_gpu(&found),
+            };
+            if let Some(i) = chosen {
                 p.gpu_device(i as i32);
             }
         }
         WhisperContext::new_with_params(&path, p)
     };
     let gpu_built = cfg!(feature = "vulkan");
-    if cfg.backend == Backend::Auto && gpu_built {
+    let gpu_wanted = cfg.backend == Backend::Auto && cfg.device != ComputeDevice::Cpu;
+    if gpu_wanted && gpu_built {
         if let Ok(ctx) = try_load(true) {
             return Ok((ctx, "vulkan"));
         }
@@ -406,6 +457,7 @@ mod whisper_tests {
             id: "whisper-local".into(),
             model_path: std::env::temp_dir().join("sayai-no-such-model.bin"),
             backend: Backend::Cpu,
+            device: ComputeDevice::Auto,
             threads: Some(1),
             unload_after: Duration::from_secs(1),
         })
@@ -484,6 +536,7 @@ mod whisper_tests {
             id: "whisper-local".into(),
             model_path: model,
             backend: Backend::Auto,
+            device: ComputeDevice::Auto,
             threads: None,
             unload_after: Duration::from_secs(60),
         })

@@ -311,14 +311,26 @@ pub async fn update_transcript_text(
 }
 
 #[tauri::command]
-pub async fn delete_transcript(db: State<'_, Db>, transcript_id: String) -> Result<(), SayAIError> {
-    with_db(&db, move |c| remove_transcript(c, &transcript_id)).await
+pub async fn delete_transcript(
+    app: tauri::AppHandle,
+    db: State<'_, Db>,
+    transcript_id: String,
+) -> Result<(), SayAIError> {
+    with_db(&db, move |c| remove_transcript(c, &transcript_id)).await?;
+    // T-105: its kept recording goes too.
+    crate::audio_files::sweep_app(&app);
+    Ok(())
 }
 
 /// Returns how many sessions were removed. Notes are kept.
 #[tauri::command]
-pub async fn delete_all_history(db: State<'_, Db>) -> Result<u64, SayAIError> {
-    with_db(&db, remove_all).await
+pub async fn delete_all_history(
+    app: tauri::AppHandle,
+    db: State<'_, Db>,
+) -> Result<u64, SayAIError> {
+    let n = with_db(&db, remove_all).await?;
+    crate::audio_files::sweep_app(&app);
+    Ok(n)
 }
 
 /// Writes the export to `path` (chosen by the user in a save dialog); returns the path.

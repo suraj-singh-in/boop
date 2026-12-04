@@ -79,6 +79,12 @@ describe("PrivacySettingsPage (S16)", () => {
     );
   });
 
+  it("keeps audio recordings when asked", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("switch", { name: "Keep audio recordings" }));
+    await waitFor(() => expect(lastSaved()?.retention.keepAudio).toBe(true));
+  });
+
   it("delete all needs the typed word", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Delete all history…" }));

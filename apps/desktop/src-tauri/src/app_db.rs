@@ -75,12 +75,21 @@ pub fn retention_pass(db: &Db) -> Result<RetentionReport, SayAIError> {
 }
 
 /// Runs retention now and then every [`RETENTION_INTERVAL`] for the app's lifetime.
-pub fn start_retention_task(db: Db) {
+/// Each pass also removes kept recordings whose session left History (T-105).
+pub fn start_retention_task(db: Db, audio_dir: Option<std::path::PathBuf>) {
     tauri::async_runtime::spawn(async move {
         loop {
             let pass_db = Arc::clone(&db);
             // Failures are retried on the next pass; history is never lost by a failure.
-            let _ = tauri::async_runtime::spawn_blocking(move || retention_pass(&pass_db)).await;
+            let dir = audio_dir.clone();
+            let _ = tauri::async_runtime::spawn_blocking(move || {
+                let r = retention_pass(&pass_db);
+                if let Some(dir) = dir {
+                    crate::audio_files::sweep(&lock(&pass_db), &dir);
+                }
+                r
+            })
+            .await;
             tokio::time::sleep(RETENTION_INTERVAL).await;
         }
     });

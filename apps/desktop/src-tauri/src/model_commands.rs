@@ -37,6 +37,7 @@ fn internal(e: impl std::fmt::Display) -> SayAIError {
 /// Progress and the final state arrive as events.
 #[tauri::command]
 pub async fn download_model(
+    app: tauri::AppHandle,
     manager: State<'_, Arc<ModelManager>>,
     settings: State<'_, SettingsState>,
     policy: State<'_, Arc<crate::policy::PolicyGate>>,
@@ -68,6 +69,7 @@ pub async fn download_model(
         };
         // The outcome is reported through events and the job row.
         let _ = m.run(&job, &artifact, &version, &root, free, &cancel).await;
+        crate::tray::refresh_menu(&app);
     });
     Ok(job_id)
 }
@@ -97,21 +99,27 @@ pub async fn list_installed_models(
 
 #[tauri::command]
 pub fn activate_model(
+    app: tauri::AppHandle,
     manager: State<'_, Arc<ModelManager>>,
     artifact_id: String,
 ) -> Result<(), SayAIError> {
-    manager.activate(&artifact_id)
+    manager.activate(&artifact_id)?;
+    crate::tray::refresh_menu(&app);
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn delete_model(
+    app: tauri::AppHandle,
     manager: State<'_, Arc<ModelManager>>,
     artifact_id: String,
 ) -> Result<(), SayAIError> {
     let m = Arc::clone(&manager);
-    tauri::async_runtime::spawn_blocking(move || m.delete(&artifact_id))
+    let result = tauri::async_runtime::spawn_blocking(move || m.delete(&artifact_id))
         .await
-        .map_err(internal)?
+        .map_err(internal)?;
+    crate::tray::refresh_menu(&app);
+    result
 }
 
 /// Builds the model manager on the app's database and cleans up after a previous run

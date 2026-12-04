@@ -7,12 +7,14 @@ import { createQueryClient } from "@/app/queryClient";
 import { useToasts } from "@/components/toast/toastStore";
 import type { SpeechProviderInfo, SpeechProviderInput } from "@/lib/ipc/commands";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
+import type { GpuDevice } from "@/lib/ipc/generated/GpuDevice";
 import { emptyForm, formError, hostOf, providerStatus, toInput } from "./speechView";
 import { SpeechSettingsPage } from "./SpeechSettingsPage";
 
 const cmd = vi.hoisted(() => ({
   listSpeechProviders: vi.fn<() => Promise<SpeechProviderInfo[]>>(),
   getSettings: vi.fn<() => Promise<AppSettings>>(),
+  listGpus: vi.fn<() => Promise<GpuDevice[]>>(),
   updateSettings: vi.fn<(s: AppSettings) => Promise<AppSettings>>(),
   saveSpeechProvider: vi.fn<(i: SpeechProviderInput) => Promise<SpeechProviderInfo>>(),
   deleteSpeechProvider: vi.fn<(id: string) => Promise<void>>(),
@@ -52,6 +54,7 @@ const GROQ: SpeechProviderInfo = {
 const SETTINGS = {
   localOnly: false,
   text: { removeFillers: true, vocabulary: ["SayAI"] },
+  whisper: { unloadAfterIdleMinutes: 10, device: { kind: "auto" } },
 } as AppSettings;
 
 function renderPage() {
@@ -76,6 +79,9 @@ beforeEach(() => {
   useToasts.getState().clear();
   cmd.listSpeechProviders.mockResolvedValue([LOCAL, GROQ]);
   cmd.getSettings.mockResolvedValue(SETTINGS);
+  cmd.listGpus.mockResolvedValue([
+    { index: 0, name: "NVIDIA GeForce RTX 3050 Laptop GPU", vramMb: 4096 },
+  ]);
   cmd.saveSpeechProvider.mockImplementation((i) =>
     Promise.resolve({ ...GROQ, id: i.id ?? "new-1", displayName: i.displayName }),
   );
@@ -322,5 +328,38 @@ describe("SpeechSettingsPage (S14)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByText(/at most 48 characters/)).toBeInTheDocument();
     expect(cmd.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("processor: lists automatic, CPU only and each GPU; choosing CPU only saves it", async () => {
+    renderPage();
+    const select = await screen.findByLabelText("Processor");
+    expect(select).toHaveValue("auto");
+    expect(await screen.findByRole("option", { name: "Automatic (recommended)" })).toBeVisible();
+    expect(
+      await screen.findByRole("option", { name: "NVIDIA GeForce RTX 3050 Laptop GPU · 4 GB" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Changing this reloads the speech model.")).toBeInTheDocument();
+    await userEvent.selectOptions(select, "CPU only");
+    await waitFor(() =>
+      expect(cmd.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          whisper: { unloadAfterIdleMinutes: 10, device: { kind: "cpu" } },
+        }),
+      ),
+    );
+  });
+
+  it("processor: choosing a GPU saves its index", async () => {
+    renderPage();
+    const select = await screen.findByLabelText("Processor");
+    await screen.findByRole("option", { name: /RTX 3050/ });
+    await userEvent.selectOptions(select, "gpu:0");
+    await waitFor(() =>
+      expect(cmd.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          whisper: expect.objectContaining({ device: { kind: "gpu", index: 0 } }),
+        }),
+      ),
+    );
   });
 });

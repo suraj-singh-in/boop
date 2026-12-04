@@ -81,6 +81,8 @@ pub struct ActiveProvider {
     pub model_id: Option<String>,
     /// Filler removal and custom words (T-100, T-101).
     pub text: sayai_core::settings::TextSettings,
+    /// Folder for kept recordings when "Keep audio" is on (T-105); `None` keeps nothing.
+    pub keep_audio_in: Option<std::path::PathBuf>,
 }
 
 pub trait ProviderResolver: Send + Sync {
@@ -98,6 +100,7 @@ impl ProviderResolver for FixedProvider {
             language: None,
             model_id: None,
             text: sayai_core::settings::TextSettings::default(),
+            keep_audio_in: None,
         })
     }
 }
@@ -156,6 +159,44 @@ pub struct Coordinator {
     epoch: Instant,
     /// Dictations in a row whose microphone sent only zeros (T-102).
     silent_streak: std::sync::atomic::AtomicU32,
+}
+
+/// The session's recording while it is being written (T-105). Dropped without
+/// [`KeepGuard::keep`] (cancelled, failed, nothing saved), the file is deleted.
+struct KeepGuard(Option<sayai_audio::keep::AudioKeeper>);
+
+impl KeepGuard {
+    fn start(active: &ActiveProvider, id: &str) -> Self {
+        Self(
+            active
+                .keep_audio_in
+                .as_deref()
+                .and_then(|dir| sayai_audio::keep::AudioKeeper::create(dir, id).ok()),
+        )
+    }
+    fn append(&mut self, samples: &[f32]) {
+        // A write failure only loses the recording, never the dictation.
+        if let Some(k) = self.0.as_mut() {
+            if k.append(samples).is_err() {
+                if let Some(k) = self.0.take() {
+                    k.discard();
+                }
+            }
+        }
+    }
+    fn keep(mut self) {
+        if let Some(k) = self.0.take() {
+            let _ = k.finish();
+        }
+    }
+}
+
+impl Drop for KeepGuard {
+    fn drop(&mut self) {
+        if let Some(k) = self.0.take() {
+            k.discard();
+        }
+    }
 }
 
 /// Whisper clean-up, then filler removal when the user keeps it on (T-100).
@@ -521,15 +562,25 @@ impl Coordinator {
         let mut chunk_error: Option<SayAIError> = None;
         let mut speech_ended = false;
         let mut was_paused = false;
-        let cut = |pump: &mut CapturePump, pending: &mut Pending, err: &mut Option<SayAIError>| {
+        // T-105: every chunk goes to the kept recording (speech or not, so playback keeps
+        // its timing); the file is deleted unless the session ends up in History.
+        let mut kept = KeepGuard::start(&active, id);
+        let cut = |pump: &mut CapturePump,
+                   pending: &mut Pending,
+                   err: &mut Option<SayAIError>,
+                   kept: &mut KeepGuard| {
             match pump.take_chunk() {
                 Ok((audio, _)) if audio.is_empty() => {}
-                // T-102: a note pause with no speech costs no transcription.
-                Ok((audio, _)) if !sayai_core::vad::has_speech(&audio, STT_SAMPLE_RATE_HZ) => {}
-                Ok((audio, offset)) => match self.spawn_chunk(id, &active, audio, offset, cancel) {
-                    Ok(h) => pending.push_back(h),
-                    Err(e) => *err = err.take().or(Some(e)),
-                },
+                Ok((audio, offset)) => {
+                    kept.append(&audio);
+                    // T-102: a note pause with no speech costs no transcription.
+                    if sayai_core::vad::has_speech(&audio, STT_SAMPLE_RATE_HZ) {
+                        match self.spawn_chunk(id, &active, audio, offset, cancel) {
+                            Ok(h) => pending.push_back(h),
+                            Err(e) => *err = err.take().or(Some(e)),
+                        }
+                    }
+                }
                 Err(e) => *err = err.take().or(Some(e)),
             }
         };
@@ -569,13 +620,13 @@ impl Coordinator {
                 if paused {
                     // NOTE-02: finish what was said before the pause, keep nothing after.
                     if !was_paused {
-                        cut(&mut pump, &mut pending, &mut chunk_error);
+                        cut(&mut pump, &mut pending, &mut chunk_error, &mut kept);
                     }
                     pump.discard_captured();
                 } else if pump.captured_ms() >= NOTE_CHUNK_MAX_MS
                     || (speech_ended && pump.captured_ms() >= NOTE_CHUNK_MIN_MS)
                 {
-                    cut(&mut pump, &mut pending, &mut chunk_error);
+                    cut(&mut pump, &mut pending, &mut chunk_error, &mut kept);
                 }
                 speech_ended = false;
                 was_paused = paused;
@@ -616,7 +667,7 @@ impl Coordinator {
 
         let result = match mode {
             CaptureMode::Note => {
-                cut(&mut pump, &mut pending, &mut chunk_error);
+                cut(&mut pump, &mut pending, &mut chunk_error, &mut kept);
                 if self.apply(id, CaptureEvent::AudioDone, None) != Some(CaptureStatus::Processing)
                 {
                     return;
@@ -638,6 +689,9 @@ impl Coordinator {
                 if self.apply(id, CaptureEvent::AudioDone, None) != Some(CaptureStatus::Processing)
                 {
                     return;
+                }
+                if let Ok(a) = &audio {
+                    kept.append(a);
                 }
                 match audio {
                     // T-102: nothing was said; never let the model invent text.
@@ -676,7 +730,9 @@ impl Coordinator {
                 return;
             }
         };
-        self.finish(id, &active, segments);
+        if self.finish(id, &active, segments) {
+            kept.keep();
+        }
     }
 
     /// Builds the document, inserts (dictation), saves history, completes.
@@ -741,9 +797,10 @@ impl Coordinator {
             .notice("Nothing was heard. Check your microphone and speak a little closer.");
     }
 
-    fn finish(&self, id: &str, active: &ActiveProvider, segments: Vec<TranscriptSegment>) {
+    /// Returns true when the session is saved to History (its recording is then kept).
+    fn finish(&self, id: &str, active: &ActiveProvider, segments: Vec<TranscriptSegment>) -> bool {
         let Some((_, mode, started_at, duration_ms)) = self.session_info(id) else {
-            return;
+            return false;
         };
         let note_id = self.note_id_of(id);
         let raw: Vec<&str> = segments.iter().map(|s| s.text.as_str()).collect();
@@ -775,6 +832,7 @@ impl Coordinator {
             processing_location: active.provider.location(),
             created_at: now_iso(),
         };
+        let saved = self.deps.history.is_some() && !text.is_empty();
         let save = |insertion: Option<InsertOutcome>| match &self.deps.history {
             Some(h) if !text.is_empty() => h.save(&FinishedSession {
                 id,
@@ -793,7 +851,7 @@ impl Coordinator {
         if mode != CaptureMode::Dictation {
             if let Err(e) = save(None) {
                 self.apply(id, CaptureEvent::TranscribeErr, Some(e));
-                return;
+                return false;
             }
         }
         let status = self.apply(id, CaptureEvent::TranscribeOk, None);
@@ -805,7 +863,7 @@ impl Coordinator {
             });
         }
         if status != Some(CaptureStatus::Inserting) {
-            return;
+            return saved;
         }
         let mut outcome = None;
         if !text.is_empty() {
@@ -824,8 +882,9 @@ impl Coordinator {
             });
         }
         // The text is already in the target app; a history failure must not undo that.
-        let _ = save(outcome);
+        let saved = saved && save(outcome).is_ok();
         self.apply(id, CaptureEvent::InsertDone, None);
+        saved
     }
 }
 
@@ -1104,7 +1163,11 @@ mod tests {
     }
 
     /// A resolver with chosen text settings (T-100/T-101).
-    struct TextResolver(Arc<dyn SpeechProvider>, sayai_core::settings::TextSettings);
+    struct TextResolver(
+        Arc<dyn SpeechProvider>,
+        sayai_core::settings::TextSettings,
+        Option<std::path::PathBuf>,
+    );
     impl ProviderResolver for TextResolver {
         fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
             Ok(ActiveProvider {
@@ -1112,6 +1175,7 @@ mod tests {
                 language: None,
                 model_id: None,
                 text: self.1.clone(),
+                keep_audio_in: self.2.clone(),
             })
         }
     }
@@ -1132,6 +1196,7 @@ mod tests {
                     remove_fillers: false,
                     vocabulary: vec![],
                 },
+                None,
             )),
             mock_source(3_000),
             false,
@@ -1142,6 +1207,66 @@ mod tests {
             off.inserter.lock().unwrap().inserted[0].0,
             "Um, so we start uh now"
         );
+    }
+
+    fn keep_dir(tag: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("sayai-keep-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    fn wav_count(dir: &std::path::Path) -> usize {
+        std::fs::read_dir(dir).map(|r| r.count()).unwrap_or(0)
+    }
+
+    #[test]
+    fn t105_saved_sessions_keep_their_recording_cancelled_ones_do_not() {
+        let dir = keep_dir("saved");
+        let resolver = || {
+            Arc::new(TextResolver(
+                Arc::new(MockSttProvider::new("hello there")),
+                Default::default(),
+                Some(dir.clone()),
+            )) as Arc<dyn ProviderResolver>
+        };
+        let history = Arc::new(RecordingHistory::default());
+        let h = harness_full(resolver(), mock_source(3_000), false, Some(history.clone()));
+        dictate_once(&h);
+        assert_eq!(history.0.lock().unwrap().len(), 1);
+        assert_eq!(wav_count(&dir), 1);
+        let file = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .next()
+            .unwrap()
+            .path();
+        let bytes = std::fs::read(&file).unwrap();
+        let (rate, _, samples) = sayai_core::wav::decode_wav_pcm16(&bytes).unwrap();
+        assert_eq!(rate, 16_000);
+        assert!(samples.len() > 8_000, "about a second of audio");
+
+        // Cancelled: nothing is left behind.
+        h.coordinator.start(CaptureMode::Dictation).unwrap();
+        std::thread::sleep(Duration::from_millis(600));
+        h.coordinator.cancel();
+        wait_for(&h, CaptureStatus::Cancelled);
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(wav_count(&dir), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn t105_keep_audio_off_writes_nothing() {
+        let dir = keep_dir("off");
+        let history = Arc::new(RecordingHistory::default());
+        let h = harness_full(
+            Arc::new(FixedProvider(Arc::new(MockSttProvider::new("hi")))),
+            mock_source(3_000),
+            false,
+            Some(history),
+        );
+        dictate_once(&h);
+        assert_eq!(wav_count(&dir), 0);
     }
 
     #[test]

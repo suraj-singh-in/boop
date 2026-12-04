@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use sayai_core::domain::CaptureStatus;
 use tauri::image::Image;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 /// Id of the single tray icon.
 pub const TRAY_ID: &str = "sayai-tray";
@@ -26,6 +26,83 @@ pub mod menu_id {
     pub const NEW_NOTE: &str = "new_note";
     pub const LOCAL_ONLY: &str = "local_only";
     pub const QUIT: &str = "quit";
+}
+
+const LANG_PREFIX: &str = "lang:";
+const MODEL_PREFIX: &str = "model:";
+const NO_MODELS_ID: &str = "model_none";
+
+/// Languages always offered in the tray, in order.
+const COMMON_LANGUAGES: [&str; 4] = ["en", "hi", "hinglish", "auto"];
+
+/// A click on a dynamic (language or model) item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DynamicChoice {
+    Language(String),
+    Model(String),
+}
+
+/// Parses `lang:<code>` / `model:<artifact id>`; empty payloads are rejected.
+pub fn parse_dynamic_id(id: &str) -> Option<DynamicChoice> {
+    if let Some(code) = id.strip_prefix(LANG_PREFIX) {
+        return (!code.is_empty()).then(|| DynamicChoice::Language(code.to_string()));
+    }
+    let artifact = id.strip_prefix(MODEL_PREFIX)?;
+    (!artifact.is_empty()).then(|| DynamicChoice::Model(artifact.to_string()))
+}
+
+/// Menu id for a language code.
+pub fn language_item_id(code: &str) -> String {
+    format!("{LANG_PREFIX}{code}")
+}
+
+/// Menu id for a model artifact.
+pub fn model_item_id(artifact_id: &str) -> String {
+    format!("{MODEL_PREFIX}{artifact_id}")
+}
+
+/// Human label for a language code; unknown codes show as given.
+pub fn language_label(code: &str) -> String {
+    match code {
+        "en" => "English",
+        "hi" => "Hindi",
+        "hinglish" => "Hinglish (Roman script)",
+        "auto" => "Detect automatically",
+        "es" => "Spanish",
+        "fr" => "French",
+        "de" => "German",
+        "pt" => "Portuguese",
+        "it" => "Italian",
+        "nl" => "Dutch",
+        "ja" => "Japanese",
+        "zh" => "Chinese",
+        other => return other.to_string(),
+    }
+    .to_string()
+}
+
+/// The language codes to list: the common ones, plus the current one if it is another.
+pub fn language_options(current: &str) -> Vec<String> {
+    let mut codes: Vec<String> = COMMON_LANGUAGES.iter().map(|c| c.to_string()).collect();
+    if !current.is_empty() && !codes.iter().any(|c| c == current) {
+        codes.push(current.to_string());
+    }
+    codes
+}
+
+/// Display name for an installed model: catalogue name, or "Custom: …" for dropped-in files.
+fn model_label(artifact_id: &str) -> String {
+    if crate::model_manager::custom::is_custom_id(artifact_id) {
+        return crate::model_manager::custom::custom_display_name(artifact_id);
+    }
+    crate::models::shipped_catalogue()
+        .ok()
+        .and_then(|c| {
+            crate::model_manager::find(&c, artifact_id)
+                .ok()
+                .map(|a| a.display_name.clone())
+        })
+        .unwrap_or_else(|| artifact_id.to_string())
 }
 
 /// What a menu click asks the app to do.
@@ -96,19 +173,7 @@ pub fn build_tray<R: Runtime>(
     local_only: bool,
     on_command: impl Fn(&AppHandle<R>, TrayCommand) + Send + Sync + 'static,
 ) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, menu_id::OPEN, "Open SayAI", true, None::<&str>)?;
-    let new_note = MenuItem::with_id(app, menu_id::NEW_NOTE, "New note", true, None::<&str>)?;
-    let local = CheckMenuItem::with_id(
-        app,
-        menu_id::LOCAL_ONLY,
-        "Local-only",
-        true,
-        local_only,
-        None::<&str>,
-    )?;
-    let sep = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, menu_id::QUIT, "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &new_note, &local, &sep, &quit])?;
+    let menu = build_menu(app, local_only)?;
 
     let on_command = Arc::new(on_command);
     let on_menu = Arc::clone(&on_command);
@@ -120,7 +185,10 @@ pub fn build_tray<R: Runtime>(
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| {
-            if let Some(cmd) = command_for(event.id().as_ref()) {
+            let id: &str = event.id().as_ref();
+            if let Some(choice) = parse_dynamic_id(id) {
+                apply_choice(app, choice);
+            } else if let Some(cmd) = command_for(id) {
                 on_menu(app, cmd);
             }
         })
@@ -136,6 +204,120 @@ pub fn build_tray<R: Runtime>(
         })
         .build(app)?;
     Ok(())
+}
+
+fn build_menu<R: Runtime>(app: &AppHandle<R>, local_only: bool) -> tauri::Result<Menu<R>> {
+    let open = MenuItem::with_id(app, menu_id::OPEN, "Open SayAI", true, None::<&str>)?;
+    let new_note = MenuItem::with_id(app, menu_id::NEW_NOTE, "New note", true, None::<&str>)?;
+    let local = CheckMenuItem::with_id(
+        app,
+        menu_id::LOCAL_ONLY,
+        "Local-only",
+        true,
+        local_only,
+        None::<&str>,
+    )?;
+    let language = language_submenu(app)?;
+    let model = model_submenu(app)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, menu_id::QUIT, "Quit", true, None::<&str>)?;
+    Menu::with_items(
+        app,
+        &[&open, &new_note, &local, &language, &model, &sep, &quit],
+    )
+}
+
+fn language_submenu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
+    let current = app
+        .try_state::<crate::model_root::SettingsState>()
+        .map(|s| s.get().language)
+        .unwrap_or_default();
+    let sub = Submenu::with_id(app, "language_menu", "Language", true)?;
+    for code in language_options(&current) {
+        let item = CheckMenuItem::with_id(
+            app,
+            language_item_id(&code),
+            language_label(&code),
+            true,
+            code == current,
+            None::<&str>,
+        )?;
+        sub.append(&item)?;
+    }
+    Ok(sub)
+}
+
+fn model_submenu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
+    let installed = app
+        .try_state::<Arc<crate::model_manager::ModelManager>>()
+        .and_then(|m| m.list().ok())
+        .unwrap_or_default();
+    let sub = Submenu::with_id(app, "model_menu", "Model", true)?;
+    let mut any = false;
+    for m in installed
+        .iter()
+        .filter(|m| m.status == sayai_core::models_api::InstalledModelStatus::Installed)
+    {
+        any = true;
+        let item = CheckMenuItem::with_id(
+            app,
+            model_item_id(&m.artifact_id),
+            model_label(&m.artifact_id),
+            true,
+            m.is_active,
+            None::<&str>,
+        )?;
+        sub.append(&item)?;
+    }
+    if !any {
+        let none = MenuItem::with_id(
+            app,
+            NO_MODELS_ID,
+            "No models installed",
+            false,
+            None::<&str>,
+        )?;
+        sub.append(&none)?;
+    }
+    Ok(sub)
+}
+
+/// Rebuilds the tray menu from current settings and installed models. No-op without a tray.
+pub fn refresh_menu<R: Runtime>(app: &AppHandle<R>) {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    let local_only = app
+        .try_state::<crate::model_root::SettingsState>()
+        .map(|s| s.get().local_only)
+        .unwrap_or(false);
+    // A failed rebuild keeps the old menu; the next change retries.
+    if let Ok(menu) = build_menu(app, local_only) {
+        let _ = tray.set_menu(Some(menu));
+    }
+}
+
+/// Saves a language or activates a model from a tray click, then re-syncs menu and UI.
+fn apply_choice<R: Runtime>(app: &AppHandle<R>, choice: DynamicChoice) {
+    match choice {
+        DynamicChoice::Language(code) => {
+            if let Some(settings) = app.try_state::<crate::model_root::SettingsState>() {
+                let mut next = settings.get();
+                next.language = code;
+                // Same path as Settings: validate, persist, tell the UI.
+                if settings.replace(next.clone()).is_ok() {
+                    let _ = app.emit(crate::settings_commands::SETTINGS_CHANGED, &next);
+                }
+            }
+        }
+        DynamicChoice::Model(artifact_id) => {
+            if let Some(manager) = app.try_state::<Arc<crate::model_manager::ModelManager>>() {
+                // Failure (model vanished) just leaves the previous model active.
+                let _ = manager.activate(&artifact_id);
+            }
+        }
+    }
+    refresh_menu(app);
 }
 
 /// Swaps icon and tooltip. No-op if the tray does not exist.
@@ -190,6 +372,60 @@ mod tests {
         );
         assert_eq!(command_for(menu_id::QUIT), Some(TrayCommand::Quit));
         assert_eq!(command_for("nope"), None);
+    }
+
+    #[test]
+    fn parses_dynamic_ids() {
+        assert_eq!(
+            parse_dynamic_id("lang:hi"),
+            Some(DynamicChoice::Language("hi".into()))
+        );
+        assert_eq!(
+            parse_dynamic_id("model:custom:ggml-x.bin"),
+            Some(DynamicChoice::Model("custom:ggml-x.bin".into()))
+        );
+        assert_eq!(parse_dynamic_id("lang:"), None);
+        assert_eq!(parse_dynamic_id("model:"), None);
+        assert_eq!(parse_dynamic_id("open"), None);
+        assert_eq!(
+            parse_dynamic_id(&language_item_id("auto")),
+            Some(DynamicChoice::Language("auto".into()))
+        );
+        assert_eq!(
+            parse_dynamic_id(&model_item_id("a")),
+            Some(DynamicChoice::Model("a".into()))
+        );
+        assert_eq!(command_for("lang:en"), None);
+    }
+
+    #[test]
+    fn language_labels() {
+        for (code, label) in [
+            ("en", "English"),
+            ("hi", "Hindi"),
+            ("hinglish", "Hinglish (Roman script)"),
+            ("auto", "Detect automatically"),
+            ("es", "Spanish"),
+            ("fr", "French"),
+            ("de", "German"),
+            ("pt", "Portuguese"),
+            ("it", "Italian"),
+            ("nl", "Dutch"),
+            ("ja", "Japanese"),
+            ("zh", "Chinese"),
+            ("ko", "ko"),
+        ] {
+            assert_eq!(language_label(code), label);
+        }
+    }
+
+    #[test]
+    fn language_options_add_current_when_uncommon() {
+        assert_eq!(language_options("en"), ["en", "hi", "hinglish", "auto"]);
+        assert_eq!(
+            language_options("fr"),
+            ["en", "hi", "hinglish", "auto", "fr"]
+        );
     }
 
     #[test]

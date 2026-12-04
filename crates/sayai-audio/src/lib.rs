@@ -5,6 +5,7 @@
 //! [`CapturePump::finish`] returns 16 kHz mono for speech-to-text.
 
 pub mod device;
+pub mod keep;
 pub mod mix;
 pub mod playback;
 pub mod pump;

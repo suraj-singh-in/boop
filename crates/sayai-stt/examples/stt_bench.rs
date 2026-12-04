@@ -46,6 +46,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         id: "whisper-local".into(),
         model_path: model.clone(),
         backend,
+        device: sayai_core::settings::ComputeDevice::Auto,
         threads: None,
         unload_after: Duration::from_secs(600),
     })?;

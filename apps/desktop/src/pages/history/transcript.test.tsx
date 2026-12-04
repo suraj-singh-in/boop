@@ -11,6 +11,7 @@ import { TranscriptPage } from "./TranscriptPage";
 
 const cmd = vi.hoisted(() => ({
   getTranscript: vi.fn<(id: string) => Promise<TranscriptDocument>>(),
+  getSessionAudio: vi.fn(() => Promise.resolve(new ArrayBuffer(0))),
   updateTranscriptText: vi.fn<(id: string, t: string | null) => Promise<void>>(),
   deleteTranscript: vi.fn<(id: string) => Promise<void>>(),
   exportTranscript: vi.fn<(id: string, f: TranscriptExportFormat, p: string) => Promise<string>>(),

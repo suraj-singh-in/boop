@@ -171,3 +171,6 @@
 2026-12-05 14:30 | T-110 | done      | CLAUDE+SUB | backend by Claude (Shift+Insert, delay before paste); UI by sonnet; fixed: number fields save on blur, not per keystroke
 2026-12-05 14:30 | T-111 | done      | SUBAGENT | sonnet: overlay_origin for 6 positions + hidden, DPI margin, clamped to work area
 2026-12-05 14:30 | T-113 | done      | CLAUDE   | --toggle/--start/--stop/--cancel/--note forwarded via single-instance; --start-hidden
+2026-12-05 16:00 | T-105 | done      | CLAUDE   | Keep audio: AudioKeeper streams 16 kHz WAV per session (notes chunk by chunk), KeepGuard deletes unless saved; sweep removes files whose session left History (delete, delete all, retention, start-up); get_session_audio (binary IPC, live sessions only); player on transcript page; Privacy switch
+2026-12-05 16:00 | T-109 | done      | SUBAGENT | sonnet: ComputeDevice → whisper gpu_device via ggml backend registry (same index), list_gpus, Processor select; provider cache keyed by device. Vulkan build checked; real-device check pending (HUMAN)
+2026-12-05 16:00 | T-112 | done      | SUBAGENT | sonnet: tray Language + Model submenus with checks, refreshed after settings/model changes

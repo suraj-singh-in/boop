@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Plus, X } from "lucide-react";
-import { SETTINGS_QUERY_KEY, SPEECH_PROVIDERS_KEY } from "@/app/queryKeys";
+import { GPUS_KEY, SETTINGS_QUERY_KEY, SPEECH_PROVIDERS_KEY } from "@/app/queryKeys";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
@@ -16,6 +16,7 @@ import {
   acceptProviderDisclosure,
   deleteSpeechProvider,
   getSettings,
+  listGpus,
   listSpeechProviders,
   saveSpeechProvider,
   selectSpeechProvider,
@@ -25,6 +26,7 @@ import {
 import { errorMessage } from "@/lib/ipc/errors";
 import { mergeWords, parseWords, removeWord } from "./customWords";
 import { SettingsTabs } from "./SettingsTabs";
+import { deviceToValue, PROCESSOR_HINT, processorOptions, valueToDevice } from "./speechDevice";
 import {
   emptyForm,
   formError,
@@ -125,6 +127,40 @@ function CustomWords() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** Processor (T-109): automatic, CPU only, or a specific graphics card for local Whisper. */
+function Processor() {
+  const { query, save } = useSettings();
+  const gpus = useQuery({ queryKey: GPUS_KEY, queryFn: listGpus, staleTime: Infinity });
+  if (!query.data) return null;
+  const settings = query.data;
+  const current = settings.whisper.device;
+  return (
+    <section aria-labelledby="processor-title" className="mt-8">
+      <h2 id="processor-title" className="text-lg font-semibold text-text">
+        Local Whisper
+      </h2>
+      <div className="mt-3 max-w-md">
+        <Select
+          label="Processor"
+          hint={PROCESSOR_HINT}
+          value={deviceToValue(current)}
+          disabled={save.isPending}
+          options={processorOptions(gpus.data ?? [], current)}
+          onChange={(e) =>
+            save.mutate(
+              {
+                ...settings,
+                whisper: { ...settings.whisper, device: valueToDevice(e.target.value) },
+              },
+              { onError: (err) => toast.error(errorMessage(err)) },
+            )
+          }
+        />
+      </div>
     </section>
   );
 }
@@ -330,6 +366,7 @@ export function SpeechSettingsPage() {
         </p>
       )}
       {list}
+      <Processor />
       <CustomWords />
 
       <Dialog

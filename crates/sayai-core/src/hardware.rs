@@ -142,6 +142,18 @@ pub struct GpuInfo {
     pub backends: Vec<GpuBackend>,
 }
 
+/// One GPU the speech engine can run on (T-109). `index` is the engine's device index
+/// (the value stored in `whisper.device`), not necessarily the Windows adapter order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GpuDevice {
+    pub index: u32,
+    pub name: String,
+    #[ts(as = "Option<f64>")]
+    pub vram_mb: Option<u64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

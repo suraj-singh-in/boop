@@ -73,6 +73,7 @@ pub fn update_settings(
     }
     // UI windows refresh from this; no listener yet is fine.
     let _ = app.emit(SETTINGS_CHANGED, &next);
+    crate::tray::refresh_menu(&app);
     Ok(next)
 }
 
