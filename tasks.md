@@ -465,7 +465,7 @@ Accept: manual checklist in perf-log + regression tests where possible.
 Measure TEST_PLAN §5 metrics; fix hot spots (model warm-keeping, IPC event rates).
 Accept: perf-log entries; no regression vs Phase 5 baseline.
 
-### [ ] T-095 · CLAUDE · Windows installer
+### [~] T-095 · CLAUDE · Windows installer
 Tauri bundle NSIS + MSI, icons, app metadata, autostart option, uninstall keeps models unless the user chooses to delete them. Code signing documented (certificate is a HUMAN step).
 Accept: installer installs/uninstalls on a clean Windows user profile.
 

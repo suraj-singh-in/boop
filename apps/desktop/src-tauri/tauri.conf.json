@@ -41,13 +41,34 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "SayAI",
+    "copyright": "Copyright © 2026 SayAI",
+    "category": "Productivity",
+    "shortDescription": "Speak and it types — private, on-device dictation for Windows.",
+    "longDescription": "SayAI turns your speech into text in any Windows app. Hold a hotkey, speak, release. Speech recognition runs on your computer; online providers are optional.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
   }
 }
