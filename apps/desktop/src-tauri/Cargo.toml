@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+sayai-ai = { path = "../../../crates/sayai-ai" }
 sayai-audio = { path = "../../../crates/sayai-audio" }
 sayai-core = { path = "../../../crates/sayai-core" }
 sayai-models = { path = "../../../crates/sayai-models" }

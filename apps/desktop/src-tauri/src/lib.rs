@@ -1,5 +1,9 @@
 //! SayAI desktop shell: wires Tauri to the SayAI crates.
 
+pub mod ai_actions;
+#[cfg(test)]
+mod ai_cmd_tests;
+pub mod ai_providers;
 pub mod app_db;
 pub mod benchmark;
 pub mod devices;
@@ -120,7 +124,17 @@ pub fn run() {
             speech_providers::delete_speech_provider,
             speech_providers::test_speech_provider,
             speech_providers::select_speech_provider,
-            speech_providers::accept_provider_disclosure
+            speech_providers::accept_provider_disclosure,
+            ai_providers::list_ai_providers,
+            ai_providers::save_ai_provider,
+            ai_providers::delete_ai_provider,
+            ai_providers::accept_ai_disclosure,
+            ai_providers::select_ai_provider,
+            ai_providers::test_ai_provider,
+            ai_providers::list_ai_models,
+            ai_actions::run_text_action,
+            ai_actions::cancel_text_action,
+            ai_actions::list_ai_results
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
@@ -156,6 +170,17 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("SayAI could not load speech providers: {err}");
         }
     }
+
+    // AI providers: Ollama (built in) and saved ones whose key can be read.
+    let ai_registry = Arc::new(sayai_ai::AiRegistry::new());
+    {
+        let conn = db.lock().unwrap_or_else(|p| p.into_inner());
+        if let Err(err) = ai_providers::load_registry(&conn, secrets.0.as_ref(), &ai_registry) {
+            eprintln!("SayAI could not load AI providers: {err}");
+        }
+    }
+    app.manage(ai_registry);
+    app.manage(Arc::new(ai_actions::RunningActions::default()));
 
     let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
     let device = selected.clone();

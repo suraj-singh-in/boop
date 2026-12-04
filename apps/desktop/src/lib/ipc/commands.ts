@@ -20,10 +20,20 @@ import type { NotesPage } from "@/lib/ipc/generated/NotesPage";
 import type { PageArg } from "@/lib/ipc/generated/PageArg";
 import type { SpeechProviderInfo } from "@/lib/ipc/generated/SpeechProviderInfo";
 import type { SpeechProviderInput } from "@/lib/ipc/generated/SpeechProviderInput";
+import type { AiModelInfo } from "@/lib/ipc/generated/AiModelInfo";
+import type { AiProviderInfo } from "@/lib/ipc/generated/AiProviderInfo";
+import type { AiProviderInput } from "@/lib/ipc/generated/AiProviderInput";
+import type { AiResult } from "@/lib/ipc/generated/AiResult";
+import type { RunTextActionArgs } from "@/lib/ipc/generated/RunTextActionArgs";
 import { SayAIErrorException, toSayAIError } from "@/lib/ipc/errors";
 
 // Generated from sayai-core (ts-rs); re-exported so pages import command types from one place.
 export type {
+  AiModelInfo,
+  AiProviderInfo,
+  AiProviderInput,
+  AiResult,
+  RunTextActionArgs,
   HistoryEntry,
   Note,
   NoteListItem,
@@ -279,4 +289,52 @@ export function pauseCapture(): Promise<void> {
 
 export function resumeCapture(): Promise<void> {
   return call("resume_capture");
+}
+
+// AI providers and actions (T-084). Keys go to the vault and never come back.
+export function listAiProviders(): Promise<AiProviderInfo[]> {
+  return call("list_ai_providers");
+}
+
+/** The key is sent once to the backend vault; do not keep it in UI state afterwards. */
+export function saveAiProvider(input: AiProviderInput): Promise<AiProviderInfo> {
+  return call("save_ai_provider", { input });
+}
+
+export function deleteAiProvider(id: string): Promise<void> {
+  return call("delete_ai_provider", { id });
+}
+
+/** Records the user's OK on the online-provider disclosure (D1). */
+export function acceptAiDisclosure(id: string): Promise<void> {
+  return call("accept_ai_disclosure", { id });
+}
+
+export function selectAiProvider(id: string): Promise<void> {
+  return call("select_ai_provider", { id });
+}
+
+/** Lists the provider's models; sends no user text. */
+export function testAiProvider(id: string): Promise<void> {
+  return call("test_ai_provider", { id });
+}
+
+export function listAiModels(id: string): Promise<AiModelInfo[]> {
+  return call("list_ai_models", { id });
+}
+
+/** Starts an action; output arrives as ai_delta, then ai_completed or ai_failed. */
+export function runTextAction(args: RunTextActionArgs): Promise<string> {
+  return call("run_text_action", { args });
+}
+
+export function cancelTextAction(requestId: string): Promise<boolean> {
+  return call("cancel_text_action", { requestId });
+}
+
+export function listAiResults(
+  sourceType: "transcript" | "note",
+  sourceId: string,
+): Promise<AiResult[]> {
+  return call("list_ai_results", { sourceType, sourceId });
 }

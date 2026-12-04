@@ -155,3 +155,40 @@ mod tests {
         assert!(AudioLevel::from_dbfs(None, -100.0, -100.0).rms < 1e-4);
     }
 }
+
+/// Streamed text of an AI action.
+pub const AI_DELTA: &str = "ai_delta";
+/// An AI action finished; `result_id` is set when it was saved.
+pub const AI_COMPLETED: &str = "ai_completed";
+/// An AI action failed (not sent for a cancelled one).
+pub const AI_FAILED: &str = "ai_failed";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AiDelta {
+    pub request_id: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AiCompleted {
+    pub request_id: String,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub result_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub usage: Option<crate::ai::TokenUsage>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AiFailed {
+    pub request_id: String,
+    pub error: crate::error::SayAIError,
+}

@@ -6,6 +6,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::ai::TextAction;
 use crate::domain::{CaptureMode, ProcessingLocation};
 
 /// Requested page of history.
@@ -140,6 +141,114 @@ pub struct SpeechProviderInfo {
     pub is_active: bool,
     /// True when no disclosure is needed (local) or the user accepted it (SECURITY_PRIVACY §6).
     pub disclosure_accepted: bool,
+}
+
+/// What the UI sends when saving an AI provider (Settings → AI). `api_key` is write-only.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AiProviderInput {
+    /// Omit to create (`ollama` edits the built-in Ollama entry).
+    #[serde(default)]
+    #[ts(optional)]
+    pub id: Option<String>,
+    #[ts(type = r#""openai_compatible_chat" | "anthropic""#)]
+    pub kind: String,
+    pub display_name: String,
+    /// OpenAI-compatible only; defaults to Ollama on this computer.
+    #[serde(default)]
+    #[ts(optional)]
+    pub base_url: Option<String>,
+    pub cleanup_model: String,
+    pub general_model: String,
+    /// Write-only. Omit or leave empty to keep the stored key.
+    #[serde(default, skip_serializing)]
+    #[ts(optional)]
+    pub api_key: Option<String>,
+}
+
+impl fmt::Debug for AiProviderInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AiProviderInput")
+            .field("id", &self.id)
+            .field("kind", &self.kind)
+            .field("display_name", &self.display_name)
+            .field("base_url", &self.base_url)
+            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
+            .finish_non_exhaustive()
+    }
+}
+
+/// An AI provider as Settings → AI shows it. Never the key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AiProviderInfo {
+    pub id: String,
+    #[ts(type = r#""openai_compatible_chat" | "anthropic""#)]
+    pub kind: String,
+    pub display_name: String,
+    pub base_url: Option<String>,
+    pub cleanup_model: String,
+    pub general_model: String,
+    #[ts(type = r#""local" | "cloud""#)]
+    pub location: String,
+    pub has_key: bool,
+    pub key_mask: Option<String>,
+    /// The default for AI actions (`activeAiProviderId`).
+    pub is_active: bool,
+    /// False for an online provider whose disclosure (D1) is still unconfirmed.
+    pub disclosure_accepted: bool,
+}
+
+/// `run_text_action` arguments.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RunTextActionArgs {
+    /// Defaults to the active AI provider.
+    #[serde(default)]
+    #[ts(optional)]
+    pub provider_id: Option<String>,
+    pub action: TextAction,
+    pub text: String,
+    #[serde(default)]
+    #[ts(optional)]
+    pub instructions: Option<String>,
+    /// Defaults to the provider's cleanup or general model.
+    #[serde(default)]
+    #[ts(optional)]
+    pub model_id: Option<String>,
+    /// Where the result is saved (`transcript` or `note`); omit to not save it.
+    #[serde(default)]
+    #[ts(optional, type = r#""transcript" | "note""#)]
+    pub source_type: Option<String>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub source_id: Option<String>,
+}
+
+/// A saved AI result (`ai_results`), listed under the AI panel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AiResult {
+    pub id: String,
+    pub source_type: String,
+    pub source_id: String,
+    pub action: TextAction,
+    /// `id@version` of the prompt template.
+    pub prompt_template: String,
+    pub instructions: Option<String>,
+    pub provider_id: String,
+    pub model_id: String,
+    pub processing_location: ProcessingLocation,
+    pub output_text: String,
+    #[ts(type = "number | null")]
+    pub input_tokens: Option<u64>,
+    #[ts(type = "number | null")]
+    pub output_tokens: Option<u64>,
+    pub created_at: String,
 }
 
 #[cfg(test)]

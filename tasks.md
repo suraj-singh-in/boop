@@ -417,7 +417,7 @@ Accept: `cargo test -p sayai-ai openai_chat`.
 `sayai-ai/src/anthropic.rs`: Messages API with streaming (`message_start`, `content_block_delta`, `message_delta` usage, `message_stop`, `error`), headers, model IDs from config, error mapping (AI-01/02). wiremock tests.
 Accept: `cargo test -p sayai-ai anthropic`.
 
-### [ ] T-084 · LOCAL · AI commands
+### [x] T-084 · LOCAL · AI commands
 `list_ai_providers`, `save_ai_provider`, `delete_ai_provider`, `test_ai_provider`, `list_ai_models`, `run_text_action` (returns requestId, emits deltas, stores `ai_results`), `cancel_text_action`. All through PolicyGate.
 Accept: `cargo test -p sayai-desktop ai_cmd`.
 
