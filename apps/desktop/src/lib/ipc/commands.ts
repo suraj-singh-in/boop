@@ -183,8 +183,15 @@ export function deleteNote(id: string): Promise<void> {
 }
 
 /** Writes the note to an absolute `.md` or `.txt` path; resolves to the path written. */
-export function exportNote(id: string, format: "md" | "txt", path: string): Promise<string> {
-  return call("export_note", { id, format, path });
+/** Writes the note (transcript, typed notes, AI results) to `path`. `aiResultIds` limits
+ * which AI results are included; omit for all. */
+export function exportNote(
+  id: string,
+  format: "md" | "txt",
+  path: string,
+  aiResultIds?: string[],
+): Promise<string> {
+  return call("export_note", { id, format, path, aiResultIds: aiResultIds ?? null });
 }
 
 export type TranscriptExportFormat = "txt" | "md" | "json" | "srt" | "vtt";

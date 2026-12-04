@@ -69,6 +69,114 @@ pub fn to_markdown(title: &str, meta: &ExportMeta, segments: &[TranscriptSegment
     out
 }
 
+/// One AI result included in a note export.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoteAiSection {
+    /// Action name as shown in the app, e.g. "Summarize".
+    pub label: String,
+    pub model_id: String,
+    pub text: String,
+}
+
+/// Everything a note export contains (T-089).
+#[derive(Debug, Clone, PartialEq)]
+pub struct NoteExport<'a> {
+    pub title: &'a str,
+    pub created_at: &'a str,
+    pub updated_at: &'a str,
+    /// Metadata of the linked recording, if any.
+    pub recording: Option<&'a ExportMeta>,
+    pub transcript: &'a [TranscriptSegment],
+    pub typed_notes: &'a str,
+    pub ai: &'a [NoteAiSection],
+}
+
+fn note_title(n: &NoteExport) -> String {
+    let t = n.title.trim();
+    if t.is_empty() {
+        "Untitled note".to_string()
+    } else {
+        t.to_string()
+    }
+}
+
+fn transcript_lines(n: &NoteExport, bold: bool) -> Vec<String> {
+    n.transcript
+        .iter()
+        .filter(|s| !s.text.trim().is_empty())
+        .map(|s| match s.start_ms {
+            Some(ms) if bold => format!("**[{}]** {}", short_marker(ms), s.text.trim()),
+            Some(ms) => format!("[{}] {}", short_marker(ms), s.text.trim()),
+            None => s.text.trim().to_string(),
+        })
+        .collect()
+}
+
+/// Markdown note: title, metadata, timestamped transcript, typed notes, then each
+/// AI result as its own section. Empty parts are left out.
+pub fn note_markdown(n: &NoteExport) -> String {
+    let mut out = format!("# {}\n\n", note_title(n));
+    out.push_str(&format!(
+        "- Created: {}\n- Updated: {}\n",
+        n.created_at, n.updated_at
+    ));
+    if let Some(m) = n.recording {
+        out.push_str(&format!("- Recorded with: {}", m.provider_id));
+        if let Some(model) = &m.model_id {
+            out.push_str(&format!(" ({model})"));
+        }
+        out.push('\n');
+        if let Some(lang) = &m.language {
+            out.push_str(&format!("- Language: {lang}\n"));
+        }
+    }
+    let lines = transcript_lines(n, true);
+    if !lines.is_empty() {
+        out.push_str("\n## Transcript\n\n");
+        out.push_str(&lines.join("\n\n"));
+        out.push('\n');
+    }
+    if !n.typed_notes.trim().is_empty() {
+        out.push_str("\n## Notes\n\n");
+        out.push_str(n.typed_notes.trim());
+        out.push('\n');
+    }
+    for a in n.ai.iter().filter(|a| !a.text.trim().is_empty()) {
+        out.push_str(&format!(
+            "\n## {} ({})\n\n{}\n",
+            a.label,
+            a.model_id,
+            a.text.trim()
+        ));
+    }
+    out
+}
+
+/// Plain-text note: the same parts without Markdown markers.
+pub fn note_text(n: &NoteExport) -> String {
+    let mut out = format!("{}\n\n", note_title(n));
+    let lines = transcript_lines(n, false);
+    if !lines.is_empty() {
+        out.push_str("Transcript\n\n");
+        out.push_str(&lines.join("\n"));
+        out.push_str("\n\n");
+    }
+    if !n.typed_notes.trim().is_empty() {
+        out.push_str("Notes\n\n");
+        out.push_str(n.typed_notes.trim());
+        out.push_str("\n\n");
+    }
+    for a in n.ai.iter().filter(|a| !a.text.trim().is_empty()) {
+        out.push_str(&format!(
+            "{} ({})\n\n{}\n\n",
+            a.label,
+            a.model_id,
+            a.text.trim()
+        ));
+    }
+    format!("{}\n", out.trim_end())
+}
+
 /// Pretty JSON of the whole document (camelCase).
 pub fn to_json(doc: &TranscriptDocument) -> Result<String, SayAIError> {
     serde_json::to_string_pretty(doc).map_err(|e| invalid(format!("JSON export failed: {e}")))
@@ -138,6 +246,95 @@ pub fn to_vtt(segments: &[TranscriptSegment]) -> Result<String, SayAIError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn nseg(seq: u32, text: &str, start: Option<u64>) -> TranscriptSegment {
+        TranscriptSegment {
+            id: format!("g{seq}"),
+            session_id: "s".into(),
+            sequence: seq,
+            text: text.into(),
+            start_ms: start,
+            end_ms: None,
+            speaker_id: None,
+            confidence: None,
+            is_final: true,
+        }
+    }
+
+    #[test]
+    fn export_note_markdown_has_every_part_in_order() {
+        let meta = ExportMeta {
+            created_at: "2026-12-04T10:00:00Z".into(),
+            language: Some("en".into()),
+            provider_id: "whisper-local".into(),
+            model_id: Some("whisper-small-en".into()),
+        };
+        let segs = [
+            nseg(0, "We met.", Some(0)),
+            nseg(1, " ", Some(500)),
+            nseg(2, "Ship Friday.", Some(65_000)),
+        ];
+        let ai = [NoteAiSection {
+            label: "Summarize".into(),
+            model_id: "gpt-oss:20b".into(),
+            text: "- Ship on Friday\n".into(),
+        }];
+        let md = note_markdown(&NoteExport {
+            title: "Standup",
+            created_at: "2026-12-04T10:00:00Z",
+            updated_at: "2026-12-04T10:30:00Z",
+            recording: Some(&meta),
+            transcript: &segs,
+            typed_notes: "- ship it\n",
+            ai: &ai,
+        });
+        assert_eq!(
+            md,
+            "# Standup\n\n- Created: 2026-12-04T10:00:00Z\n- Updated: 2026-12-04T10:30:00Z\n\
+             - Recorded with: whisper-local (whisper-small-en)\n- Language: en\n\
+             \n## Transcript\n\n**[00:00]** We met.\n\n**[01:05]** Ship Friday.\n\
+             \n## Notes\n\n- ship it\n\
+             \n## Summarize (gpt-oss:20b)\n\n- Ship on Friday\n"
+        );
+    }
+
+    #[test]
+    fn export_note_leaves_out_empty_parts() {
+        let md = note_markdown(&NoteExport {
+            title: "  ",
+            created_at: "c",
+            updated_at: "u",
+            recording: None,
+            transcript: &[],
+            typed_notes: "  ",
+            ai: &[],
+        });
+        assert_eq!(md, "# Untitled note\n\n- Created: c\n- Updated: u\n");
+    }
+
+    #[test]
+    fn export_note_text_has_no_markdown_markers() {
+        let segs = [nseg(0, "Hello", Some(3_000))];
+        let ai = [NoteAiSection {
+            label: "Action items".into(),
+            model_id: "m".into(),
+            text: "- [ ] call".into(),
+        }];
+        let txt = note_text(&NoteExport {
+            title: "T",
+            created_at: "c",
+            updated_at: "u",
+            recording: None,
+            transcript: &segs,
+            typed_notes: "typed",
+            ai: &ai,
+        });
+        assert_eq!(
+            txt,
+            "T\n\nTranscript\n\n[00:03] Hello\n\nNotes\n\ntyped\n\nAction items (m)\n\n- [ ] call\n"
+        );
+        assert!(!txt.contains("**") && !txt.contains("## "));
+    }
     use crate::domain::ProcessingLocation;
 
     fn seg(seq: u32, text: &str, start: Option<u64>, end: Option<u64>) -> TranscriptSegment {

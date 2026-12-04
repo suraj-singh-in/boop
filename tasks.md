@@ -437,7 +437,7 @@ Accept: page tests.
 Notes hotkey (optional), AI panel in note editor, insert results into note body; 30-min accelerated test (NOTE-01) for memory bounds.
 Accept: integration test + manual 10-minute real note.
 
-### [ ] T-089 · LOCAL · Export notes with AI results
+### [x] T-089 · LOCAL · Export notes with AI results
 Markdown export includes title, metadata, transcript with timestamps, typed notes, and selected AI results as sections.
 Accept: `cargo test -p sayai-core export_note`.
 

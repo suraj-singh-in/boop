@@ -1,7 +1,7 @@
 import { HISTORY_KEY } from "@/app/queryKeys";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
+import { CircleAlert, Mic, Pause, Play, Square, Download, Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
 import { AiPanel } from "@/features/ai/AiPanel";
@@ -12,7 +12,15 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration } from "@/lib/format/duration";
-import { deleteNote, getNote, getTranscript, updateNote, type Note } from "@/lib/ipc/commands";
+import { save } from "@tauri-apps/plugin-dialog";
+import {
+  deleteNote,
+  exportNote,
+  getNote,
+  getTranscript,
+  updateNote,
+  type Note,
+} from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { segmentTime } from "@/pages/history/transcriptView";
 import {
@@ -145,6 +153,25 @@ function NoteEditor({ note }: { note: Note }) {
     },
   });
 
+  const doExport = useMutation({
+    mutationFn: async () => {
+      const path = await save({
+        defaultPath: `${(title.trim() || "note").replace(/[<>:"/\\|?*]/g, " ").trim()}.md`,
+        filters: [
+          { name: "Markdown", extensions: ["md"] },
+          { name: "Text", extensions: ["txt"] },
+        ],
+      });
+      if (!path) return null;
+      const format = path.toLowerCase().endsWith(".txt") ? "txt" : "md";
+      return exportNote(note.id, format, path);
+    },
+    onSuccess: (written) => {
+      if (written) toast.success(`Exported to ${written}`);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
   const copySegment = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -184,6 +211,15 @@ function NoteEditor({ note }: { note: Note }) {
           <span aria-live="polite" className="text-xs text-text-muted" data-testid="save-status">
             {saveLabel(status)}
           </span>
+          <Button
+            variant="ghost"
+            icon={<Download className="h-4 w-4" />}
+            loading={doExport.isPending}
+            disabled={recording}
+            onClick={() => doExport.mutate()}
+          >
+            Export…
+          </Button>
           <Button
             variant="ghost"
             icon={<Trash2 className="h-4 w-4" />}

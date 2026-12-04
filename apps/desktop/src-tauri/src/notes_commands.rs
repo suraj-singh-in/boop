@@ -125,6 +125,67 @@ fn export_err(msg: impl Into<String>) -> SayAIError {
     SayAIError::new(ErrorCode::InvalidExport, msg)
 }
 
+/// The export text for a note (T-089): title, metadata, the linked recording's
+/// timestamped transcript, typed notes, and the chosen AI results (`None` = all).
+pub fn render_note(
+    conn: &Connection,
+    note: &NoteRow,
+    format: &str,
+    ai_result_ids: Option<&[String]>,
+) -> Result<String, SayAIError> {
+    use sayai_core::export::{note_markdown, note_text, ExportMeta, NoteAiSection, NoteExport};
+    let doc = match &note.transcript_id {
+        Some(t) => sayai_store::repo::history::get(conn, t)?,
+        None => None,
+    };
+    let meta = doc.as_ref().map(|d| ExportMeta {
+        created_at: d.created_at.clone(),
+        language: d.language.clone(),
+        provider_id: d.provider_id.clone(),
+        model_id: d.model_id.clone(),
+    });
+    let mut segments = doc.as_ref().map(|d| d.segments.clone()).unwrap_or_default();
+    segments.sort_by_key(|s| s.sequence);
+    let mut results = crate::ai_actions::results_for(conn, "note", &note.id)?;
+    // Oldest first reads like the note grew.
+    results.reverse();
+    let ai: Vec<NoteAiSection> = results
+        .into_iter()
+        .filter(|r| ai_result_ids.is_none_or(|ids| ids.contains(&r.id)))
+        .map(|r| NoteAiSection {
+            label: action_label(r.action).to_string(),
+            model_id: r.model_id,
+            text: r.output_text,
+        })
+        .collect();
+    let export = NoteExport {
+        title: &note.title,
+        created_at: &note.created_at,
+        updated_at: &note.updated_at,
+        recording: meta.as_ref(),
+        transcript: &segments,
+        typed_notes: &note.body_markdown,
+        ai: &ai,
+    };
+    match format {
+        "md" => Ok(note_markdown(&export)),
+        "txt" => Ok(note_text(&export)),
+        other => Err(export_err(format!("unknown export format: {other}"))),
+    }
+}
+
+fn action_label(a: sayai_core::ai::TextAction) -> &'static str {
+    use sayai_core::ai::TextAction;
+    match a {
+        TextAction::Cleanup => "Clean up",
+        TextAction::Summarize => "Summary",
+        TextAction::ExtractActions => "Action items",
+        TextAction::Rewrite => "Rewrite",
+        TextAction::Outline => "Outline",
+        TextAction::Custom => "AI result",
+    }
+}
+
 /// Writes the note as `md` or `txt` to an absolute path (atomically); returns the path.
 pub fn export_note_db(
     conn: &Connection,
@@ -132,12 +193,19 @@ pub fn export_note_db(
     format: &str,
     path: &str,
 ) -> Result<String, SayAIError> {
+    export_note_with(conn, id, format, path, None)
+}
+
+/// Like [`export_note_db`], with only the chosen AI results.
+pub fn export_note_with(
+    conn: &Connection,
+    id: &str,
+    format: &str,
+    path: &str,
+    ai_result_ids: Option<&[String]>,
+) -> Result<String, SayAIError> {
     let note = get_note_db(conn, id)?;
-    let text = match format {
-        "md" => format!("# {}\n\n{}", note.title, note.body_markdown),
-        "txt" => format!("{}\n\n{}", note.title, note.body_markdown),
-        other => return Err(export_err(format!("unknown export format: {other}"))),
-    };
+    let text = render_note(conn, &note, format, ai_result_ids)?;
     if !is_absolute_path(path) {
         return Err(SayAIError::new(
             ErrorCode::InvalidPath,
@@ -239,8 +307,12 @@ pub async fn export_note(
     id: String,
     format: String,
     path: String,
+    ai_result_ids: Option<Vec<String>>,
 ) -> Result<String, SayAIError> {
-    with_db(&db, move |c| export_note_db(c, &id, &format, &path)).await
+    with_db(&db, move |c| {
+        export_note_with(c, &id, &format, &path, ai_result_ids.as_deref())
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -351,15 +423,111 @@ mod notes_cmd {
         let dir = temp_dir();
         let md = dir.join("n.md").to_string_lossy().into_owned();
         assert_eq!(export_note_db(&c, &n.id, "md", &md).unwrap(), md);
-        assert_eq!(
-            std::fs::read_to_string(&md).unwrap(),
-            "# Title\n\nBody text"
-        );
+        let written = std::fs::read_to_string(&md).unwrap();
+        assert!(written.starts_with("# Title\n\n- Created: "), "{written}");
+        assert!(written.ends_with("\n## Notes\n\nBody text\n"), "{written}");
         let txt = dir.join("n.txt").to_string_lossy().into_owned();
         export_note_db(&c, &n.id, "txt", &txt).unwrap();
-        assert_eq!(std::fs::read_to_string(&txt).unwrap(), "Title\n\nBody text");
+        assert_eq!(
+            std::fs::read_to_string(&txt).unwrap(),
+            "Title\n\nNotes\n\nBody text\n"
+        );
         assert!(!dir.join("n.txt.tmp").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn export_note_includes_recording_and_chosen_ai_results() {
+        use sayai_core::ai::TextAction;
+        use sayai_core::domain::{
+            CaptureMode, ProcessingLocation, TranscriptDocument, TranscriptSegment,
+        };
+        use sayai_store::repo::history::{self, NewSession};
+        let mut c = conn();
+        let session = NewSession {
+            id: "s1".into(),
+            mode: CaptureMode::Note,
+            provider_id: "whisper-local".into(),
+            processing_location: ProcessingLocation::Local,
+            started_at: Some("2026-12-04T10:00:00.000Z".into()),
+            ended_at: None,
+            duration_ms: Some(70_000),
+            model_id: Some("whisper-small-en".into()),
+            language: Some("en".into()),
+            input_device_name: None,
+            insertion_outcome: None,
+            target_app: None,
+        };
+        let seg = |seq: u32, text: &str, ms: u64| TranscriptSegment {
+            id: format!("g{seq}"),
+            session_id: "s1".into(),
+            sequence: seq,
+            text: text.into(),
+            start_ms: Some(ms),
+            end_ms: None,
+            speaker_id: None,
+            confidence: None,
+            is_final: true,
+        };
+        let doc = TranscriptDocument {
+            id: "t1".into(),
+            session_id: "s1".into(),
+            raw_text: "we met ship friday".into(),
+            normalized_text: "We met. Ship Friday.".into(),
+            polished_text: None,
+            edited_text: None,
+            language: Some("en".into()),
+            segments: vec![seg(1, "Ship Friday.", 65_000), seg(0, "We met.", 0)],
+            provider_id: "whisper-local".into(),
+            model_id: Some("whisper-small-en".into()),
+            processing_location: ProcessingLocation::Local,
+            created_at: "2026-12-04T10:01:10.000Z".into(),
+        };
+        history::save_completed(&mut c, &session, &doc).unwrap();
+        let n = create_note_db(&c, "Standup", "- typed", Some("s1"), Some("t1")).unwrap();
+        let args = |action: TextAction| crate::ai_actions::RunTextActionArgs {
+            provider_id: None,
+            action,
+            text: "x".into(),
+            instructions: None,
+            model_id: None,
+            source_type: Some("note".into()),
+            source_id: Some(n.id.clone()),
+        };
+        let out = |t: &str| crate::ai_actions::Outcome {
+            text: t.into(),
+            usage: None,
+        };
+        let keep = crate::ai_actions::save_result(
+            &c,
+            &args(TextAction::Summarize),
+            "ollama",
+            "gpt-oss:20b",
+            ProcessingLocation::Local,
+            &out("- Ship on Friday"),
+        )
+        .unwrap()
+        .unwrap();
+        crate::ai_actions::save_result(
+            &c,
+            &args(TextAction::Outline),
+            "ollama",
+            "gpt-oss:20b",
+            ProcessingLocation::Local,
+            &out("# Outline"),
+        )
+        .unwrap();
+
+        let all = render_note(&c, &n, "md", None).unwrap();
+        assert!(all.contains("- Recorded with: whisper-local (whisper-small-en)"));
+        assert!(all.contains("## Transcript\n\n**[00:00]** We met.\n\n**[01:05]** Ship Friday.\n"));
+        assert!(all.contains("## Notes\n\n- typed\n"));
+        assert!(
+            all.contains("## Summary (gpt-oss:20b)") && all.contains("## Outline (gpt-oss:20b)")
+        );
+        let chosen = render_note(&c, &n, "md", Some(&[keep])).unwrap();
+        assert!(chosen.contains("## Summary (gpt-oss:20b)\n\n- Ship on Friday\n"));
+        assert!(!chosen.contains("## Outline"));
     }
 
     #[test]

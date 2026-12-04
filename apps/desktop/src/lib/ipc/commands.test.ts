@@ -227,6 +227,14 @@ describe("notes commands", () => {
       id: "n1",
       format: "md",
       path: String.raw`C:\a.md`,
+      aiResultIds: null,
+    });
+    await exportNote("n1", "txt", String.raw`C:\a.txt`, ["r1"]);
+    expect(mockInvoke).toHaveBeenLastCalledWith("export_note", {
+      id: "n1",
+      format: "txt",
+      path: String.raw`C:\a.txt`,
+      aiResultIds: ["r1"],
     });
   });
 });
