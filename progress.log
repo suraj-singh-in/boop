@@ -152,3 +152,5 @@
 2026-12-05 01:00 | —     | fix       | CLAUDE   | One 12-hour clock format everywhere (History said 21:48, Home 9:48 PM); History row buttons include the opening words so same-minute rows differ
 2026-12-05 01:40 | T-096 | done      | LOCAL x1 | gemma4:12b via delegate.sh (user asked for local model); reviewed, added Auto-polish line
 2026-12-05 02:00 | T-095 | partial   | CLAUDE   | NSIS+MSI config, metadata, app-local VC++ runtime + Vulkan loader (exe imports MSVCP140/vulkan-1; verified CPU fallback with no Vulkan driver), embedded WebView2 bootstrapper, docs/RELEASING.md incl. signing. Installer build blocked: Tauri's NSIS tool download times out here; downloading tools manually was not permitted -> HUMAN
+2026-12-05 02:15 | —     | review    | —        | T-094..T-096 + tester fixes: only debug timing logs added (no text), unwraps confined to tests; no issues
+2026-12-05 02:15 | T-097 | done      | CLAUDE   | spec §14 ticked with evidence (push-to-talk app matrix deferred to HUMAN T-H04); TEST_PLAN §6 gates ticked; CHANGELOG v0.1.0

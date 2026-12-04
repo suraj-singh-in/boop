@@ -473,7 +473,7 @@ Accept: installer installs/uninstalls on a clean Windows user profile.
 `docs/user/getting-started.md`, `troubleshooting.md` (mic permission, hotkey conflicts, elevated apps, Vulkan issues, Ollama), `privacy.md` (plain language).
 Accept: Claude review.
 
-### [ ] T-097 · CLAUDE · Release checklist
+### [x] T-097 · CLAUDE · Release checklist
 Tick `docs/spec.md` §14 and TEST_PLAN §6; write `CHANGELOG.md` v0.1.0.
 Accept: all boxes ticked or explicitly deferred with reason.
 

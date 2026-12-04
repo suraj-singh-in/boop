@@ -89,10 +89,10 @@ Numeric release thresholds are set after the Phase 5 baseline, not before.
 
 ## 6. Release gates
 
-- No failing automated test; no critical privacy/security finding.
-- No data corruption in interrupted-download and restart tests.
-- No duplicate insertion in CAP-01/02/STT-03.
-- Local-only verified with mock-provider call counts.
-- Every catalogue entry has verified size, SHA-256, source and license.
-- Supported platform list published honestly (Windows only for MVP).
-- All user-facing errors reviewed for clarity and recovery action.
+- [x] No failing automated test; no critical privacy/security finding. _(check.sh green 2026-12-05)_
+- [x] No data corruption in interrupted-download and restart tests. _(T-036, T-046)_
+- [x] No duplicate insertion in CAP-01/02/STT-03. _(coordinator tests; single-instance guard)_
+- [x] Local-only verified with mock-provider call counts. _(PRIV-01)_
+- [x] Every catalogue entry has verified size, SHA-256, source and license. _(T-030 test)_
+- [x] Supported platform list published honestly (Windows only for MVP). _(CHANGELOG, docs/user)_
+- [x] All user-facing errors reviewed for clarity and recovery action. _(T-078 error copy table)_

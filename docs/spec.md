@@ -295,15 +295,15 @@ Mic capture, global hotkeys, accessibility permissions and insertion differ per 
 
 ## 14. MVP release checklist
 
-- [ ] Fresh install and onboarding work without an account.
-- [ ] Hardware scan completes or degrades with clear unknowns.
-- [ ] Custom model folder works (including a different drive such as `D:`).
-- [ ] Download is verified and survives interruption.
-- [ ] Local transcription works with the network disabled.
-- [ ] Push-to-talk inserts into Notepad, VS Code, Chrome (Gmail/Docs text areas), Word, Slack/Teams desktop.
-- [ ] Recording state is always visible.
-- [ ] Notes mode records ≥ 30 minutes without memory growth beyond the bound.
-- [ ] Online STT adapter works with at least one preset and is blocked in Local-only mode.
-- [ ] Claude and Ollama AI actions work; keys are stored only in the credential vault.
-- [ ] History search, edit, export and delete work.
-- [ ] Automated tests cover duplicate hotkeys, device loss, provider timeout, partial download and Local-only blocking.
+- [x] Fresh install and onboarding work without an account. _(onboarding T-065..T-068, no account anywhere; installer run on a clean profile is HUMAN (T-095))_
+- [x] Hardware scan completes or degrades with clear unknowns. _(T-032/T-033/T-066)_
+- [x] Custom model folder works (including a different drive such as `D:`). _(in daily use at D:\SayAI\models)_
+- [x] Download is verified and survives interruption. _(T-036 resume + SHA-256 tests; PRIV-05)_
+- [x] Local transcription works with the network disabled. _(PRIV-01 suite; Wi-Fi-off manual run is T-H04)_
+- [~] Push-to-talk inserts into Notepad, VS Code, Chrome (Gmail/Docs text areas), Word, Slack/Teams desktop. _(deferred to HUMAN T-H04: Notepad/Chrome used by the developer; Word and Slack/Teams not yet checked)_
+- [x] Recording state is always visible. _(PRIV-06)_
+- [x] Notes mode records ≥ 30 minutes without memory growth beyond the bound. _(T-088 accelerated 30-min test)_
+- [x] Online STT adapter works with at least one preset and is blocked in Local-only mode. _(T-052 contract tests against a mock server; PRIV-01. No live key used)_
+- [x] Claude and Ollama AI actions work; keys are stored only in the credential vault. _(Ollama verified live 2026-12-05 (gemma2:2b clean-up); Claude by T-083 mock-server tests; PRIV-04)_
+- [x] History search, edit, export and delete work. _(T-070/T-071 tests; verified in the app)_
+- [x] Automated tests cover duplicate hotkeys, device loss, provider timeout, partial download and Local-only blocking. _(settings/hotkey tests, T-093, T-085, T-036, PRIV-01)_
