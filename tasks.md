@@ -445,7 +445,7 @@ Accept: `cargo test -p sayai-core export_note`.
 
 ## Phase 8 — Hardening and release (T-090 – T-099)
 
-### [ ] T-090 · CLAUDE · Logging setup
+### [x] T-090 · CLAUDE · Logging setup
 `tracing` with rolling files in app log dir, redaction layer (T-018), no transcript/prompt logging (enforced by a test that runs a dictation with a marker phrase and scans logs).
 Accept: `cargo test -p sayai-desktop logging_privacy`.
 

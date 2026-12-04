@@ -10,6 +10,7 @@ pub mod devices;
 pub mod hardware;
 pub mod history_commands;
 pub mod hotkeys;
+pub mod logging;
 pub mod mic_test;
 pub mod model_commands;
 pub mod model_manager;
@@ -144,7 +145,14 @@ pub fn run() {
     }
 }
 
+/// Keeps the log writer alive (dropping it flushes and closes the file).
+pub struct LogGuard(pub Option<tracing_appender::non_blocking::WorkerGuard>);
+
 fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    if let Ok(dir) = app.path().app_log_dir() {
+        app.manage(LogGuard(logging::init(&dir)));
+    }
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "SayAI starting");
     // The database lives in the app-data folder; models live in the chosen model folder.
     // A database from a newer SayAI is refused here and the app exits with the message.
     let db = app_db::open(&app.path().app_data_dir()?)?;
@@ -167,7 +175,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     {
         let conn = db.lock().unwrap_or_else(|p| p.into_inner());
         if let Err(err) = speech_providers::load_registry(&conn, secrets.0.as_ref(), &registry) {
-            eprintln!("SayAI could not load speech providers: {err}");
+            tracing::warn!(%err, "could not load speech providers");
         }
     }
 
@@ -176,7 +184,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     {
         let conn = db.lock().unwrap_or_else(|p| p.into_inner());
         if let Err(err) = ai_providers::load_registry(&conn, secrets.0.as_ref(), &ai_registry) {
-            eprintln!("SayAI could not load AI providers: {err}");
+            tracing::warn!(%err, "could not load AI providers");
         }
     }
     app.manage(Arc::clone(&ai_registry));
@@ -236,14 +244,14 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         trigger_handler(app, &coordinator, settings.hotkeys.mode),
     ) {
         // Settings shows the hotkey problem; the app still runs.
-        eprintln!("SayAI hotkey unavailable: {err}");
+        tracing::warn!(%err, "dictation hotkey unavailable");
     }
     if let Err(err) = hotkeys.apply_note(
         app,
         settings.hotkeys.note.as_deref(),
         note_handler(&coordinator),
     ) {
-        eprintln!("SayAI notes hotkey unavailable: {err}");
+        tracing::warn!(%err, "notes hotkey unavailable");
     }
 
     tray::build_tray(app, settings.local_only, |app, command| match command {
@@ -277,7 +285,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Mutex::new(hotkeys));
     // Keep the Windows login entry in step with the saved setting (e.g. after reinstall).
     if let Err(err) = settings_commands::apply_launch_at_login(app, settings.ui.launch_at_login) {
-        eprintln!("SayAI could not update launch at login: {err}");
+        tracing::warn!(%err, "could not update launch at login");
     }
     Ok(())
 }

@@ -247,6 +247,15 @@ impl Coordinator {
             }
             let state = self.snapshot(s);
             drop(guard);
+            // Ids, statuses and error codes only: never transcript text (T-090).
+            tracing::info!(
+                target: "capture",
+                session = id,
+                mode = ?state.mode,
+                status = ?state.status,
+                error = ?state.error.as_ref().map(|e| e.code),
+                "capture state"
+            );
             self.deps.events.capture_state(&state);
             return Some(state.status);
         }
