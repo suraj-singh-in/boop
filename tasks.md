@@ -409,7 +409,7 @@ Accept: `cargo test -p sayai-ai`.
 `sayai-core/src/prompts.rs`: templates per API_CONTRACTS §3.3 with id@version, delimiter wrapping, builder functions; tests that transcript text is always inside delimiters.
 Accept: `cargo test -p sayai-core prompts`.
 
-### [ ] T-082 · LOCAL · OpenAI-compatible chat adapter (Ollama)
+### [x] T-082 · LOCAL · OpenAI-compatible chat adapter (Ollama)
 `sayai-ai/src/openai_chat.rs`: `/chat/completions` streaming SSE parsing (`data:` lines, `[DONE]`), `/models` listing, error mapping (AI-03). wiremock tests.
 Accept: `cargo test -p sayai-ai openai_chat`.
 

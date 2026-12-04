@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 sayai-core = { path = "../sayai-core" }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
@@ -19,3 +20,4 @@ workspace = true
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+wiremock = "0.6"

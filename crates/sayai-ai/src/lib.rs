@@ -1,9 +1,12 @@
 //! AI providers for polish and notes actions (API_CONTRACTS §3).
 
 pub mod contract_tests;
+pub mod http;
 pub mod mock;
+pub mod openai_chat;
 pub mod provider;
 pub mod registry;
+pub mod sse;
 
 pub use mock::MockAiProvider;
 pub use provider::{
