@@ -179,7 +179,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("SayAI could not load AI providers: {err}");
         }
     }
-    app.manage(ai_registry);
+    app.manage(Arc::clone(&ai_registry));
     app.manage(Arc::new(ai_actions::RunningActions::default()));
 
     let selected = SelectedDevice(Arc::new(Mutex::new(settings.input_device_id.clone())));
@@ -220,6 +220,12 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         history: Some(Arc::new(session::wiring::DbHistory {
             app: app.clone(),
             db: Arc::clone(&db),
+        })),
+        polisher: Some(Arc::new(session::wiring::AppPolisher {
+            app: app.clone(),
+            db: Arc::clone(&db),
+            registry: Arc::clone(&ai_registry),
+            policy: Arc::clone(&policy),
         })),
     });
 

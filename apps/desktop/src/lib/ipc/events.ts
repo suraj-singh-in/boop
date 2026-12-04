@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { AiCompleted } from "@/lib/ipc/generated/AiCompleted";
 import type { AiDelta } from "@/lib/ipc/generated/AiDelta";
 import type { AiFailed } from "@/lib/ipc/generated/AiFailed";
+import type { Notice } from "@/lib/ipc/generated/Notice";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { AudioLevel } from "@/lib/ipc/generated/AudioLevel";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
@@ -16,6 +17,8 @@ export interface EventMap {
   insertion_result: InsertionResultEvent;
   transcript_completed: TranscriptCompleted;
   transcript_final: TranscriptFinal;
+  /** Short message for the user (polish skipped or timed out…). */
+  notice: Notice;
   ai_delta: AiDelta;
   ai_completed: AiCompleted;
   ai_failed: AiFailed;

@@ -10,7 +10,9 @@ use sayai_store::repo::{history, notes};
 use sayai_stt::{ProviderRegistry, SpeechProvider};
 use tauri::{AppHandle, Manager, Runtime};
 
-use super::coordinator::{ActiveProvider, FinishedSession, HistorySink, ProviderResolver};
+use super::coordinator::{
+    ActiveProvider, FinishedSession, HistorySink, PolishFuture, Polisher, ProviderResolver,
+};
 use crate::model_manager::{ModelManager, WHISPER_PROVIDER_ID};
 use crate::model_root::SettingsState;
 
@@ -148,6 +150,63 @@ pub fn check_disclosure(
 }
 
 /// Saves finished sessions to the database, honouring the retention setting.
+/// Auto-polish for the app: the decision uses saved settings and the AI provider's
+/// location and disclosure; the cleanup runs on that provider's cleanup model.
+pub struct AppPolisher<R: Runtime> {
+    pub app: AppHandle<R>,
+    pub db: crate::app_db::Db,
+    pub registry: Arc<sayai_ai::AiRegistry>,
+    pub policy: Arc<crate::policy::PolicyGate>,
+}
+
+impl<R: Runtime> Polisher for AppPolisher<R> {
+    fn decide(&self, mode: CaptureMode, text: &str) -> sayai_core::polish::PolishDecision {
+        let settings = self.app.state::<SettingsState>().get();
+        let row = settings.auto_polish.provider_id.as_deref().and_then(|id| {
+            let conn = self.db.lock().unwrap_or_else(|p| p.into_inner());
+            crate::ai_providers::ai_row(&conn, id).ok()
+        });
+        sayai_core::polish::decide(&sayai_core::polish::PolishInputs {
+            settings: &settings,
+            mode,
+            provider_location: row.as_ref().map(crate::ai_providers::row_location),
+            disclosure_accepted: row.as_ref().is_some_and(crate::ai_providers::row_disclosed),
+            text,
+        })
+    }
+
+    fn polish(&self, provider_id: &str, text: &str) -> PolishFuture {
+        let prepared = {
+            let conn = self.db.lock().unwrap_or_else(|p| p.into_inner());
+            crate::ai_providers::prepare(&conn, &self.registry, &self.policy, provider_id, true)
+        };
+        let language =
+            Some(self.app.state::<SettingsState>().get().language).filter(|l| l != "auto");
+        let text = text.to_string();
+        Box::pin(async move {
+            let (provider, row) = prepared?;
+            let req = sayai_ai::TextActionRequest {
+                action: sayai_core::ai::TextAction::Cleanup,
+                // Clean-up output is about as long as the input.
+                max_output_tokens: u32::try_from(text.len() / 2 + 256)
+                    .unwrap_or(4096)
+                    .min(8192),
+                text,
+                instructions: None,
+                language,
+                model_id: crate::ai_providers::model_for(&row, sayai_core::ai::TextAction::Cleanup),
+            };
+            let (out, _) = sayai_ai::run_to_text(
+                provider.as_ref(),
+                req,
+                tokio_util::sync::CancellationToken::new(),
+            )
+            .await?;
+            Ok(out)
+        })
+    }
+}
+
 pub struct DbHistory<R: Runtime> {
     pub app: AppHandle<R>,
     pub db: crate::app_db::Db,

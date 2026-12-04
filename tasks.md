@@ -421,7 +421,7 @@ Accept: `cargo test -p sayai-ai anthropic`.
 `list_ai_providers`, `save_ai_provider`, `delete_ai_provider`, `test_ai_provider`, `list_ai_models`, `run_text_action` (returns requestId, emits deltas, stores `ai_results`), `cancel_text_action`. All through PolicyGate.
 Accept: `cargo test -p sayai-desktop ai_cmd`.
 
-### [ ] T-085 · CLAUDE · Auto-polish in coordinator
+### [x] T-085 · CLAUDE · Auto-polish in coordinator
 Use T-057 decision; run cleanup with timeout (default 8 s; on timeout insert normalized text and notify); store `polished_text`.
 Accept: integration tests incl. AI-04 + timeout path.
 

@@ -192,3 +192,13 @@ pub struct AiFailed {
     pub request_id: String,
     pub error: crate::error::SayAIError,
 }
+
+/// A short, non-blocking message for the user (e.g. "Polish skipped: …"). Shown as a toast.
+pub const NOTICE: &str = "notice";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Notice {
+    pub message: String,
+}

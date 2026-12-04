@@ -76,7 +76,7 @@ fn ai_rows(conn: &Connection) -> Result<Vec<ProviderConfigRow>, SayAIError> {
     Ok(rows)
 }
 
-fn ai_row(conn: &Connection, id: &str) -> Result<ProviderConfigRow, SayAIError> {
+pub fn ai_row(conn: &Connection, id: &str) -> Result<ProviderConfigRow, SayAIError> {
     ai_rows(conn)?
         .into_iter()
         .find(|r| r.id == id)

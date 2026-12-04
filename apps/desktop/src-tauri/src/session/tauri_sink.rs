@@ -30,6 +30,15 @@ impl<R: Runtime> TauriSink<R> {
 }
 
 impl<R: Runtime> EventSink for TauriSink<R> {
+    fn notice(&self, message: &str) {
+        let _ = self.app.emit(
+            sayai_core::events::NOTICE,
+            sayai_core::events::Notice {
+                message: message.to_string(),
+            },
+        );
+    }
+
     fn capture_state(&self, state: &CaptureState) {
         // Emit failures only mean no window is listening yet.
         let _ = self.app.emit(CAPTURE_STATE_CHANGED, state);

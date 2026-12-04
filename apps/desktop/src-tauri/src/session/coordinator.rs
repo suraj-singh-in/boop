@@ -52,6 +52,23 @@ pub trait EventSink: Send + Sync {
     fn transcript_completed(&self, event: &TranscriptCompleted);
     /// A finished segment (notes stream these while recording).
     fn transcript_final(&self, _event: &TranscriptFinal) {}
+    /// A short message for the user (e.g. polish skipped or timed out).
+    fn notice(&self, _message: &str) {}
+}
+
+/// How long Auto-polish may take before the original text is inserted (T-085).
+pub const POLISH_TIMEOUT: Duration = Duration::from_secs(8);
+
+pub type PolishFuture =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, SayAIError>> + Send>>;
+
+/// Auto-polish: whether to clean a finished transcript with an AI provider, and doing it.
+pub trait Polisher: Send + Sync {
+    fn decide(&self, mode: CaptureMode, text: &str) -> sayai_core::polish::PolishDecision;
+    fn polish(&self, provider_id: &str, text: &str) -> PolishFuture;
+    fn timeout(&self) -> Duration {
+        POLISH_TIMEOUT
+    }
 }
 
 /// The speech provider a session uses, resolved when it starts.
@@ -115,6 +132,8 @@ pub struct CoordinatorDeps {
     pub policy: Arc<crate::policy::PolicyGate>,
     /// `None` keeps nothing (tests, or before the database is ready).
     pub history: Option<Arc<dyn HistorySink>>,
+    /// `None` never polishes.
+    pub polisher: Option<Arc<dyn Polisher>>,
 }
 
 struct Session {
@@ -572,6 +591,46 @@ impl Coordinator {
     }
 
     /// Builds the document, inserts (dictation), saves history, completes.
+    /// Auto-polish (T-085): the cleaned text, or `None` to use the normalized text.
+    /// Skips, failures and the timeout leave the original text and tell the user why.
+    fn polish(&self, mode: CaptureMode, text: &str) -> Option<String> {
+        use sayai_core::polish::PolishDecision;
+        let p = self.deps.polisher.as_ref()?;
+        match p.decide(mode, text) {
+            PolishDecision::Skip(reason) => {
+                if let Some(n) = reason.notice() {
+                    self.deps.events.notice(n);
+                }
+                None
+            }
+            PolishDecision::Run { provider_id } => {
+                let fut = p.polish(&provider_id, text);
+                let limit = p.timeout();
+                match self
+                    .deps
+                    .runtime
+                    // The timer must be created inside the runtime.
+                    .block_on(async move { tokio::time::timeout(limit, fut).await })
+                {
+                    Ok(Ok(t)) if !t.trim().is_empty() => Some(t.trim().to_string()),
+                    Ok(Ok(_)) => None,
+                    Ok(Err(_)) => {
+                        self.deps
+                            .events
+                            .notice("Polish failed, so the original text was used.");
+                        None
+                    }
+                    Err(_) => {
+                        self.deps
+                            .events
+                            .notice("Polish took too long, so the original text was used.");
+                        None
+                    }
+                }
+            }
+        }
+    }
+
     fn finish(&self, id: &str, active: &ActiveProvider, segments: Vec<TranscriptSegment>) {
         let Some((_, mode, started_at, duration_ms)) = self.session_info(id) else {
             return;
@@ -579,13 +638,16 @@ impl Coordinator {
         let note_id = self.note_id_of(id);
         let raw: Vec<&str> = segments.iter().map(|s| s.text.as_str()).collect();
         let raw = raw.join(" ");
-        let text = normalize_transcript(&raw);
+        let normalized = normalize_transcript(&raw);
+        let polished = self.polish(mode, &normalized);
+        // What the user gets: the polished text when there is one.
+        let text = polished.clone().unwrap_or_else(|| normalized.clone());
         let doc = TranscriptDocument {
             id: uuid::Uuid::new_v4().to_string(),
             session_id: id.to_string(),
             raw_text: raw,
-            normalized_text: text.clone(),
-            polished_text: None,
+            normalized_text: normalized,
+            polished_text: polished,
             edited_text: None,
             language: active.language.clone(),
             segments,
@@ -662,14 +724,17 @@ mod tests {
         inserted: Mutex<Vec<InsertionResultEvent>>,
         completed: Mutex<Vec<TranscriptCompleted>>,
         finals: Mutex<Vec<TranscriptFinal>>,
+        notices: Mutex<Vec<String>>,
     }
 
-    /// (mode, normalized text, insertion outcome, segment start times) per save.
+    /// (mode, normalized text, insertion outcome, segment start times, note id,
+    /// polished text) per save.
     type SavedSession = (
         CaptureMode,
         String,
         Option<InsertOutcome>,
         Vec<u64>,
+        Option<String>,
         Option<String>,
     );
 
@@ -686,12 +751,17 @@ mod tests {
                 s.insertion,
                 starts,
                 s.note_id.map(str::to_string),
+                s.doc.polished_text.clone(),
             ));
             Ok(())
         }
     }
 
     impl EventSink for RecordingSink {
+        fn notice(&self, message: &str) {
+            self.notices.lock().unwrap().push(message.to_string());
+        }
+
         fn transcript_final(&self, event: &TranscriptFinal) {
             self.finals.lock().unwrap().push(event.clone());
         }
@@ -739,6 +809,16 @@ mod tests {
         local_only: bool,
         history: Option<Arc<dyn HistorySink>>,
     ) -> Harness {
+        harness_polish(providers, source, local_only, history, None)
+    }
+
+    fn harness_polish(
+        providers: Arc<dyn ProviderResolver>,
+        source: SourceFactory,
+        local_only: bool,
+        history: Option<Arc<dyn HistorySink>>,
+        polisher: Option<Arc<dyn Polisher>>,
+    ) -> Harness {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_time()
@@ -754,6 +834,7 @@ mod tests {
             runtime: rt.handle().clone(),
             policy: Arc::new(crate::policy::PolicyGate::new(local_only)),
             history,
+            polisher,
         });
         Harness {
             coordinator,
@@ -1016,6 +1097,144 @@ mod tests {
             Box::new(MockAudioSource::from_samples(samples.clone(), 48_000).realtime(true))
                 as Box<dyn AudioSource>
         })
+    }
+
+    /// A polisher with a fixed decision and reply, for T-085.
+    struct TestPolisher {
+        decision: sayai_core::polish::PolishDecision,
+        reply: Result<String, SayAIError>,
+        delay: Duration,
+    }
+
+    impl Polisher for TestPolisher {
+        fn decide(&self, _mode: CaptureMode, _text: &str) -> sayai_core::polish::PolishDecision {
+            self.decision.clone()
+        }
+        fn polish(&self, _provider_id: &str, _text: &str) -> PolishFuture {
+            let (reply, delay) = (self.reply.clone(), self.delay);
+            Box::pin(async move {
+                tokio::time::sleep(delay).await;
+                reply
+            })
+        }
+        fn timeout(&self) -> Duration {
+            Duration::from_millis(300)
+        }
+    }
+
+    fn polish_run(polisher: TestPolisher) -> (Harness, Arc<RecordingHistory>) {
+        let history = Arc::new(RecordingHistory::default());
+        let h = harness_polish(
+            Arc::new(FixedProvider(Arc::new(MockSttProvider::new(
+                "um so send the report",
+            )))),
+            mock_source(3_000),
+            false,
+            Some(history.clone()),
+            Some(Arc::new(polisher)),
+        );
+        h.coordinator
+            .handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(600));
+        h.coordinator
+            .handle_trigger(HotkeyMode::Hold, TriggerSignal::Released);
+        wait_for(&h, CaptureStatus::Completed);
+        (h, history)
+    }
+
+    fn run_polish(reply: Result<String, SayAIError>, delay_ms: u64) -> TestPolisher {
+        TestPolisher {
+            decision: sayai_core::polish::PolishDecision::Run {
+                provider_id: "ollama".into(),
+            },
+            reply,
+            delay: Duration::from_millis(delay_ms),
+        }
+    }
+
+    #[test]
+    fn polish_inserts_and_saves_the_cleaned_text() {
+        let (h, history) = polish_run(run_polish(Ok("Send the report.".into()), 0));
+        assert_eq!(h.inserter.lock().unwrap().inserted[0].0, "Send the report.");
+        assert_eq!(
+            h.sink.completed.lock().unwrap()[0].display_text,
+            "Send the report."
+        );
+        let saved = history.0.lock().unwrap();
+        assert_eq!(saved[0].1, "Um so send the report", "normalized kept");
+        assert_eq!(saved[0].5.as_deref(), Some("Send the report."));
+        assert!(h.sink.notices.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn ai_04_local_only_with_claude_skips_polish_with_a_notice() {
+        use sayai_core::polish::{decide, PolishInputs};
+        let mut settings = sayai_core::settings::AppSettings::defaults(r"C:\m", "en");
+        settings.local_only = true;
+        settings.auto_polish.enabled = true;
+        settings.auto_polish.provider_id = Some("claude".into());
+        let decision = decide(&PolishInputs {
+            settings: &settings,
+            mode: CaptureMode::Dictation,
+            provider_location: Some(sayai_core::domain::ProcessingLocation::Cloud),
+            disclosure_accepted: true,
+            text: "um so send the report",
+        });
+        let (h, history) = polish_run(TestPolisher {
+            decision,
+            reply: Ok("must not be used".into()),
+            delay: Duration::ZERO,
+        });
+        assert_eq!(
+            h.inserter.lock().unwrap().inserted[0].0,
+            "Um so send the report"
+        );
+        assert_eq!(history.0.lock().unwrap()[0].5, None);
+        let notices = h.sink.notices.lock().unwrap();
+        assert_eq!(notices.len(), 1);
+        assert!(
+            notices[0].to_lowercase().contains("local-only"),
+            "{notices:?}"
+        );
+    }
+
+    #[test]
+    fn polish_timeout_inserts_the_original_and_says_so() {
+        let (h, history) = polish_run(run_polish(Ok("too late".into()), 2_000));
+        assert_eq!(
+            h.inserter.lock().unwrap().inserted[0].0,
+            "Um so send the report"
+        );
+        assert_eq!(history.0.lock().unwrap()[0].5, None);
+        assert!(h.sink.notices.lock().unwrap()[0].contains("too long"));
+    }
+
+    #[test]
+    fn polish_failure_inserts_the_original_and_says_so() {
+        let err = SayAIError::new(ErrorCode::AiProviderUnavailable, "Ollama isn't running.");
+        let (h, _) = polish_run(run_polish(Err(err), 0));
+        assert_eq!(
+            h.inserter.lock().unwrap().inserted[0].0,
+            "Um so send the report"
+        );
+        assert!(h.sink.notices.lock().unwrap()[0].contains("Polish failed"));
+    }
+
+    #[test]
+    fn polish_disabled_is_silent() {
+        let (h, _) = polish_run(TestPolisher {
+            decision: sayai_core::polish::PolishDecision::Skip(
+                sayai_core::polish::SkipReason::Disabled,
+            ),
+            reply: Ok("x".into()),
+            delay: Duration::ZERO,
+        });
+        assert_eq!(
+            h.inserter.lock().unwrap().inserted[0].0,
+            "Um so send the report"
+        );
+        assert!(h.sink.notices.lock().unwrap().is_empty());
     }
 
     fn with_history(
