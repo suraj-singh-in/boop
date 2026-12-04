@@ -69,6 +69,7 @@ export function AiSettingsPage() {
   const [showErr, setShowErr] = useState(false);
   const [disclose, setDisclose] = useState<{ p: AiProviderInfo; then: () => void } | null>(null);
   const [status, setStatus] = useState<Record<string, "ok" | string>>({});
+  const [toRemove, setToRemove] = useState<AiProviderInfo | null>(null);
 
   const formModels = useQuery({
     queryKey: ["ai-models", form?.id ?? ""],
@@ -112,6 +113,7 @@ export function AiSettingsPage() {
   const remove = useMutation({
     mutationFn: (id: string) => deleteAiProvider(id),
     onSuccess: () => {
+      setToRemove(null);
       refresh();
       toast.success("Provider removed. Its key was deleted from this computer.");
     },
@@ -201,6 +203,7 @@ export function AiSettingsPage() {
                       variant="secondary"
                       size="sm"
                       disabled={(cloud && localOnly) || select.isPending}
+                      aria-label={`Set ${p.displayName} as default`}
                       onClick={() => withDisclosure(p, () => select.mutate(p.id))}
                     >
                       Set as default
@@ -211,6 +214,7 @@ export function AiSettingsPage() {
                     size="sm"
                     disabled={cloud && localOnly}
                     loading={test.isPending && test.variables === p.id}
+                    aria-label={cloud ? `Test ${p.displayName}` : undefined}
                     onClick={() => test.mutate(p.id)}
                   >
                     {cloud ? "Test" : "Check Ollama"}
@@ -218,6 +222,7 @@ export function AiSettingsPage() {
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label={`Edit ${p.displayName}`}
                     onClick={() => {
                       setShowErr(false);
                       setForm(aiFormFrom(p));
@@ -230,7 +235,8 @@ export function AiSettingsPage() {
                       variant="ghost"
                       size="sm"
                       disabled={p.isActive}
-                      onClick={() => remove.mutate(p.id)}
+                      aria-label={`Remove ${p.displayName}`}
+                      onClick={() => setToRemove(p)}
                     >
                       Remove
                     </Button>
@@ -427,6 +433,27 @@ export function AiSettingsPage() {
           </dl>
         )}
       </Dialog>
+
+      <Dialog
+        open={toRemove !== null}
+        onOpenChange={(open) => !open && setToRemove(null)}
+        title={`Remove ${toRemove?.displayName ?? "provider"}?`}
+        description="Its API key is deleted from this computer."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setToRemove(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={remove.isPending}
+              onClick={() => toRemove && remove.mutate(toRemove.id)}
+            >
+              Remove
+            </Button>
+          </>
+        }
+      />
     </>
   );
 }

@@ -95,6 +95,7 @@ export function GeneralSettingsPage() {
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label="Remove Notes hotkey"
                 onClick={() =>
                   update(
                     (x) => ({ ...x, hotkeys: { ...x.hotkeys, note: undefined } }),

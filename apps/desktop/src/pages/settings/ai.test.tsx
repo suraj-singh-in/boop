@@ -117,7 +117,7 @@ describe("AiSettingsPage (S15)", () => {
     expect(
       within(o).getByText(/Clean-up: gemma4:12b · Other actions: gpt-oss:20b/),
     ).toBeInTheDocument();
-    expect(within(o).queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(within(o).queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
     await userEvent.click(within(o).getByRole("button", { name: "Check Ollama" }));
     expect(await within(o).findByText("Ollama is running.")).toBeInTheDocument();
     cmd.testAiProvider.mockRejectedValue(
@@ -130,7 +130,7 @@ describe("AiSettingsPage (S15)", () => {
   it("edits Ollama with model dropdowns from /models", async () => {
     renderPage();
     const o = await screen.findByRole("listitem", { name: "Ollama (this computer)" });
-    await userEvent.click(within(o).getByRole("button", { name: "Edit" }));
+    await userEvent.click(within(o).getByRole("button", { name: "Edit Ollama (this computer)" }));
     const dialog = screen.getByRole("dialog", { name: "Edit Ollama" });
     const cleanup = await within(dialog).findByRole("combobox", { name: "Model for clean-up" });
     await userEvent.selectOptions(cleanup, "llama3.2:3b");
@@ -169,12 +169,23 @@ describe("AiSettingsPage (S15)", () => {
     const c = await screen.findByRole("listitem", { name: "Claude" });
     expect(within(c).getByText(/key sk-ant-…WXYZ/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add Claude" })).not.toBeInTheDocument();
-    await userEvent.click(within(c).getByRole("button", { name: "Set as default" }));
+    await userEvent.click(within(c).getByRole("button", { name: "Set Claude as default" }));
     const d1 = screen.getByRole("dialog", { name: "Send text to Claude?" });
     expect(d1).toHaveTextContent("api.anthropic.com");
     await userEvent.click(within(d1).getByRole("button", { name: "I understand" }));
     await waitFor(() => expect(cmd.selectAiProvider).toHaveBeenCalledWith("claude"));
     expect(cmd.acceptAiDisclosure).toHaveBeenCalledWith("claude");
+  });
+
+  it("removing a provider asks first, because its key is deleted", async () => {
+    cmd.listAiProviders.mockResolvedValue([OLLAMA, CLAUDE]);
+    renderPage();
+    const c = await screen.findByRole("listitem", { name: "Claude" });
+    await userEvent.click(within(c).getByRole("button", { name: "Remove Claude" }));
+    expect(cmd.deleteAiProvider).not.toHaveBeenCalled();
+    const d = screen.getByRole("dialog", { name: "Remove Claude?" });
+    await userEvent.click(within(d).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(cmd.deleteAiProvider).toHaveBeenCalledWith("claude"));
   });
 
   it("Auto-polish toggles on with a provider and warns about cloud", async () => {
@@ -215,8 +226,8 @@ describe("AiSettingsPage (S15)", () => {
     renderPage();
     expect(await screen.findByText(/Ollama on this computer still works/)).toBeInTheDocument();
     const c = row("Claude");
-    expect(within(c).getByRole("button", { name: "Set as default" })).toBeDisabled();
-    expect(within(c).getByRole("button", { name: "Test" })).toBeDisabled();
+    expect(within(c).getByRole("button", { name: "Set Claude as default" })).toBeDisabled();
+    expect(within(c).getByRole("button", { name: "Test Claude" })).toBeDisabled();
   });
 
   it("load error with retry", async () => {

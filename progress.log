@@ -147,3 +147,4 @@
 2026-12-05 02:40 | —     | fix       | CLAUDE   | Single instance (tauri-plugin-single-instance 2): a second launch focuses the running window instead of adding a second Caps Lock hook (found two copies running during testing); new dep noted
 2026-12-05 00:05 | —     | fix       | CLAUDE   | Testing with agent-desktop: Models page Delete buttons now name their model (screen readers); download/benchmark/delete verified in the real app
 2026-12-05 00:05 | —     | decision  | —        | Hinglish language option (user request): sent to Whisper as hi + Roman-script initial prompt; AI actions write Hinglish in Roman script. Quality needs a real voice check (HUMAN)
+2026-12-05 00:30 | —     | fix       | CLAUDE   | Tester pass (agent-desktop): AI provider Remove now confirms (it deletes the key); per-provider button names; Notes hotkey Remove named
