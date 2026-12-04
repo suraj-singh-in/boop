@@ -337,7 +337,7 @@ Accept: component tests for every state.
 Welcome/privacy copy; mic selection + LevelMeter + 3 s test.
 Accept: page tests.
 
-### [ ] T-066 · LOCAL · Onboarding S3 hardware cards
+### [x] T-066 · LOCAL · Onboarding S3 hardware cards
 Cards per UI_SPEC §7 S3 incl. unknown states and source tooltips.
 Accept: page tests with fixture profiles (known + unknown).
 

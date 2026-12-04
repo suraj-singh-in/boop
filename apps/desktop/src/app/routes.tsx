@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
 import { OnboardingFrame, Shell } from "@/app/Shell";
+import { HardwarePage } from "@/pages/onboarding/HardwarePage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -13,10 +14,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to="welcome" replace /> },
       { path: "welcome", element: <WelcomePage /> },
       { path: "mic", element: <MicPage /> },
-      {
-        path: "hardware",
-        element: <Placeholder title="Your computer" description="What SayAI found on this PC." />,
-      },
+      { path: "hardware", element: <HardwarePage /> },
       {
         path: "model",
         element: (
