@@ -70,6 +70,16 @@ function violations(container: HTMLElement): string[] {
   for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) {
     out.push(`duplicate id: ${id}`);
   }
+  // Repeated rows: a button's name must say which row it acts on ("Delete" ×5 is useless
+  // to a screen reader).
+  const seen = new Map<string, Element>();
+  for (const b of container.querySelectorAll("tr button, li button")) {
+    const row = b.closest("tr, li");
+    const name = (b.getAttribute("aria-label") ?? b.textContent ?? "").trim();
+    const first = seen.get(name);
+    if (first && first !== row) out.push(`same button name in several rows: "${name}"`);
+    else seen.set(name, row as Element);
+  }
   const h1 = container.querySelectorAll("h1");
   if (h1.length !== 1) out.push(`expected one h1, found ${h1.length}`);
   let prev = 0;

@@ -146,29 +146,33 @@ export function HistoryPage() {
     {
       id: "actions",
       header: "Actions",
-      cell: (e) => (
-        // Row click opens; the buttons must not also trigger it.
-        <span className="flex gap-1" onClick={(ev) => ev.stopPropagation()}>
-          <IconButton
-            size="sm"
-            label="Copy"
-            icon={<Copy className="h-4 w-4" />}
-            onClick={() => void copy(e)}
-          />
-          <IconButton
-            size="sm"
-            label="Open"
-            icon={<ExternalLink className="h-4 w-4" />}
-            onClick={() => void navigate(`/history/${e.transcriptId}`)}
-          />
-          <IconButton
-            size="sm"
-            label="Delete"
-            icon={<Trash2 className="h-4 w-4" />}
-            onClick={() => setToDelete(e)}
-          />
-        </span>
-      ),
+      cell: (e) => {
+        // Screen readers need to know which row a button acts on.
+        const which = `dictation from ${e.startedAt ? formatRelativeDate(e.startedAt, now) : "unknown time"}`;
+        return (
+          // Row click opens; the buttons must not also trigger it.
+          <span className="flex gap-1" onClick={(ev) => ev.stopPropagation()}>
+            <IconButton
+              size="sm"
+              label={`Copy ${which}`}
+              icon={<Copy className="h-4 w-4" />}
+              onClick={() => void copy(e)}
+            />
+            <IconButton
+              size="sm"
+              label={`Open ${which}`}
+              icon={<ExternalLink className="h-4 w-4" />}
+              onClick={() => void navigate(`/history/${e.transcriptId}`)}
+            />
+            <IconButton
+              size="sm"
+              label={`Delete ${which}`}
+              icon={<Trash2 className="h-4 w-4" />}
+              onClick={() => setToDelete(e)}
+            />
+          </span>
+        );
+      },
     },
   ];
 

@@ -225,7 +225,9 @@ describe("HistoryPage (S7)", () => {
   it("Copy copies the full display text without opening the row", async () => {
     const router = renderPage();
     await screen.findByText("Old dictation");
-    await userEvent.click(screen.getAllByRole("button", { name: "Copy" })[0] as HTMLElement);
+    await userEvent.click(
+      screen.getAllByRole("button", { name: /^Copy dictation from / })[0] as HTMLElement,
+    );
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("Send the final report to Priya."));
     expect(cmd.getTranscript).toHaveBeenCalledWith("t1");
     expect(router.state.location.pathname).toBe("/history");
@@ -234,7 +236,9 @@ describe("HistoryPage (S7)", () => {
   it("Delete asks first, then deletes and refreshes", async () => {
     renderPage();
     await screen.findByText("Old dictation");
-    await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[2] as HTMLElement);
+    await userEvent.click(
+      screen.getAllByRole("button", { name: /^Delete dictation from / })[2] as HTMLElement,
+    );
     const dialog = screen.getByRole("dialog", { name: "Delete this dictation?" });
     expect(dialog).toHaveTextContent("Old dictation");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
