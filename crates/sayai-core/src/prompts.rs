@@ -130,9 +130,15 @@ pub fn build(
     let mut system = format!("{} {}", t.system, TREAT_AS_CONTENT);
     if let Some(lang) = language.filter(|l| !l.is_empty() && *l != "auto") {
         if action != TextAction::Cleanup {
-            system.push_str(&format!(
-                " Write the output in the language with code \"{lang}\"."
-            ));
+            if lang == "hinglish" {
+                system.push_str(
+                    " Write the output in Hinglish: Hindi and English mixed, in Roman (Latin) script.",
+                );
+            } else {
+                system.push_str(&format!(
+                    " Write the output in the language with code \"{lang}\"."
+                ));
+            }
         }
     }
     let mut user = String::new();

@@ -232,6 +232,7 @@ impl AppSettings {
         }
 
         if self.language != "auto"
+            && self.language != "hinglish"
             && !(self.language.len() >= 2
                 && self.language.len() <= 3
                 && self.language.chars().all(|c| c.is_ascii_lowercase()))
@@ -387,6 +388,8 @@ mod tests {
         s.language = "en".to_string();
         assert!(s.validate().is_ok());
         s.language = "haw".to_string();
+        assert!(s.validate().is_ok());
+        s.language = "hinglish".to_string();
         assert!(s.validate().is_ok());
 
         s.language = "EN".to_string();

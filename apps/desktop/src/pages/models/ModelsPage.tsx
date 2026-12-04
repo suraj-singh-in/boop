@@ -202,6 +202,7 @@ export function ModelsPage() {
             icon={<Trash2 className="h-4 w-4" />}
             disabled={m.isActive}
             title={m.isActive ? "Switch to another model before deleting this one." : undefined}
+            aria-label={`Delete ${modelName(m.artifactId, catalogue.data)}`}
             onClick={() => setToDelete(m)}
           >
             Delete

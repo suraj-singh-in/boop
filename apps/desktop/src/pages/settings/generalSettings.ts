@@ -5,6 +5,7 @@ export const LANGUAGES: SelectOption[] = [
   { value: "en", label: "English" },
   { value: "auto", label: "Detect automatically" },
   { value: "hi", label: "Hindi" },
+  { value: "hinglish", label: "Hinglish (Hindi + English, Roman script)" },
   { value: "es", label: "Spanish" },
   { value: "fr", label: "French" },
   { value: "de", label: "German" },

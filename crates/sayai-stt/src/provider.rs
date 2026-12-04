@@ -52,3 +52,42 @@ pub trait SpeechProvider: Send + Sync {
         None
     }
 }
+
+/// Hinglish: Hindi and English mixed, written in Roman script the way people type it in
+/// chats. Whisper has no such language code, so it is sent as Hindi with a Roman-script
+/// example as the initial prompt, which steers the output away from Devanagari.
+pub const HINGLISH: &str = "hinglish";
+const HINGLISH_PROMPT: &str =
+    "Haan, main kal office aa raha hoon. Meeting 3 baje hai, please slides ready rakhna. Thank you!";
+
+/// Maps the Spoken-language setting to the request's `(language, prompt)`.
+/// `None`/`auto` = let the model detect.
+pub fn speech_language(setting: Option<&str>) -> (Option<String>, Option<String>) {
+    match setting {
+        None | Some("") | Some("auto") => (None, None),
+        Some(HINGLISH) => (Some("hi".into()), Some(HINGLISH_PROMPT.into())),
+        Some(code) => (Some(code.into()), None),
+    }
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::*;
+
+    #[test]
+    fn hinglish_is_hindi_with_a_roman_script_prompt() {
+        let (lang, prompt) = speech_language(Some("hinglish"));
+        assert_eq!(lang.as_deref(), Some("hi"));
+        let prompt = prompt.unwrap_or_default();
+        assert!(prompt.is_ascii(), "prompt must be Roman script");
+        assert!(prompt.contains("Haan"));
+    }
+
+    #[test]
+    fn other_settings_pass_through() {
+        assert_eq!(speech_language(None), (None, None));
+        assert_eq!(speech_language(Some("auto")), (None, None));
+        assert_eq!(speech_language(Some("hi")), (Some("hi".into()), None));
+        assert_eq!(speech_language(Some("en")), (Some("en".into()), None));
+    }
+}

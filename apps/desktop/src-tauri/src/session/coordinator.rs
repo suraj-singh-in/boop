@@ -425,12 +425,13 @@ impl Coordinator {
             provider_id: active.provider.id(),
             location: active.provider.location(),
         })?;
+        let (language, prompt) = sayai_stt::provider::speech_language(active.language.as_deref());
         let req = TranscribeRequest {
             session_id: id.to_string(),
             audio,
             sample_rate_hz: STT_SAMPLE_RATE_HZ,
-            language: active.language.clone(),
-            prompt: None,
+            language,
+            prompt,
             offset_ms,
         };
         let (provider, token) = (Arc::clone(&active.provider), cancel.clone());

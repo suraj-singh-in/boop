@@ -205,7 +205,7 @@ describe("ModelsPage (S11)", () => {
   it("the model in use cannot be deleted; another one can, after confirming", async () => {
     renderPage();
     const installed = region("Installed");
-    const deletes = await within(installed).findAllByRole("button", { name: "Delete" });
+    const deletes = await within(installed).findAllByRole("button", { name: /^Delete / });
     expect(deletes[0]).toBeDisabled();
     await userEvent.click(deletes[1] as HTMLElement);
     const dialog = screen.getByRole("dialog", { name: "Delete Whisper Small?" });
