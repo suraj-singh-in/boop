@@ -401,7 +401,7 @@ Accept: deviations documented; `bash scripts/check.sh` passes.
 
 ## Phase 7 — AI and Notes (T-080 – T-089)
 
-### [ ] T-080 · CLAUDE · AiProvider trait, registry, contract tests, mock
+### [x] T-080 · CLAUDE · AiProvider trait, registry, contract tests, mock
 Per API_CONTRACTS §3.1; streaming via mpsc; cancellation.
 Accept: `cargo test -p sayai-ai`.
 

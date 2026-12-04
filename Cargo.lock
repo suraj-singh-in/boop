@@ -3694,6 +3694,14 @@ dependencies = [
 [[package]]
 name = "sayai-ai"
 version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "sayai-core",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+]
 
 [[package]]
 name = "sayai-audio"
