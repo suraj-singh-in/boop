@@ -429,7 +429,7 @@ Accept: integration tests incl. AI-04 + timeout path.
 UI_SPEC §8: action chips, provider/model select, streaming output (Markdown render without raw HTML), Copy/Insert/Replace (diff preview)/Discard, previous results.
 Accept: component tests with mocked events.
 
-### [ ] T-087 · LOCAL · Settings S15 AI
+### [x] T-087 · LOCAL · Settings S15 AI
 Ollama detection (`test_ai_provider`), model dropdown, Claude key field with mask, model ID fields, defaults, Auto-polish toggle with cloud warning.
 Accept: page tests.
 

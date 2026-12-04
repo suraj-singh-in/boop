@@ -14,11 +14,11 @@ import { AudioSettingsPage } from "@/pages/settings/AudioSettingsPage";
 import { GeneralSettingsPage } from "@/pages/settings/GeneralSettingsPage";
 import { SpeechSettingsPage } from "@/pages/settings/SpeechSettingsPage";
 import { PrivacySettingsPage } from "@/pages/settings/PrivacySettingsPage";
+import { AiSettingsPage } from "@/pages/settings/AiSettingsPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
-import { Placeholder } from "@/pages/Placeholder";
 
-/** Route table (UI_SPEC §2). Pages arrive in T-065…T-077 and replace placeholders. */
+/** Route table (UI_SPEC §2). */
 export const routes: RouteObject[] = [
   {
     path: "/onboarding",
@@ -50,10 +50,7 @@ export const routes: RouteObject[] = [
       { path: "settings/general", element: <GeneralSettingsPage /> },
       { path: "settings/audio", element: <AudioSettingsPage /> },
       { path: "settings/speech", element: <SpeechSettingsPage /> },
-      {
-        path: "settings/ai",
-        element: <Placeholder title="AI" description="Auto-polish and AI providers." />,
-      },
+      { path: "settings/ai", element: <AiSettingsPage /> },
       { path: "settings/privacy", element: <PrivacySettingsPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
