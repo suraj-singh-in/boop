@@ -100,3 +100,4 @@
 2026-12-04 06:42 | T-064 | done      | SUBAGENT | overlay reducer (8 phases), Esc/controls, auto-hide, overlay capability show/focus
 2026-12-04 06:50 | T-063 | escalated | SUBAGENT | agent stopped mid-task; KeyCap/Waveform/StatTile/hotkeyFormat by agent, HotkeyRecorder/Table/PathField by Claude
 2026-12-04 07:00 | —     | review    | —        | T-060..T-064: overlay reused ui Waveform (gain, thin, on-overlay); overlay capability show/focus; no logging/tokens issues
+2026-12-04 07:20 | T-065 | done      | CLAUDE   | onboarding S1 welcome/privacy + S2 mic select, live meter, 3 s check (micVerdict) + 13 tests

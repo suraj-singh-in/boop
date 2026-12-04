@@ -333,7 +333,7 @@ Accept: same as T-061.
 `src/overlay/Overlay.tsx` implementing UI_SPEC §6 states from `capture_state_changed`, `audio_level`, `insertion_result`; provider badge; Esc cancels.
 Accept: component tests for every state.
 
-### [ ] T-065 · LOCAL · Onboarding S1–S2
+### [x] T-065 · LOCAL · Onboarding S1–S2
 Welcome/privacy copy; mic selection + LevelMeter + 3 s test.
 Accept: page tests.
 

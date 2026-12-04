@@ -1,0 +1,46 @@
+import type { ReactNode } from "react";
+
+export const ONBOARDING_STEPS = 5;
+
+export interface OnboardingStepProps {
+  /** 1-based step number. */
+  step: number;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  /** Buttons row (Back / Continue). */
+  footer: ReactNode;
+}
+
+/** Shared layout for the five onboarding cards: step counter, title, body, footer. */
+export function OnboardingStep({
+  step,
+  title,
+  description,
+  children,
+  footer,
+}: OnboardingStepProps) {
+  return (
+    <section aria-labelledby="onboarding-title" className="flex flex-col gap-6">
+      <div>
+        <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
+          Step {step} of {ONBOARDING_STEPS}
+        </p>
+        <div aria-hidden="true" className="mt-2 flex gap-1" data-testid="step-dots">
+          {Array.from({ length: ONBOARDING_STEPS }, (_, i) => (
+            <span
+              key={i}
+              className={`h-1 flex-1 rounded-pill ${i < step ? "bg-primary" : "bg-border"}`}
+            />
+          ))}
+        </div>
+        <h1 id="onboarding-title" className="mt-4 text-xl font-semibold text-text">
+          {title}
+        </h1>
+        {description && <p className="mt-1 text-sm text-text-muted">{description}</p>}
+      </div>
+      <div>{children}</div>
+      <div className="flex items-center justify-end gap-2">{footer}</div>
+    </section>
+  );
+}

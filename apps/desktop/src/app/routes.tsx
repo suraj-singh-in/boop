@@ -1,5 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import { OnboardingFrame, Shell } from "@/app/Shell";
+import { MicPage } from "@/pages/onboarding/MicPage";
+import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
 
 /** Route table (UI_SPEC §2). Pages arrive in T-065…T-077 and replace placeholders. */
@@ -9,16 +11,8 @@ export const routes: RouteObject[] = [
     element: <OnboardingFrame />,
     children: [
       { index: true, element: <Navigate to="welcome" replace /> },
-      {
-        path: "welcome",
-        element: (
-          <Placeholder title="Welcome to SayAI" description="Speak anywhere; text appears." />
-        ),
-      },
-      {
-        path: "mic",
-        element: <Placeholder title="Microphone" description="Pick and test your microphone." />,
-      },
+      { path: "welcome", element: <WelcomePage /> },
+      { path: "mic", element: <MicPage /> },
       {
         path: "hardware",
         element: <Placeholder title="Your computer" description="What SayAI found on this PC." />,
