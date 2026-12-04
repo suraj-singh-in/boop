@@ -106,6 +106,10 @@ pub struct UiSettings {
     pub theme: Theme,
     pub launch_at_login: bool,
     pub close_to_tray: bool,
+    /// Set when the user finishes (or skips) onboarding; the app then opens on Home.
+    /// Settings saved before this field existed read as false.
+    #[serde(default)]
+    pub onboarding_completed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -178,6 +182,7 @@ impl AppSettings {
                 theme: Theme::System,
                 launch_at_login: false,
                 close_to_tray: true,
+                onboarding_completed: false,
             },
             whisper: WhisperSettings {
                 unload_after_idle_minutes: 10,
@@ -306,6 +311,23 @@ mod tests {
         assert_eq!(s.hotkeys.dictate, "CapsLock");
         assert_eq!(s.hotkeys.hold_ms, Some(300));
         assert_eq!(s.insertion.paste_restore_delay_ms, 400);
+        assert!(!s.ui.onboarding_completed);
+    }
+
+    #[test]
+    fn settings_saved_before_onboarding_flag_still_load() {
+        let mut v = serde_json::to_value(ok()).unwrap();
+        v["ui"]
+            .as_object_mut()
+            .unwrap()
+            .remove("onboardingCompleted");
+        let s: AppSettings = serde_json::from_value(v).unwrap();
+        assert!(!s.ui.onboarding_completed);
+        let mut done = ok();
+        done.ui.onboarding_completed = true;
+        let back: AppSettings =
+            serde_json::from_value(serde_json::to_value(&done).unwrap()).unwrap();
+        assert!(back.ui.onboarding_completed);
     }
 
     #[test]

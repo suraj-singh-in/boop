@@ -15,6 +15,7 @@ import {
   stopMicTest,
 } from "@/lib/ipc/commands";
 import { onEvent } from "@/lib/ipc/events";
+import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
 import { micVerdict, MIC_TEST_MS, VERDICT_TEXT, type MicVerdict } from "./micCheck";
 import { OnboardingStep } from "./OnboardingStep";
 
@@ -38,7 +39,7 @@ export function MicPage() {
   const queryClient = useQueryClient();
   const reducedMotion = usePrefersReducedMotion();
   const devices = useQuery({ queryKey: ["input-devices"], queryFn: listInputDevices });
-  const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings });
+  const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
 
   const [level, setLevel] = useState({ rms: 0, peak: 0 });
   const [meterError, setMeterError] = useState<string | null>(null);
@@ -85,7 +86,7 @@ export function MicPage() {
     setMeterError(null);
     try {
       await setInputDevice(value === SYSTEM_DEFAULT ? null : value);
-      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+      void queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
       // Restart the meter on the new device.
       await stopMicTest();
       await startMicTest();

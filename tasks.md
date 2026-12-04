@@ -345,7 +345,7 @@ Accept: page tests with fixture profiles (known + unknown).
 Recommendation card, alternatives, online option, folder picker with validation, D3 confirm, inline progress/resume.
 Accept: page tests with mocked events; manual run on laptop.
 
-### [ ] T-068 · LOCAL · Onboarding S5 try-it
+### [x] T-068 · LOCAL · Onboarding S5 try-it
 Hotkey KeyCap, result box filled from `transcript_completed`, success state, toggle-mode link; onboarding completion flag in settings.
 Accept: page tests.
 

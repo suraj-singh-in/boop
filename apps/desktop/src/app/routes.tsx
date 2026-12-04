@@ -2,6 +2,8 @@ import { Navigate, type RouteObject } from "react-router";
 import { OnboardingFrame, Shell } from "@/app/Shell";
 import { HardwarePage } from "@/pages/onboarding/HardwarePage";
 import { ModelPage } from "@/pages/onboarding/ModelPage";
+import { TryPage } from "@/pages/onboarding/TryPage";
+import { OnboardingGate } from "@/app/OnboardingGate";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -17,15 +19,16 @@ export const routes: RouteObject[] = [
       { path: "mic", element: <MicPage /> },
       { path: "hardware", element: <HardwarePage /> },
       { path: "model", element: <ModelPage /> },
-      {
-        path: "try",
-        element: <Placeholder title="Try it" description="Hold your hotkey and speak." />,
-      },
+      { path: "try", element: <TryPage /> },
     ],
   },
   {
     path: "/",
-    element: <Shell />,
+    element: (
+      <OnboardingGate>
+        <Shell />
+      </OnboardingGate>
+    ),
     children: [
       {
         index: true,

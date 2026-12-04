@@ -104,3 +104,4 @@
 2026-12-04 07:40 | T-066 | done      | CLAUDE   | onboarding S3 hardware cards (hardwareView pure helper, Windows-style GB, unknown never 0, source tooltips) + 11 tests
 2026-12-04 08:30 | T-067 | done      | CLAUDE   | onboarding S4: choices, D3 confirm, PathField+space check, inline progress/pause/resume, activate on ready; CatalogueEntry (ts-rs) for get_model_catalogue; download events typed; useModelDownload hook for T-073
 2026-12-04 08:30 | —     | decision  | —        | S4 "online provider instead" links to Settings → Speech until T-076 builds S14; manual laptop run batched with the next release rebuild
+2026-12-04 09:00 | T-068 | done      | CLAUDE   | onboarding S5 try-it (transcript_completed result, hold/toggle switch, hotkey recorder), ui.onboardingCompleted flag (serde default) + OnboardingGate first-run redirect
