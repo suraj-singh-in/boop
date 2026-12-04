@@ -127,7 +127,7 @@ describe("Overlay", () => {
       },
     });
     act(() => void vi.advanceTimersByTime(5000));
-    expect(screen.getByRole("status")).toHaveTextContent("Could not insert");
+    expect(screen.getByRole("status")).toHaveTextContent("Couldn't paste here");
     expect(screen.getByRole("button", { name: "Open SayAI" })).toBeInTheDocument();
   });
 

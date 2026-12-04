@@ -389,7 +389,7 @@ Accept: page tests.
 Local-only switch with explanation, retention select, keep audio, record app name, delete all.
 Accept: page tests.
 
-### [ ] T-078 · LOCAL · Error and offline states sweep
+### [x] T-078 · LOCAL · Error and offline states sweep
 Map every `ErrorCode` to user copy + action in `src/lib/errors.ts` (single table); ensure each page shows it consistently.
 Accept: test that every ErrorCode from generated types has an entry.
 

@@ -1,3 +1,4 @@
+import { copyFor } from "@/lib/errors";
 import type { SayAIError } from "@/lib/ipc/generated/SayAIError";
 
 /** Throwable wrapper around the backend `SayAIError`. */
@@ -34,7 +35,9 @@ export function toSayAIError(e: unknown): SayAIError {
   return { code: "INTERNAL", message, retryable: false, details: {} };
 }
 
-/** Text to show for anything thrown by a command (SayAIError message or a fallback). */
+/** Text to show for anything thrown by a command: the error table's copy for a SayAIError
+ * (lib/errors.ts), else the error's own message. */
 export function errorMessage(e: unknown): string {
+  if (e instanceof SayAIErrorException) return copyFor(e.error);
   return e instanceof Error && e.message.length > 0 ? e.message : "Something went wrong.";
 }

@@ -2,6 +2,7 @@ import type { AudioLevel } from "@/lib/ipc/generated/AudioLevel";
 import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { InsertionResultEvent } from "@/lib/ipc/generated/InsertionResultEvent";
+import { shortFor } from "@/lib/errors";
 import { phaseLabel, type OverlayPhase } from "./overlayLabel";
 
 export const MAX_LEVELS = 24;
@@ -89,7 +90,7 @@ function onCaptureState(prev: OverlayModel, s: CaptureState): OverlayModel {
       }
       return prev;
     case "failed": {
-      const error = s.error?.message || FALLBACK_ERROR;
+      const error = s.error ? shortFor(s.error) : FALLBACK_ERROR;
       return build(prev, "error", { mode, providerBadge, error, levels: [] });
     }
   }
@@ -105,7 +106,10 @@ function onInsertion(prev: OverlayModel, r: InsertionResultEvent): OverlayModel 
     case "skipped_self_focused":
       return hidden(prev);
     case "failed":
-      return build(prev, "error", { error: r.error?.message || FALLBACK_ERROR, levels: [] });
+      return build(prev, "error", {
+        error: r.error ? shortFor(r.error) : FALLBACK_ERROR,
+        levels: [],
+      });
   }
 }
 
