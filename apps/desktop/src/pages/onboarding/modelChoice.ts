@@ -3,7 +3,7 @@ import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { ModelRecommendation } from "@/lib/ipc/generated/ModelRecommendation";
 import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
 import type { Tier } from "@/lib/ipc/generated/Tier";
-import { formatWindowsSize } from "./hardwareView";
+import { formatWindowsSize } from "@/lib/format/bytes";
 
 export type ChoiceKind = "recommended" | "faster" | "moreAccurate" | "smaller" | "languageVariant";
 

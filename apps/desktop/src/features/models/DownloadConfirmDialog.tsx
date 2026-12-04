@@ -2,7 +2,7 @@ import { CircleCheck, Download, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
-import { formatWindowsSize } from "@/pages/onboarding/hardwareView";
+import { formatWindowsSize } from "@/lib/format/bytes";
 
 export interface DownloadConfirmDialogProps {
   open: boolean;

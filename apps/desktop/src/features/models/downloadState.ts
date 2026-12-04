@@ -107,3 +107,15 @@ export function stateLabel(p: ModelDownloadProgress): string {
       return "";
   }
 }
+
+/** "Downloading · 25% · 20.0 MB/s · 30 s left", or the state label for other states. */
+export function progressText(p: ModelDownloadProgress, eta: (s: number | null) => string): string {
+  const label = stateLabel(p);
+  if (p.state !== "downloading") return label;
+  const parts = [label];
+  const pct = downloadPercent(p);
+  if (pct !== undefined) parts.push(`${Math.floor(pct)}%`);
+  if (p.bytesPerSecond !== undefined) parts.push(`${(p.bytesPerSecond / 1e6).toFixed(1)} MB/s`);
+  parts.push(eta(p.etaSeconds ?? null));
+  return parts.join(" · ");
+}

@@ -37,3 +37,14 @@ export function formatBytes(bytes: number): string {
 
   return `${rounded} ${units[unitIndex]}`;
 }
+
+/**
+ * Sizes in binary units labelled GB, matching what Windows shows
+ * (a 16 GiB laptop reads "16 GB", not "17.2 GB").
+ */
+export function formatWindowsSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "—";
+  const gib = bytes / 1024 ** 3;
+  if (gib >= 1) return `${gib >= 10 ? Math.round(gib) : Math.round(gib * 10) / 10} GB`;
+  return `${Math.round(bytes / 1024 ** 2)} MB`;
+}

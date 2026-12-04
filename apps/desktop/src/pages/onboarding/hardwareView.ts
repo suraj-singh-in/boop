@@ -1,3 +1,4 @@
+import { formatWindowsSize } from "@/lib/format/bytes";
 import type { Fact } from "@/lib/ipc/generated/Fact";
 import type { GpuBackend } from "@/lib/ipc/generated/GpuBackend";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
@@ -17,17 +18,6 @@ export interface HardwareCardView {
   id: "cpu" | "memory" | "graphics" | "storage";
   title: string;
   rows: FactRow[];
-}
-
-/**
- * Sizes in binary units labelled GB, matching what Windows shows
- * (a 16 GiB laptop reads "16 GB", not "17.2 GB").
- */
-export function formatWindowsSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return "—";
-  const gib = bytes / 1024 ** 3;
-  if (gib >= 1) return `${gib >= 10 ? Math.round(gib) : Math.round(gib * 10) / 10} GB`;
-  return `${Math.round(bytes / 1024 ** 2)} MB`;
 }
 
 function row<T>(label: string, fact: Fact<T>, show: (v: T) => string): FactRow {

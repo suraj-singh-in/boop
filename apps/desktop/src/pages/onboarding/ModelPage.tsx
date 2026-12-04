@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PathField } from "@/components/ui/PathField";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { downloadPercent, stateLabel } from "@/features/models/downloadState";
+import { downloadPercent, progressText } from "@/features/models/downloadState";
 import { DownloadConfirmDialog } from "@/features/models/DownloadConfirmDialog";
 import { MODEL_KEYS } from "@/features/models/modelKeys";
 import { useModelDownload } from "@/features/models/useModelDownload";
@@ -26,7 +26,8 @@ import {
 import { errorMessage } from "@/lib/ipc/errors";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { ModelRecommendation } from "@/lib/ipc/generated/ModelRecommendation";
-import { HARDWARE_QUERY_KEY, formatWindowsSize } from "./hardwareView";
+import { formatWindowsSize } from "@/lib/format/bytes";
+import { HARDWARE_QUERY_KEY } from "./hardwareView";
 import {
   backendSentence,
   downloadSizeLabel,
@@ -393,19 +394,11 @@ function DownloadArea({
   if (mine && view.phase === "active") {
     const p = view.progress;
     const pct = downloadPercent(p);
-    const downloading = p.state === "downloading";
     return (
       <div className="flex flex-col gap-2" aria-live="polite">
         <ProgressBar label={`Downloading ${selected.model.displayName}`} value={pct} />
         <div className="flex items-center justify-between gap-3 text-sm text-text-secondary">
-          <span>
-            {stateLabel(p)}
-            {downloading && pct !== undefined && ` · ${Math.floor(pct)}%`}
-            {downloading &&
-              p.bytesPerSecond !== undefined &&
-              ` · ${(p.bytesPerSecond / 1e6).toFixed(1)} MB/s`}
-            {downloading && ` · ${formatEta(p.etaSeconds ?? null)}`}
-          </span>
+          <span>{progressText(p, formatEta)}</span>
           <Button variant="secondary" size="sm" onClick={download.cancel}>
             Cancel
           </Button>

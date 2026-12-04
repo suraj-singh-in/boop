@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { DownloadConfirmDialog } from "@/features/models/DownloadConfirmDialog";
-import { downloadPercent, stateLabel } from "@/features/models/downloadState";
+import { downloadPercent, progressText } from "@/features/models/downloadState";
 import { MODEL_KEYS } from "@/features/models/modelKeys";
 import { useModelDownload } from "@/features/models/useModelDownload";
 import { formatEta } from "@/lib/format/duration";
@@ -31,7 +31,7 @@ import {
 import { errorMessage } from "@/lib/ipc/errors";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
-import { formatWindowsSize } from "@/pages/onboarding/hardwareView";
+import { formatWindowsSize } from "@/lib/format/bytes";
 import { languageTag, tierTag } from "@/pages/onboarding/modelChoice";
 import {
   availableModels,
@@ -420,20 +420,12 @@ function DownloadStatus({
   if (view.phase === "active") {
     const p = view.progress;
     const pct = downloadPercent(p);
-    const downloading = p.state === "downloading";
     return (
       <div className="flex flex-col gap-2 rounded-card border border-border p-4" aria-live="polite">
         <p className="font-medium text-text">{name}</p>
         <ProgressBar label={`Downloading ${name}`} value={pct} />
         <div className="flex items-center justify-between gap-3 text-sm text-text-secondary">
-          <span>
-            {stateLabel(p)}
-            {downloading && pct !== undefined && ` · ${Math.floor(pct)}%`}
-            {downloading &&
-              p.bytesPerSecond !== undefined &&
-              ` · ${(p.bytesPerSecond / 1e6).toFixed(1)} MB/s`}
-            {downloading && ` · ${formatEta(p.etaSeconds ?? null)}`}
-          </span>
+          <span>{progressText(p, formatEta)}</span>
           <Button variant="secondary" size="sm" onClick={download.cancel}>
             Cancel
           </Button>

@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/queryClient";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import { HardwarePage } from "./HardwarePage";
-import { backendsLabel, formatWindowsSize, hardwareCards } from "./hardwareView";
+import { formatWindowsSize } from "@/lib/format/bytes";
+import { backendsLabel, hardwareCards } from "./hardwareView";
 
 const cmd = vi.hoisted(() => ({
   getHardwareProfile: vi.fn<() => Promise<HardwareProfile>>(),

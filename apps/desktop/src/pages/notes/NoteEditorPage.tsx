@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleAlert, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router";
+import { CircleAlert, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
+import { useNavigate, useParams } from "react-router";
+import { BackLink } from "@/components/BackLink";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -19,15 +20,7 @@ import { useNoteRecording } from "./useNoteRecording";
 export function NoteEditorPage() {
   const { id = "" } = useParams();
   const note = useQuery({ queryKey: ["note", id], queryFn: () => getNote(id) });
-  const back = (
-    <Link
-      to="/notes"
-      className="mb-4 inline-flex items-center gap-1 text-sm text-text-secondary hover:text-text"
-    >
-      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-      Notes
-    </Link>
-  );
+  const back = <BackLink to="/notes" label="Notes" />;
   if (note.isPending) {
     return (
       <>
