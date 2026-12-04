@@ -332,6 +332,7 @@ describe("ModelPage (S4)", () => {
         installedAt: "2026-12-03T00:00:00Z",
         status: "installed",
         isActive: false,
+        isCustom: false,
       },
     ]);
     renderPage();
@@ -349,6 +350,7 @@ describe("ModelPage (S4)", () => {
         installedAt: "2026-12-03T00:00:00Z",
         status: "installed",
         isActive: true,
+        isCustom: false,
       },
     ]);
     renderPage();

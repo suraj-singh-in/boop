@@ -1,9 +1,11 @@
 import { CircleAlert } from "lucide-react";
+import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/components/toast/toastStore";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { HotkeyRecorder } from "@/components/ui/HotkeyRecorder";
+import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
@@ -11,8 +13,19 @@ import { useAppStore } from "@/app/store";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { HotkeyMode } from "@/lib/ipc/generated/HotkeyMode";
+import type { InsertionMethod } from "@/lib/ipc/generated/InsertionMethod";
+import type { OverlayPosition } from "@/lib/ipc/generated/OverlayPosition";
 import type { Theme } from "@/lib/ipc/generated/Theme";
-import { LANGUAGES, hotkeyConflict, noteHotkeyProblem } from "./generalSettings";
+import {
+  LANGUAGES,
+  OVERLAY_POSITIONS,
+  PASTE_DELAY_RANGE,
+  PASTE_METHODS,
+  RESTORE_DELAY_RANGE,
+  hotkeyConflict,
+  noteHotkeyProblem,
+  parseRangedInt,
+} from "./generalSettings";
 import { SettingsTabs } from "./SettingsTabs";
 import { useSettings } from "./useSettings";
 
@@ -36,7 +49,51 @@ function Row({
   );
 }
 
-/** S12 — hotkeys, mode, language, start-up, window and theme (P0-19). */
+/** Whole-number field that only saves values inside `range`; shows the problem inline. */
+function RangedNumberInput({
+  label,
+  hint,
+  value,
+  range,
+  disabled,
+  onValid,
+}: {
+  label: string;
+  hint: string;
+  value: number;
+  range: { min: number; max: number };
+  disabled?: boolean;
+  onValid: (n: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [error, setError] = useState<string | undefined>();
+  return (
+    <Input
+      label={label}
+      hint={hint}
+      type="number"
+      inputMode="numeric"
+      min={range.min}
+      max={range.max}
+      value={draft}
+      error={error}
+      disabled={disabled}
+      wrapperClassName="max-w-xs"
+      onChange={(e) => {
+        setDraft(e.target.value);
+        setError(parseRangedInt(e.target.value, range).error);
+      }}
+      // Save when the user leaves the field, not on every keystroke (typing "900" must
+      // not save 9 and 90 on the way).
+      onBlur={() => {
+        const r = parseRangedInt(draft, range);
+        if (r.value !== undefined && r.value !== value) onValid(r.value);
+      }}
+    />
+  );
+}
+
+/** S12— hotkeys, mode, language, start-up, window and theme (P0-19). */
 export function GeneralSettingsPage() {
   const { query, save } = useSettings();
   const setTheme = useAppStore((s) => s.setTheme);
@@ -193,6 +250,82 @@ export function GeneralSettingsPage() {
             ]}
           />
         </Row>
+        <h2 className="mt-8 text-lg font-semibold text-text">Overlay</h2>
+        <Row title="Overlay position" hint="Where the small recording pill appears.">
+          <Select
+            label="Overlay position"
+            hideLabel
+            value={s.overlay.position}
+            hint={
+              s.overlay.position === "hidden"
+                ? "You'll still see the state in the tray icon."
+                : undefined
+            }
+            onChange={(e) =>
+              update((x) => ({
+                ...x,
+                overlay: { ...x.overlay, position: e.target.value as OverlayPosition },
+              }))
+            }
+            options={OVERLAY_POSITIONS}
+          />
+        </Row>
+        <details className="mt-8 rounded-md border border-border px-4 py-3">
+          <summary className="cursor-pointer text-lg font-semibold text-text">Pasting</summary>
+          <p className="mt-1 text-sm text-text-muted">
+            Advanced. Change these only if text doesn't appear in some app.
+          </p>
+          <Row title="Paste method" hint="How SayAI puts the text into the app.">
+            <Select
+              label="Paste method"
+              hideLabel
+              value={s.insertion.method}
+              onChange={(e) =>
+                update((x) => ({
+                  ...x,
+                  insertion: { ...x.insertion, method: e.target.value as InsertionMethod },
+                }))
+              }
+              options={PASTE_METHODS}
+            />
+          </Row>
+          <div className="flex flex-col gap-4 border-b border-border py-4">
+            <RangedNumberInput
+              label="Wait before pasting (ms)"
+              hint="For apps that need a moment after the hotkey. 0 to 500."
+              value={s.insertion.pasteDelayMs}
+              range={PASTE_DELAY_RANGE}
+              disabled={save.isPending}
+              onValid={(pasteDelayMs) =>
+                update((x) => ({ ...x, insertion: { ...x.insertion, pasteDelayMs } }))
+              }
+            />
+            <RangedNumberInput
+              label="Restore clipboard after (ms)"
+              hint="How long to wait before your clipboard comes back. 100 to 2000."
+              value={s.insertion.pasteRestoreDelayMs}
+              range={RESTORE_DELAY_RANGE}
+              disabled={save.isPending}
+              onValid={(pasteRestoreDelayMs) =>
+                update((x) => ({ ...x, insertion: { ...x.insertion, pasteRestoreDelayMs } }))
+              }
+            />
+          </div>
+          <Row
+            title="Restore my clipboard afterwards"
+            hint="Puts back what you had copied before dictating."
+          >
+            <Switch
+              label="Restore my clipboard afterwards"
+              hideLabel
+              checked={s.insertion.restoreClipboard}
+              disabled={save.isPending}
+              onCheckedChange={(restoreClipboard) =>
+                update((x) => ({ ...x, insertion: { ...x.insertion, restoreClipboard } }))
+              }
+            />
+          </Row>
+        </details>
       </div>
     );
   }

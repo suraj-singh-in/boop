@@ -120,6 +120,7 @@ const known = <T>(value: T, source: string) => ({ status: "known", value, source
 const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
   get_settings: () => settings,
   update_settings: (a) => Object.assign(settings, a.next),
+  preview_cue: () => null,
   get_usage_stats: () => ({
     wordsDictated: 2468,
     dictationMs: 14 * 60_000,

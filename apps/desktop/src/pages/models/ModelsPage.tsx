@@ -171,12 +171,16 @@ export function ModelsPage() {
     {
       id: "status",
       header: "Status",
-      cell: (m) =>
-        m.status === "installed" ? (
-          <Badge variant={m.isActive ? "success" : "neutral"}>{statusLabel(m)}</Badge>
-        ) : (
-          <Badge variant="warning">{statusLabel(m)}</Badge>
-        ),
+      cell: (m) => (
+        <span className="flex flex-wrap gap-1">
+          {m.status === "installed" ? (
+            <Badge variant={m.isActive ? "success" : "neutral"}>{statusLabel(m)}</Badge>
+          ) : (
+            <Badge variant="warning">{statusLabel(m)}</Badge>
+          )}
+          {m.isCustom && <Badge variant="warning">Unverified</Badge>}
+        </span>
+      ),
     },
     {
       id: "actions",

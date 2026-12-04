@@ -6,6 +6,7 @@
 
 pub mod device;
 pub mod mix;
+pub mod playback;
 pub mod pump;
 pub mod resample;
 pub mod source;

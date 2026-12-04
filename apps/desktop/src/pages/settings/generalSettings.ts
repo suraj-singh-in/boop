@@ -31,3 +31,38 @@ export function noteHotkeyProblem(candidate: string, dictate: string): string | 
   }
   return hotkeyConflict(candidate, dictate);
 }
+
+export const OVERLAY_POSITIONS: SelectOption[] = [
+  { value: "bottom_center", label: "Bottom centre" },
+  { value: "top_center", label: "Top centre" },
+  { value: "bottom_left", label: "Bottom left" },
+  { value: "bottom_right", label: "Bottom right" },
+  { value: "top_left", label: "Top left" },
+  { value: "top_right", label: "Top right" },
+  { value: "hidden", label: "Hidden" },
+];
+
+export const PASTE_METHODS: SelectOption[] = [
+  { value: "paste", label: "Ctrl+V (default)" },
+  { value: "shift_insert", label: "Shift+Insert (for terminals and older apps)" },
+  { value: "type", label: "Type the text (slower, for apps that block pasting)" },
+];
+
+export const PASTE_DELAY_RANGE = { min: 0, max: 500 } as const;
+export const RESTORE_DELAY_RANGE = { min: 100, max: 2000 } as const;
+
+/** Parses a whole-number field; returns the value or an inline error message. */
+export function parseRangedInt(
+  raw: string,
+  range: { min: number; max: number },
+): { value: number; error?: undefined } | { value?: undefined; error: string } {
+  const text = raw.trim();
+  if (!/^\d+$/.test(text)) {
+    return { error: `Enter a whole number from ${range.min} to ${range.max}.` };
+  }
+  const value = Number(text);
+  if (value < range.min || value > range.max) {
+    return { error: `Enter a number from ${range.min} to ${range.max}.` };
+  }
+  return { value };
+}

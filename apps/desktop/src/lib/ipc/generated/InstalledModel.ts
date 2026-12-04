@@ -2,4 +2,8 @@
 import type { InstalledBenchmark } from "./InstalledBenchmark";
 import type { InstalledModelStatus } from "./InstalledModelStatus";
 
-export type InstalledModel = { artifactId: string, filePath: string, sizeBytes: number, sha256: string, installedAt: string, lastVerifiedAt?: string, status: InstalledModelStatus, isActive: boolean, benchmark?: InstalledBenchmark, };
+export type InstalledModel = { artifactId: string, filePath: string, sizeBytes: number, sha256: string, installedAt: string, lastVerifiedAt?: string, status: InstalledModelStatus, isActive: boolean, 
+/**
+ * A file the user added to the folder; not in the catalogue and never verified.
+ */
+isCustom: boolean, benchmark?: InstalledBenchmark, };

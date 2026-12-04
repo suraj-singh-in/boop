@@ -20,6 +20,7 @@ const cmd = vi.hoisted(() => ({
   setInputDevice: vi.fn<(id: string | null) => Promise<void>>(),
   startMicTest: vi.fn<() => Promise<void>>(),
   stopMicTest: vi.fn<() => Promise<void>>(),
+  previewCue: vi.fn<(c: string) => Promise<void>>(() => Promise.resolve()),
 }));
 vi.mock("@/lib/ipc/commands", () => cmd);
 
@@ -38,6 +39,16 @@ const SETTINGS = {
   language: "en",
   hotkeys: { dictate: "CapsLock", note: "Ctrl+Alt+N", mode: "hold", holdMs: 300 },
   ui: { theme: "system", launchAtLogin: false, closeToTray: true, onboardingCompleted: true },
+  overlay: { position: "bottom_center" },
+  insertion: {
+    method: "paste",
+    restoreClipboard: true,
+    pasteRestoreDelayMs: 400,
+    pasteDelayMs: 0,
+  },
+  sounds: { enabled: true, volume: 60 },
+  text: { removeFillers: true, vocabulary: [] },
+  hook: { enabled: false },
 } as unknown as AppSettings;
 
 function renderAt(path: string) {
@@ -130,6 +141,49 @@ describe("GeneralSettingsPage (S12)", () => {
     await waitFor(() => expect(lastSaved()?.ui.theme).toBe("dark"));
   });
 
+  it("saves the overlay position and explains Hidden", async () => {
+    renderAt("/settings/general");
+    const select = await screen.findByRole("combobox", { name: "Overlay position" });
+    expect(select).toHaveValue("bottom_center");
+    await userEvent.selectOptions(select, "top_right");
+    await waitFor(() => expect(lastSaved()?.overlay.position).toBe("top_right"));
+    await userEvent.selectOptions(select, "hidden");
+    await waitFor(() => expect(lastSaved()?.overlay.position).toBe("hidden"));
+    expect(await screen.findByText("You'll still see the state in the tray icon.")).toBeVisible();
+  });
+
+  it("pasting options save valid values", async () => {
+    renderAt("/settings/general");
+    await userEvent.click(await screen.findByText("Pasting"));
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Paste method" }),
+      "shift_insert",
+    );
+    await waitFor(() => expect(lastSaved()?.insertion.method).toBe("shift_insert"));
+    const wait = screen.getByRole("spinbutton", { name: "Wait before pasting (ms)" });
+    await userEvent.clear(wait);
+    await userEvent.type(wait, "150");
+    // Nothing is saved while typing (no 1, no 15); leaving the field saves 150.
+    expect(lastSaved()?.insertion.pasteDelayMs).not.toBe(15);
+    await userEvent.tab();
+    await waitFor(() => expect(lastSaved()?.insertion.pasteDelayMs).toBe(150));
+    await userEvent.click(screen.getByRole("switch", { name: "Restore my clipboard afterwards" }));
+    await waitFor(() => expect(lastSaved()?.insertion.restoreClipboard).toBe(false));
+  });
+
+  it("an out-of-range delay shows an error and is not saved", async () => {
+    renderAt("/settings/general");
+    await userEvent.click(await screen.findByText("Pasting"));
+    const wait = screen.getByRole("spinbutton", { name: "Wait before pasting (ms)" });
+    fireEvent.change(wait, { target: { value: "900" } });
+    fireEvent.blur(wait);
+    expect(await screen.findByText(/Enter a number from 0 to 500/)).toBeInTheDocument();
+    const restore = screen.getByRole("spinbutton", { name: "Restore clipboard after (ms)" });
+    fireEvent.change(restore, { target: { value: "50" } });
+    expect(await screen.findByText(/Enter a number from 100 to 2000/)).toBeInTheDocument();
+    expect(cmd.updateSettings).not.toHaveBeenCalled();
+  });
+
   it("a refused change (e.g. hotkey taken by Windows) is shown and not applied", async () => {
     cmd.updateSettings.mockRejectedValue(
       new Error("Windows refused to change launch at login: denied"),
@@ -154,6 +208,20 @@ describe("GeneralSettingsPage (S12)", () => {
 });
 
 describe("AudioSettingsPage (S13)", () => {
+  it("sound cues: switch, volume and preview", async () => {
+    renderAt("/settings/audio");
+    const sw = await screen.findByRole("switch", { name: "Sound cues" });
+    expect(sw).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(cmd.previewCue).toHaveBeenCalledWith("start");
+    const slider = screen.getByRole("slider", { name: "Volume" });
+    fireEvent.change(slider, { target: { value: "80" } });
+    fireEvent.pointerUp(slider);
+    await waitFor(() => expect(lastSaved()?.sounds.volume).toBe(80));
+    await userEvent.click(sw);
+    await waitFor(() => expect(lastSaved()?.sounds.enabled).toBe(false));
+  });
+
   it("shows the microphone picker and live meter", async () => {
     renderAt("/settings/audio");
     expect(screen.getByRole("heading", { level: 1, name: "Audio" })).toBeInTheDocument();

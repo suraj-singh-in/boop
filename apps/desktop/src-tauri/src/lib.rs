@@ -6,6 +6,7 @@ mod ai_cmd_tests;
 pub mod ai_providers;
 pub mod app_db;
 pub mod benchmark;
+pub mod cli;
 pub mod devices;
 pub mod hardware;
 pub mod history_commands;
@@ -21,6 +22,7 @@ pub mod overlay;
 pub mod policy;
 pub mod session;
 pub mod settings_commands;
+pub mod sounds;
 pub mod speech_providers;
 pub mod tray;
 
@@ -50,8 +52,8 @@ pub fn run() {
         // One SayAI at a time: a second copy would install a second Caps Lock hook and
         // paste twice. Starting it again just brings the running window forward.
         // Registered first, as the plugin requires.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            run_cli(app, cli::parse_command(&args));
         }))
         // Shortcuts are registered from Rust (hotkeys.rs); the webview gets no permission.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -82,6 +84,13 @@ pub fn run() {
         })
         .setup(|app| {
             setup(app.handle())?;
+            // T-113: --start-hidden (e.g. from a start-up shortcut) stays in the tray.
+            let args: Vec<String> = std::env::args().collect();
+            if cli::parse_startup(&args).start_hidden {
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = win.hide();
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -100,6 +109,7 @@ pub fn run() {
             model_root::get_model_root,
             model_root::set_model_root,
             model_root::open_model_folder,
+            sounds::preview_cue,
             settings_commands::get_settings,
             settings_commands::update_settings,
             settings_commands::set_secret,
@@ -217,6 +227,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             let prep = tauri::async_runtime::spawn_blocking(move || {
                 if let Ok(catalogue) = crate::models::shipped_catalogue() {
                     let _ = models.adopt_existing(&catalogue, &root);
+                    let _ = models.adopt_custom(&catalogue, &root);
                 }
                 let _ = models.ensure_active();
             });
@@ -336,6 +347,30 @@ pub fn close_action(close_to_tray: bool) -> CloseAction {
 pub fn note_handler(coordinator: &Arc<Coordinator>) -> hotkeys::NoteHandler {
     let target = Arc::clone(coordinator);
     Arc::new(move || target.toggle_note())
+}
+
+/// A second launch's command line (T-113): `--toggle`, `--start`, `--stop`, `--cancel`,
+/// `--note`, or nothing (show the window).
+fn run_cli<R: tauri::Runtime>(app: &AppHandle<R>, command: cli::CliCommand) {
+    use cli::CliCommand;
+    use sayai_core::domain::CaptureMode;
+    let Some(coordinator) = app.try_state::<Arc<Coordinator>>() else {
+        show_main(app);
+        return;
+    };
+    let coordinator = Arc::clone(&coordinator);
+    tracing::info!(target: "cli", command = ?command, "command line");
+    match command {
+        CliCommand::Show => show_main(app),
+        CliCommand::Toggle if coordinator.is_busy() => coordinator.stop(),
+        CliCommand::Toggle | CliCommand::Start => {
+            // Already recording or no model: the coordinator reports it through events.
+            let _ = coordinator.start(CaptureMode::Dictation);
+        }
+        CliCommand::Stop => coordinator.stop(),
+        CliCommand::Cancel => coordinator.cancel(),
+        CliCommand::Note => coordinator.toggle_note(),
+    }
 }
 
 fn show_main<R: tauri::Runtime>(app: &AppHandle<R>) {

@@ -76,6 +76,7 @@ const installedModel = (id: string, extra: Partial<InstalledModel> = {}): Instal
   installedAt: "2026-12-03T00:00:00Z",
   status: "installed",
   isActive: false,
+  isCustom: false,
   ...extra,
 });
 
@@ -200,6 +201,38 @@ describe("ModelsPage (S11)", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("radio", { name: "Use Whisper Small" }));
     await waitFor(() => expect(cmd.activateModel).toHaveBeenCalledWith("small"));
+  });
+
+  it("shows a custom model as unverified and lets you use, test and delete it", async () => {
+    cmd.listInstalledModels.mockResolvedValue([
+      ...INSTALLED,
+      installedModel("custom:ggml-medium-q5_0.bin", { isCustom: true, sizeBytes: 515 * MiB }),
+    ]);
+    renderPage();
+    const installed = region("Installed");
+    const row = (await within(installed).findByText("Custom: medium-q5_0")).closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText("Unverified")).toBeInTheDocument();
+    await userEvent.click(
+      within(installed).getByRole("radio", { name: "Use Custom: medium-q5_0" }),
+    );
+    await waitFor(() =>
+      expect(cmd.activateModel).toHaveBeenCalledWith("custom:ggml-medium-q5_0.bin"),
+    );
+    await userEvent.click(
+      within(installed).getByRole("button", { name: "Test speed of Custom: medium-q5_0" }),
+    );
+    await waitFor(() =>
+      expect(cmd.runBenchmark).toHaveBeenCalledWith("custom:ggml-medium-q5_0.bin"),
+    );
+    await userEvent.click(
+      within(installed).getByRole("button", { name: "Delete Custom: medium-q5_0" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Delete Custom: medium-q5_0?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(cmd.deleteModel).toHaveBeenCalledWith("custom:ggml-medium-q5_0.bin"),
+    );
   });
 
   it("the model in use cannot be deleted; another one can, after confirming", async () => {

@@ -8,7 +8,7 @@ use sayai_core::events::{
     AudioLevel, CaptureState, InsertionResultEvent, TranscriptCompleted, TranscriptFinal,
     AUDIO_LEVEL, CAPTURE_STATE_CHANGED, INSERTION_RESULT, TRANSCRIPT_COMPLETED, TRANSCRIPT_FINAL,
 };
-use tauri::{AppHandle, Emitter, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use super::coordinator::EventSink;
 use crate::overlay::{self, overlay_action, OverlayAction};
@@ -43,6 +43,10 @@ impl<R: Runtime> EventSink for TauriSink<R> {
         // Emit failures only mean no window is listening yet.
         let _ = self.app.emit(CAPTURE_STATE_CHANGED, state);
         let _ = tray::set_tray_state(&self.app, tray::tray_state_for(state.status));
+        // T-104: start/stop/error cues, when the user keeps them on.
+        if let Some(settings) = self.app.try_state::<crate::model_root::SettingsState>() {
+            crate::sounds::play_for(state.status, &settings.get().sounds);
+        }
         match overlay_action(state.status) {
             OverlayAction::Show => {
                 self.generation.fetch_add(1, Ordering::SeqCst);

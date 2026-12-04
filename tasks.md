@@ -499,7 +499,7 @@ Accept: coordinator tests (silent clip → no provider call, no insertion; quiet
 Replace the energy VAD for speech detection with Silero VAD v5 (ONNX, bundled ~2 MB) behind the same trait; energy VAD stays as fallback. Used by T-102 and note chunking.
 Accept: VAD tests on fixtures (speech vs silence vs noise); perf: < 1 ms per 30 ms frame.
 
-### [ ] T-104 · CLAUDE · Start/stop sound cues
+### [x] T-104 · CLAUDE · Start/stop sound cues
 Short start, stop and error sounds (bundled, < 30 KB each, original), played without blocking capture. Settings › General: "Sound cues" switch (default on), volume, custom sound files (WAV).
 Accept: unit test for cue selection; manual check (HUMAN T-H07 list).
 
@@ -511,7 +511,7 @@ Accept: store tests (save, delete cascades, retention); UI test with mocked audi
 "Import audio…" on History and Notes: wav, mp3, m4a/aac, ogg/opus, webm, flac (symphonia), any length (chunked like notes), progress + cancel; result saved to History (or a new note).
 Accept: decode tests per format fixture (short generated files); end-to-end test with mock STT.
 
-### [ ] T-107 · LOCAL · Custom model discovery
+### [x] T-107 · LOCAL · Custom model discovery
 Any `ggml-*.bin` in the model folder that is not in the catalogue is listed under Installed as "Custom" (name from file, size, "Unverified"), usable and deletable.
 Accept: models-crate tests with temp folder; Models page test.
 
@@ -523,11 +523,11 @@ Accept: ADR + engine contract tests + perf-log CPU numbers better than Whisper b
 List GPUs (DXGI + Vulkan device index); Settings › Speech: "Graphics card" (Automatic / each device / CPU only). Passed to whisper `gpu_device`.
 Accept: unit tests for mapping; manual check on this laptop (iGPU + RTX 3050).
 
-### [ ] T-110 · CLAUDE · Paste options
+### [x] T-110 · CLAUDE · Paste options
 Settings › General › Advanced: paste method (Ctrl+V, Shift+Insert, type characters), delay before paste (0–500 ms), clipboard restore delay (100–2000 ms), "Don't restore clipboard".
 Accept: inserter tests for each method/timing with the mock desktop.
 
-### [ ] T-111 · LOCAL · Overlay position
+### [x] T-111 · LOCAL · Overlay position
 Setting `overlayPosition`: bottom-center (default), top-center, bottom-left, bottom-right, top-left, top-right, hidden. Applied on show; hidden still keeps tray state + sounds.
 Accept: pure position function tests (multi-monitor, taskbar); settings UI test.
 
@@ -535,7 +535,7 @@ Accept: pure position function tests (multi-monitor, taskbar); settings UI test.
 Tray submenus "Language" (common list + current) and "Model" (installed), checkmarks on current; changes saved like Settings.
 Accept: tray menu model tests.
 
-### [ ] T-113 · CLAUDE · Command line control
+### [x] T-113 · CLAUDE · Command line control
 `sayai --toggle | --start | --stop | --cancel | --start-hidden | --note` forwarded to the running instance (single-instance args). Documented in docs/user.
 Accept: arg parser tests; manual check.
 

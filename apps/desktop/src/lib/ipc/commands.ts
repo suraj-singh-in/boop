@@ -117,6 +117,11 @@ export function setModelRoot(path: string): Promise<ModelRootInfo> {
 }
 
 /** Opens the current model folder in File Explorer. */
+/** Plays a cue sound with the saved volume (Settings › Audio, T-104). */
+export function previewCue(cue: "start" | "stop" | "error"): Promise<void> {
+  return call("preview_cue", { cue });
+}
+
 export function openModelFolder(): Promise<void> {
   return call("open_model_folder");
 }

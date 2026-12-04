@@ -98,6 +98,9 @@ pub struct InstalledModel {
     pub last_verified_at: Option<String>,
     pub status: InstalledModelStatus,
     pub is_active: bool,
+    /// A file the user added to the folder; not in the catalogue and never verified.
+    #[serde(default)]
+    pub is_custom: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub benchmark: Option<InstalledBenchmark>,

@@ -80,11 +80,19 @@ pub fn cancel_model_download(manager: State<'_, Arc<ModelManager>>, job_id: Opti
 #[tauri::command]
 pub async fn list_installed_models(
     manager: State<'_, Arc<ModelManager>>,
+    settings: State<'_, SettingsState>,
 ) -> Result<Vec<InstalledModel>, SayAIError> {
     let m = Arc::clone(&manager);
-    tauri::async_runtime::spawn_blocking(move || m.list())
-        .await
-        .map_err(internal)?
+    let root = PathBuf::from(settings.get().model_root);
+    tauri::async_runtime::spawn_blocking(move || {
+        // Files the user dropped into the folder show up as custom models.
+        if let Ok(catalogue) = crate::models::shipped_catalogue() {
+            let _ = m.adopt_custom(&catalogue, &root);
+        }
+        m.list()
+    })
+    .await
+    .map_err(internal)?
 }
 
 #[tauri::command]

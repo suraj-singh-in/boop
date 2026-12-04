@@ -287,6 +287,7 @@ impl ModelManager {
                     }
                 });
                 Ok(InstalledModel {
+                    is_custom: custom::is_custom_id(&row.artifact_id),
                     is_active: active.as_deref() == Some(row.artifact_id.as_str()),
                     status: match row.status.as_str() {
                         "missing" => InstalledModelStatus::Missing,
@@ -493,5 +494,10 @@ pub fn find<'a>(catalogue: &'a Catalogue, artifact_id: &str) -> Result<&'a Artif
         .ok_or_else(|| SayAIError::new(ErrorCode::ModelNotInstalled, "unknown model"))
 }
 
+pub mod custom;
+
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod custom_tests;

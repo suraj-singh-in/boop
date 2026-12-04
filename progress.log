@@ -166,3 +166,8 @@
 2026-12-05 13:00 | T-101 | done      | SUBAGENT | sonnet: speech_prompt (vocabulary + Hinglish, 800-char cap) + Custom words UI; wired into transcription requests
 2026-12-05 13:00 | T-102 | done      | CLAUDE   | speech gate (-50 dBFS, >=150 ms) skips silent dictations and silent note chunks; notices; 3x digital silence blames the mic; 3 coordinator tests
 2026-12-05 13:00 | —     | note      | —        | T-100..T-102 committed together: interleaved coordinator edits
+2026-12-05 14:30 | T-104 | done      | CLAUDE   | Original generated cues (scripts/make-sounds.mjs, <30 KB), cpal playback thread (no new dep), Settings › Audio switch/volume/Play; custom WAV paths in settings (UI later)
+2026-12-05 14:30 | T-107 | done      | SUBAGENT | sonnet: custom:<file> rows for ggml .bin in whisper folder (magic check, name validation), Unverified badge, stale rows dropped
+2026-12-05 14:30 | T-110 | done      | CLAUDE+SUB | backend by Claude (Shift+Insert, delay before paste); UI by sonnet; fixed: number fields save on blur, not per keystroke
+2026-12-05 14:30 | T-111 | done      | SUBAGENT | sonnet: overlay_origin for 6 positions + hidden, DPI margin, clamped to work area
+2026-12-05 14:30 | T-113 | done      | CLAUDE   | --toggle/--start/--stop/--cancel/--note forwarded via single-instance; --start-hidden

@@ -42,8 +42,15 @@ export function statusLabel(m: InstalledModel): string {
   }
 }
 
-/** Name from the catalogue, or the id for a model the catalogue no longer lists. */
+/** "custom:ggml-medium-q5_0.bin" → "Custom: medium-q5_0". */
+export function customName(id: string): string {
+  const stem = id.replace(/^custom:/, "").replace(/\.bin$/i, "");
+  return `Custom: ${stem.replace(/^ggml-/, "")}`;
+}
+
+/** Name from the catalogue, "Custom: …" for a file the user added, or the id otherwise. */
 export function modelName(id: string, catalogue: CatalogueEntry[] | undefined): string {
+  if (id.startsWith("custom:")) return customName(id);
   return catalogue?.find((e) => e.id === id)?.displayName ?? id;
 }
 
