@@ -18,14 +18,21 @@ export interface SelectProps extends Omit<
   hint?: string;
   error?: string;
   wrapperClassName?: string;
+  hideLabel?: boolean;
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { label, options, hint, error, className, wrapperClassName, ...rest },
+  { label, options, hint, error, className, wrapperClassName, hideLabel, ...rest },
   ref,
 ) {
   return (
-    <Field label={label} hint={hint} error={error} className={wrapperClassName}>
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      className={wrapperClassName}
+      hideLabel={hideLabel}
+    >
       {(a11y) => (
         <select
           ref={ref}

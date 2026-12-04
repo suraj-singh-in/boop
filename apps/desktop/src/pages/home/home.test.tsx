@@ -7,6 +7,8 @@ import { createQueryClient } from "@/app/queryClient";
 import type { HistoryEntry, Note, SpeechProviderInfo } from "@/lib/ipc/commands";
 import type { UsageStats } from "@/lib/ipc/generated/UsageStats";
 import {
+  clockTime,
+  groupByDay,
   formatCount,
   formatSaved,
   greeting,
@@ -126,6 +128,24 @@ describe("homeStats", () => {
     expect(greeting(new Date(2026, 0, 1, 2))).toBe("Good evening");
   });
 
+  it("clock time is 12-hour with AM/PM", () => {
+    expect(clockTime(new Date(2026, 0, 1, 0, 5).toISOString())).toBe("12:05 AM");
+    expect(clockTime(new Date(2026, 0, 1, 16, 42).toISOString())).toBe("4:42 PM");
+    expect(clockTime("nope")).toBe("");
+  });
+
+  it("groups rows under Today, Yesterday and Earlier", () => {
+    const now = new Date(2026, 11, 4, 18, 0);
+    const at = (d: number, h: number) => ({ startedAt: new Date(2026, 11, d, h).toISOString() });
+    const groups = groupByDay([at(4, 9), at(4, 1), at(3, 23), at(1, 12), {}], now);
+    expect(groups.map((g) => [g.label, g.items.length])).toEqual([
+      ["Today", 2],
+      ["Yesterday", 1],
+      ["Earlier", 2],
+    ]);
+    expect(groupByDay([at(1, 1)], now).map((g) => g.label)).toEqual(["Earlier"]);
+  });
+
   it("builds the three tiles", () => {
     // 1234 words / 40 wpm = 30.85 min, minus 5 min speaking = 25 min.
     expect(homeTiles(STATS)).toEqual({ words: "1,234", notes: "3", saved: "25 min" });
@@ -137,7 +157,10 @@ describe("HomePage (S6)", () => {
     renderHome();
     expect(await screen.findByText("1,234")).toBeInTheDocument();
     expect(screen.getByText("25 min")).toBeInTheDocument();
-    expect(screen.getByText("Estimate vs typing at 40 wpm")).toBeInTheDocument();
+    expect(screen.getByText("(estimate vs typing at 40 wpm)")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "This week" })).toHaveTextContent(
+      "1,234 words this week",
+    );
     const since = cmd.getUsageStats.mock.calls[0]?.[0] ?? "";
     expect(new Date(since).getTime()).toBe(startOfWeek(new Date()).getTime());
   });

@@ -57,17 +57,19 @@ Read 2026-12-03 through Chrome (Figma MCP not authenticated), so values are meas
 | S3 | No frame — build from components | – | |
 | S4 | No frame — build from components | – | Option cards follow the 3-card chooser in `Wisperflow_Styles_Responsive` |
 | S5 | No frame — build from components | – | Modal-card; the "You're all set!" frame is the closest layout |
-| S6 | Wisperflow_Home_Responsive | 13032:2705 | Sidebar + header ("Welcome back" + stat chips) + highlight card + "TODAY" time-stamped list. SayAI: no "Pro" badge, no referral items |
+| S6 | Wisperflow_Home_Responsive | 13032:2705 | Sidebar + header ("Welcome back" + stat chips) + highlight card + "TODAY" time-stamped list. SayAI: no "Pro" badge, no referral items. **Built (T-079):** stat chips in the header (words this week · notes · ≈ time saved, the S6 "tiles" as chips), highlight card = New note call to action (serif heading, dark button), list grouped Today / Yesterday / Earlier with clock times, provider card at the bottom. Greeting has no user name (no account). |
 | S7 | No frame — build from components | – | Reuse S6 list rows (time · text), add search + filters |
 | S8 | No frame — build from components | – | |
 | S9 | No frame — build from components | – | Sidebar has a "Notes" item; list = S6 rows |
 | S10 | No frame — build from components | – | |
 | S11 | No frame — build from components | – | |
 | S12–S16 | No frame — build from components | – | Tabs pattern from the Styles frame (underlined active tab) |
-| S17 | Wisperflow_VoiceInputting_Responsive (×5) | 13032:5938, 13032:2661 (+3 siblings) | Dark pill above the taskbar: idle handle, recording (waveform + red stop), "We couldn't hear you" error toast, "Transcript cancelled · Undo" toast. Components section names: *speak, voice detection, input on anywhere, successfully* |
+| S17 | Wisperflow_VoiceInputting_Responsive (×5) | 13032:5938, 13032:2661 (+3 siblings) | Dark pill above the taskbar: idle handle, recording (waveform + red stop), "We couldn't hear you" error toast, "Transcript cancelled · Undo" toast. Components section names: *speak, voice detection, input on anywhere, successfully* | **Deviation (T-079):** our pill is wider (280 px) and adds the status text ("Listening · 0:04") and the Local/Cloud badge, because §6 requires icon + text (never colour alone) and a visible processing location. Dictation shows Cancel only (release the key to stop); notes show Pause/Stop. No Undo toast in MVP. |
 | (P1) | Wisperflow_Styles_Responsive (×10) | e.g. 13053:19837 | Per-app writing-style personalization — outside MVP |
 
 Screens without a matching frame are built from the extracted components and tokens, following the closest existing layout.
+
+**T-079 review (2026-12-04)**, done in a browser preview with sample data (`pnpm -C apps/desktop dev`, see `src/dev/mockBackend.ts`): Home reworked to the S6 frame (above). Sidebar footer now has the provider chip, Local-only badge and hotkey hint (§5). Settings rows show the control's label to screen readers only, since the row title already names it. Model backends display as "Vulkan"/"Processor". Screens S1–S5 and S7–S16 have no frame; they use the tokens and components only.
 
 ## 4. Design tokens (filled by T-002)
 

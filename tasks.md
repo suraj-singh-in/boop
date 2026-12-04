@@ -393,7 +393,7 @@ Accept: page tests.
 Map every `ErrorCode` to user copy + action in `src/lib/errors.ts` (single table); ensure each page shows it consistently.
 Accept: test that every ErrorCode from generated types has an entry.
 
-### [ ] T-079 · CLAUDE · UI review against Figma
+### [x] T-079 · CLAUDE · UI review against Figma
 Compare each implemented screen with its Figma frame (Figma MCP screenshots/specs); fix spacing/typography/token mismatches; update UI_SPEC deviations column.
 Accept: deviations documented; `bash scripts/check.sh` passes.
 

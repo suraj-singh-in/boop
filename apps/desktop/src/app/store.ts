@@ -13,9 +13,6 @@ export interface AppState {
   /** Latest `capture_state_changed` payload. */
   capture: CaptureState;
   setCapture: (state: CaptureState) => void;
-  /** Mirrors settings.localOnly so the sidebar can show the badge without a query. */
-  localOnly: boolean;
-  setLocalOnly: (on: boolean) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -23,6 +20,4 @@ export const useAppStore = create<AppState>((set) => ({
   setTheme: (theme) => set({ theme }),
   capture: { status: "idle" },
   setCapture: (capture) => set({ capture }),
-  localOnly: false,
-  setLocalOnly: (localOnly) => set({ localOnly }),
 }));

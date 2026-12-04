@@ -86,6 +86,7 @@ export function GeneralSettingsPage() {
         >
           <Select
             label="Hotkey mode"
+            hideLabel
             value={s.hotkeys.mode}
             onChange={(e) =>
               update((x) => ({
@@ -102,6 +103,7 @@ export function GeneralSettingsPage() {
         <Row title="Language" hint="The language you speak. English-only models ignore this.">
           <Select
             label="Spoken language"
+            hideLabel
             value={s.language}
             onChange={(e) => update((x) => ({ ...x, language: e.target.value }))}
             options={LANGUAGES}
@@ -110,6 +112,7 @@ export function GeneralSettingsPage() {
         <Row title="Launch at login" hint="Start SayAI in the tray when you sign in to Windows.">
           <Switch
             label="Launch at login"
+            hideLabel
             checked={s.ui.launchAtLogin}
             disabled={save.isPending}
             onCheckedChange={(launchAtLogin) =>
@@ -123,6 +126,7 @@ export function GeneralSettingsPage() {
         >
           <Switch
             label="Close to tray"
+            hideLabel
             checked={s.ui.closeToTray}
             disabled={save.isPending}
             onCheckedChange={(closeToTray) =>
@@ -133,6 +137,7 @@ export function GeneralSettingsPage() {
         <Row title="Theme">
           <Select
             label="Theme"
+            hideLabel
             value={s.ui.theme}
             onChange={(e) => {
               const theme = e.target.value as Theme;

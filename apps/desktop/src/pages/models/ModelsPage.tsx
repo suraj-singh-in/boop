@@ -35,6 +35,7 @@ import { formatWindowsSize } from "@/lib/format/bytes";
 import { languageTag, tierTag } from "@/pages/onboarding/modelChoice";
 import {
   availableModels,
+  backendLabel,
   describeSpeed,
   modelName,
   rtfLabel,
@@ -160,7 +161,7 @@ export function ModelsPage() {
       cell: (m) => formatWindowsSize(m.sizeBytes),
       sortValue: (m) => m.sizeBytes,
     },
-    { id: "backend", header: "Runs on", cell: (m) => m.benchmark?.backend ?? "—" },
+    { id: "backend", header: "Runs on", cell: (m) => backendLabel(m.benchmark?.backend) },
     {
       id: "speed",
       header: "Speed",

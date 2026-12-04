@@ -10,11 +10,23 @@ export interface SwitchProps extends Omit<
   onCheckedChange: (checked: boolean) => void;
   label: string;
   description?: string;
+  /** Keep the label for screen readers only. */
+  hideLabel?: boolean;
 }
 
 /** className applies to the outer wrapper; other props go to the switch button. */
 export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
-  { checked, onCheckedChange, label, description, className, disabled, onClick, ...rest },
+  {
+    checked,
+    onCheckedChange,
+    label,
+    description,
+    hideLabel,
+    className,
+    disabled,
+    onClick,
+    ...rest
+  },
   ref,
 ) {
   const id = useId();
@@ -51,7 +63,14 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
         />
       </button>
       <div className="flex flex-col">
-        <span id={labelId} className={cx("text-base text-text", disabled && "text-text-disabled")}>
+        <span
+          id={labelId}
+          className={cx(
+            "text-base text-text",
+            disabled && "text-text-disabled",
+            hideLabel && "sr-only",
+          )}
+        >
           {label}
         </span>
         {description && (

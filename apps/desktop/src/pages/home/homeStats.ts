@@ -54,3 +54,34 @@ export function homeTiles(s: UsageStats): HomeTiles {
     saved: formatSaved(timeSavedMs(s.wordsDictated, s.dictationMs)),
   };
 }
+
+/** "4:42 PM" — local clock time, locale-independent (as in the Figma Home list). */
+export function clockTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? "AM" : "PM"}`;
+}
+
+export interface DayGroup<T> {
+  label: "Today" | "Yesterday" | "Earlier";
+  items: T[];
+}
+
+/** Groups newest-first rows under Today / Yesterday / Earlier (local days); empty groups are dropped. */
+export function groupByDay<T extends { startedAt?: string }>(rows: T[], now: Date): DayGroup<T>[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const yesterday = today - 86_400_000;
+  const groups: DayGroup<T>[] = [
+    { label: "Today", items: [] },
+    { label: "Yesterday", items: [] },
+    { label: "Earlier", items: [] },
+  ];
+  for (const r of rows) {
+    const t = r.startedAt ? Date.parse(r.startedAt) : NaN;
+    const g = t >= today ? 0 : t >= yesterday ? 1 : 2;
+    groups[g]?.items.push(r);
+  }
+  return groups.filter((g) => g.items.length > 0);
+}

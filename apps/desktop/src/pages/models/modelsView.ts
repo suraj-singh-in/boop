@@ -53,8 +53,19 @@ export function describeSpeed(rtf: number, backend: string): string {
   const factor = rtf < 1 ? rtf.toFixed(2) : rtf.toFixed(1);
   const secs = rtf * 10;
   const secsText = secs < 10 ? secs.toFixed(1) : secs.toFixed(0);
-  const on =
-    backend === "cpu" ? "the processor" : backend.charAt(0).toUpperCase() + backend.slice(1);
+  const on = backend === "cpu" ? "the processor" : backendLabel(backend);
   const slow = rtf >= 1 ? " That is slower than real time; a smaller model will feel faster." : "";
   return `About ${factor}× real time on ${on} — a 10-second dictation takes about ${secsText} s.${slow}`;
+}
+
+/** "Vulkan", "CUDA", "Processor" for a stored backend name. */
+export function backendLabel(b: string | undefined): string {
+  if (!b) return "—";
+  const names: Record<string, string> = {
+    cpu: "Processor",
+    vulkan: "Vulkan",
+    cuda: "CUDA",
+    metal: "Metal",
+  };
+  return names[b] ?? b;
 }

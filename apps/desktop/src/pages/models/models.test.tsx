@@ -188,7 +188,7 @@ describe("ModelsPage (S11)", () => {
     const installed = region("Installed");
     expect(await within(installed).findByText("Whisper Base (EN)")).toBeInTheDocument();
     expect(within(installed).getByText("0.08× real time")).toBeInTheDocument();
-    expect(within(installed).getByText("vulkan")).toBeInTheDocument();
+    expect(within(installed).getByText("Vulkan")).toBeInTheDocument();
     expect(within(installed).getByText("In use")).toBeInTheDocument();
     expect(within(installed).getByRole("radio", { name: "Use Whisper Base (EN)" })).toBeChecked();
     const available = region("Available");

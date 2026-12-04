@@ -56,6 +56,7 @@ export function PrivacySettingsPage() {
             </div>
             <Switch
               label="Local-only"
+              hideLabel
               checked={s.localOnly}
               disabled={save.isPending}
               onCheckedChange={(localOnly) =>
