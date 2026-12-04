@@ -349,7 +349,7 @@ Accept: page tests with mocked events; manual run on laptop.
 Hotkey KeyCap, result box filled from `transcript_completed`, success state, toggle-mode link; onboarding completion flag in settings.
 Accept: page tests.
 
-### [ ] T-069 · LOCAL · Home S6
+### [x] T-069 · LOCAL · Home S6
 Stats tiles (computed in a pure TS helper with tests), recent list, New note button, provider card.
 Accept: page tests.
 

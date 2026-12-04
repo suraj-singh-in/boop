@@ -4,6 +4,7 @@ import { HardwarePage } from "@/pages/onboarding/HardwarePage";
 import { ModelPage } from "@/pages/onboarding/ModelPage";
 import { TryPage } from "@/pages/onboarding/TryPage";
 import { OnboardingGate } from "@/app/OnboardingGate";
+import { HomePage } from "@/pages/home/HomePage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -30,10 +31,7 @@ export const routes: RouteObject[] = [
       </OnboardingGate>
     ),
     children: [
-      {
-        index: true,
-        element: <Placeholder title="Home" description="Your recent dictations and notes." />,
-      },
+      { index: true, element: <HomePage /> },
       {
         path: "history",
         element: <Placeholder title="History" description="Search everything you dictated." />,

@@ -77,6 +77,7 @@ pub fn run() {
             models::get_model_recommendations,
             models::get_model_catalogue,
             history_commands::search_history,
+            history_commands::get_usage_stats,
             history_commands::get_transcript,
             history_commands::update_transcript_text,
             history_commands::delete_transcript,

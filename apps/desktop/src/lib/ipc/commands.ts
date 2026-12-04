@@ -8,6 +8,7 @@ import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { SecretStatus } from "@/lib/ipc/generated/SecretStatus";
 import type { ProcessingLocation } from "@/lib/ipc/generated/ProcessingLocation";
+import type { UsageStats } from "@/lib/ipc/generated/UsageStats";
 import type { TranscriptDocument } from "@/lib/ipc/generated/TranscriptDocument";
 import type { ModelRootInfo } from "@/lib/ipc/generated/ModelRootInfo";
 import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
@@ -192,6 +193,11 @@ export function searchHistory(
   page?: { limit: number; offset: number },
 ): Promise<HistoryEntry[]> {
   return call("search_history", { query, page: page ?? null });
+}
+
+/** Home totals: dictations started at or after `since` (ISO 8601 UTC) and all notes. */
+export function getUsageStats(since: string): Promise<UsageStats> {
+  return call("get_usage_stats", { since });
 }
 
 export function getTranscript(transcriptId: string): Promise<TranscriptDocument> {

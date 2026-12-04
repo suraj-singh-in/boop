@@ -21,7 +21,6 @@ function renderAt(path: string) {
 
 describe("routes (UI_SPEC §2)", () => {
   it.each([
-    ["/", "Home"],
     ["/history", "History"],
     ["/history/abc", "Transcript"],
     ["/notes", "Notes"],
@@ -40,6 +39,13 @@ describe("routes (UI_SPEC §2)", () => {
   ])("%s shows %s", (path, title) => {
     renderAt(path);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  });
+
+  it("/ shows Home with a greeting", () => {
+    renderAt("/");
+    expect(
+      screen.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening)$/ }),
+    ).toBeInTheDocument();
   });
 
   it("redirects /settings to General and unknown paths home", () => {

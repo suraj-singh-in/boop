@@ -376,6 +376,21 @@ pub fn count(conn: &Connection) -> Result<u64, SayAIError> {
     Ok(to_u64(n))
 }
 
+/// Words, recording time and count of dictations started at or after `since`
+/// (ISO 8601 UTC, same format as `started_at`, so text order is time order).
+pub fn dictation_totals(conn: &Connection, since: &str) -> Result<(u64, u64, u64), SayAIError> {
+    let (words, ms, n): (i64, i64, i64) = conn
+        .query_row(
+            "SELECT COALESCE(SUM(t.word_count), 0), COALESCE(SUM(s.duration_ms), 0), COUNT(t.id)
+             FROM transcripts t JOIN capture_sessions s ON s.id = t.session_id
+             WHERE s.mode = 'dictation' AND s.started_at >= ?1",
+            [since],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map_err(|e| db_err("could not total dictations", &e))?;
+    Ok((to_u64(words), to_u64(ms), to_u64(n)))
+}
+
 #[cfg(test)]
 mod history_tests {
     use super::*;
@@ -449,6 +464,33 @@ mod history_tests {
     fn rows(c: &Connection, table: &str) -> i64 {
         c.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
             .unwrap()
+    }
+
+    #[test]
+    fn dictation_totals_count_dictations_since_a_time() {
+        let mut c = conn();
+        assert_eq!(
+            dictation_totals(&c, "2026-01-01T00:00:00.000Z").unwrap(),
+            (0, 0, 0)
+        );
+        save_completed(&mut c, &session(1), &doc(1, "one two three")).unwrap();
+        save_completed(&mut c, &session(5), &doc(5, "four five")).unwrap();
+        let mut note = session(9);
+        note.mode = CaptureMode::Note;
+        save_completed(&mut c, &note, &doc(9, "a note is not a dictation")).unwrap();
+        // Sessions started at :01, :05 and :09; each lasted 1500 ms.
+        assert_eq!(
+            dictation_totals(&c, "2026-01-01T00:00:00.000Z").unwrap(),
+            (5, 3000, 2)
+        );
+        assert_eq!(
+            dictation_totals(&c, "2026-01-01T00:00:02.000Z").unwrap(),
+            (2, 1500, 1)
+        );
+        assert_eq!(
+            dictation_totals(&c, "2026-01-02T00:00:00.000Z").unwrap(),
+            (0, 0, 0)
+        );
     }
 
     #[test]

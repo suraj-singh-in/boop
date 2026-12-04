@@ -5,7 +5,9 @@ import { App } from "@/App";
 describe("App", () => {
   it("opens on Home inside the shell with the SayAI logo", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening)$/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toHaveTextContent("SayAI");
   });
 });

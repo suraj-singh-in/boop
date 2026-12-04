@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use sayai_core::domain::{CaptureMode, ProcessingLocation, TranscriptDocument};
+use sayai_core::domain::{CaptureMode, ProcessingLocation, TranscriptDocument, UsageStats};
 use sayai_core::error::{ErrorCode, SayAIError};
 use sayai_core::export::{self, ExportMeta};
 use sayai_core::settings::is_absolute_path;
@@ -298,6 +298,22 @@ pub async fn search_history(
     with_db(&db, move |c| search_entries(c, &query, page)).await
 }
 
+/// Home screen totals: dictations started at or after `since` (ISO 8601 UTC) and all notes.
+pub fn usage_stats(conn: &Connection, since: &str) -> Result<UsageStats, SayAIError> {
+    let (words_dictated, dictation_ms, dictations) = history::dictation_totals(conn, since)?;
+    Ok(UsageStats {
+        words_dictated,
+        dictation_ms,
+        dictations,
+        notes: sayai_store::repo::notes::count(conn)?,
+    })
+}
+
+#[tauri::command]
+pub async fn get_usage_stats(db: State<'_, Db>, since: String) -> Result<UsageStats, SayAIError> {
+    with_db(&db, move |c| usage_stats(c, &since)).await
+}
+
 #[tauri::command]
 pub async fn get_transcript(
     db: State<'_, Db>,
@@ -343,6 +359,29 @@ pub async fn export_transcript(
 #[cfg(test)]
 mod history_cmd {
     use super::*;
+
+    #[test]
+    fn usage_stats_totals_dictations_since_and_counts_notes() {
+        let mut c = conn();
+        seed(&mut c, 1, "one two", true);
+        seed(&mut c, 3, "three four five", true);
+        sayai_store::repo::notes::create(&c, "n1", None, "Note", "body", None).unwrap();
+        let all = usage_stats(&c, "2026-12-01T00:00:00.000Z").unwrap();
+        assert_eq!(
+            all,
+            UsageStats {
+                words_dictated: 5,
+                dictation_ms: 2000,
+                dictations: 2,
+                notes: 1
+            }
+        );
+        let later = usage_stats(&c, "2026-12-02T00:00:00.000Z").unwrap();
+        assert_eq!(
+            (later.words_dictated, later.dictations, later.notes),
+            (3, 1, 1)
+        );
+    }
     use sayai_core::domain::TranscriptSegment;
     use sayai_store::repo::history::NewSession;
 

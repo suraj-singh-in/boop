@@ -118,6 +118,14 @@ pub fn list(conn: &Connection, limit: u32, offset: u32) -> Result<Vec<NoteRow>, 
     Ok(rows)
 }
 
+/// Number of notes.
+pub fn count(conn: &Connection) -> Result<u64, SayAIError> {
+    let n: i64 = conn
+        .query_row("SELECT count(*) FROM notes", [], |r| r.get(0))
+        .map_err(|e| db_err("could not count notes", &e))?;
+    Ok(u64::try_from(n).unwrap_or(0))
+}
+
 /// Delete a note, its index entry and its AI results.
 pub fn delete(conn: &Connection, id: &str) -> Result<(), SayAIError> {
     let tx = conn
@@ -275,7 +283,9 @@ mod notes_tests {
     #[test]
     fn notes_crud_roundtrip() {
         let c = conn();
+        assert_eq!(count(&c).unwrap(), 0);
         create(&c, "n1", None, "Title", "body text", None).unwrap();
+        assert_eq!(count(&c).unwrap(), 1);
         let n = get(&c, "n1").unwrap().unwrap();
         assert_eq!(n.title, "Title");
         assert_eq!(n.body_markdown, "body text");

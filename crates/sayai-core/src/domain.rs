@@ -263,3 +263,21 @@ mod tests {
         assert_eq!(d, d2);
     }
 }
+
+/// Totals for the Home screen (S6): dictations since a point in time, and all notes.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UsageStats {
+    /// Words in dictations started at or after `since`.
+    #[ts(type = "number")]
+    pub words_dictated: u64,
+    /// Recording time of those dictations.
+    #[ts(type = "number")]
+    pub dictation_ms: u64,
+    #[ts(type = "number")]
+    pub dictations: u64,
+    /// All notes, regardless of date.
+    #[ts(type = "number")]
+    pub notes: u64,
+}
