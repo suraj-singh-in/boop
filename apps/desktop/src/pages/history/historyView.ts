@@ -85,3 +85,13 @@ export function shortDuration(ms: number | undefined): string {
 
 /** Search waits this long after the last keystroke. */
 export const SEARCH_DEBOUNCE_MS = 200;
+
+/** First few words of a row, for button names that must tell rows apart. */
+export function rowSnippet(snippet: string): string {
+  const plain = highlightParts(snippet)
+    .map((p) => p.text)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+  return plain.length > 40 ? `${plain.slice(0, 40).trimEnd()}…` : plain;
+}

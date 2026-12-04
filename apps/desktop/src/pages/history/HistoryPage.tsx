@@ -38,6 +38,7 @@ import {
   type HistoryFilters,
   type ModeFilter,
   type WhereFilter,
+  rowSnippet,
 } from "./historyView";
 
 const PAGE = 200;
@@ -148,7 +149,8 @@ export function HistoryPage() {
       header: "Actions",
       cell: (e) => {
         // Screen readers need to know which row a button acts on.
-        const which = `dictation from ${e.startedAt ? formatRelativeDate(e.startedAt, now) : "unknown time"}`;
+        const when = e.startedAt ? formatRelativeDate(e.startedAt, now) : "unknown time";
+        const which = `dictation from ${when}: ${rowSnippet(e.snippet)}`;
         return (
           // Row click opens; the buttons must not also trigger it.
           <span className="flex gap-1" onClick={(ev) => ev.stopPropagation()}>

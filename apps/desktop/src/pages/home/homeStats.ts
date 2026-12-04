@@ -55,14 +55,7 @@ export function homeTiles(s: UsageStats): HomeTiles {
   };
 }
 
-/** "4:42 PM" — local clock time, locale-independent (as in the Figma Home list). */
-export function clockTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const h = d.getHours();
-  const m = String(d.getMinutes()).padStart(2, "0");
-  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? "AM" : "PM"}`;
-}
+export { clockTime } from "@/lib/format/date";
 
 export interface DayGroup<T> {
   label: "Today" | "Yesterday" | "Earlier";

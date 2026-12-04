@@ -18,20 +18,20 @@ describe("formatRelativeDate", () => {
     expect(formatRelativeDate(iso(2026, 11, 3, 13, 45), now)).toBe("45 min ago");
   });
 
-  it("Today at 09:05", () => {
-    expect(formatRelativeDate(iso(2026, 11, 3, 9, 5), now)).toBe("Today at 09:05");
+  it("Today at 9:05 AM", () => {
+    expect(formatRelativeDate(iso(2026, 11, 3, 9, 5), now)).toBe("Today at 9:05 AM");
   });
 
-  it("Today at 00:00", () => {
-    expect(formatRelativeDate(iso(2026, 11, 3, 0, 0), now)).toBe("Today at 00:00");
+  it("Today at 12:00 AM", () => {
+    expect(formatRelativeDate(iso(2026, 11, 3, 0, 0), now)).toBe("Today at 12:00 AM");
   });
 
-  it("Yesterday at 23:59", () => {
-    expect(formatRelativeDate(iso(2026, 11, 2, 23, 59), now)).toBe("Yesterday at 23:59");
+  it("Yesterday at 11:59 PM", () => {
+    expect(formatRelativeDate(iso(2026, 11, 2, 23, 59), now)).toBe("Yesterday at 11:59 PM");
   });
 
-  it("Yesterday at 08:00", () => {
-    expect(formatRelativeDate(iso(2026, 11, 2, 8, 0), now)).toBe("Yesterday at 08:00");
+  it("Yesterday at 8:00 AM", () => {
+    expect(formatRelativeDate(iso(2026, 11, 2, 8, 0), now)).toBe("Yesterday at 8:00 AM");
   });
 
   it("Monday", () => {

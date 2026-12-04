@@ -15,7 +15,7 @@ const SHORT_MONTHS = [
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/** "Just now", "5 min ago", "Today at 14:05", "Yesterday at 09:30", weekday, or "3 Dec [2025]". Local time, locale-independent. */
+/** "Just now", "5 min ago", "Today at 2:05 PM", "Yesterday at 9:30 AM", weekday, or "3 Dec [2025]". Local time, locale-independent. */
 export function formatRelativeDate(iso: string, now: Date): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) {
@@ -43,11 +43,11 @@ export function formatRelativeDate(iso: string, now: Date): string {
   const dayDiff = Math.round((midnightNow - midnightThen) / 86_400_000);
 
   if (dayDiff === 0) {
-    return `Today at ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `Today at ${clock(d)}`;
   }
 
   if (dayDiff === 1) {
-    return `Yesterday at ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `Yesterday at ${clock(d)}`;
   }
 
   if (dayDiff > 0 && dayDiff < 7) {
@@ -71,6 +71,14 @@ function weekdayName(dayIndex: number): string {
   return WEEKDAYS[dayIndex] ?? "";
 }
 
-function pad(n: number): string {
-  return n.toString().padStart(2, "0");
+function clock(d: Date): string {
+  const h = d.getHours();
+  const m = d.getMinutes().toString().padStart(2, "0");
+  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** "9:05 AM" — the one clock format used across the app. "" for a bad date. */
+export function clockTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : clock(d);
 }

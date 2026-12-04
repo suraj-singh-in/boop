@@ -14,6 +14,7 @@ import {
   highlightParts,
   NO_FILTERS,
   shortDuration,
+  rowSnippet,
 } from "./historyView";
 import { HistoryPage } from "./HistoryPage";
 
@@ -274,5 +275,12 @@ describe("HistoryPage (S7)", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("rowSnippet", () => {
+  it("drops search marks, squeezes spaces and shortens long text", () => {
+    expect(rowSnippet("hello [world]  again")).toBe("hello world again");
+    expect(rowSnippet("a".repeat(50))).toBe(`${"a".repeat(40)}…`);
   });
 });
