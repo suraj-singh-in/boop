@@ -189,6 +189,7 @@ function NoteEditor({ note }: { note: Note }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
+          <h1 className="sr-only">{title.trim() || "Untitled note"}</h1>
           <label htmlFor="note-title" className="sr-only">
             Title
           </label>

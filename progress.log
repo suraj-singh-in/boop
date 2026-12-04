@@ -140,3 +140,5 @@
 2026-12-05 00:20 | T-090 | done      | CLAUDE   | Logging: tracing + daily rolling files (7 kept) in app log dir, RedactingWriter (sayai_core::redact) on every line, SAYAI_LOG filter; coordinator logs ids/status/error code only; eprintln → tracing; logging_privacy test dictates a marker phrase and scans the log (absent) + masked key
 2026-12-05 00:20 | —     | decision  | —        | Added deps tracing 0.1, tracing-subscriber 0.3 (fmt, env-filter), tracing-appender 0.2 — ARCHITECTURE §2 logging stack (T-090)
 2026-12-05 00:50 | T-091 | done      | CLAUDE   | tests/privacy.rs: PRIV-01..07 automated (8 tests); run stopped here at the developer's request for manual testing
+2026-12-05 01:20 | T-092 | done      | CLAUDE   | a11y.test.tsx renders all 16 screens with the mock backend and checks named controls (14 roles), labelled fields, img alt, unique ids, one h1, heading order; fixed missing h1 in note editor
+2026-12-05 01:20 | —     | decision  | —        | vitest-axe/axe-core install was not permitted in this run; T-092 uses Testing Library-based checks instead (no new dependency). Swap in axe later if wanted

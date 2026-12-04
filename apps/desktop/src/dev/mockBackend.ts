@@ -287,6 +287,39 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
     { id: "usb", name: "USB Headset", isDefault: false },
   ],
   get_capture_state: () => ({ status: "idle" }),
+  list_ai_providers: () => [
+    {
+      id: "ollama",
+      kind: "openai_compatible_chat",
+      displayName: "Ollama (this computer)",
+      baseUrl: "http://127.0.0.1:11434/v1",
+      cleanupModel: "gemma4:12b",
+      generalModel: "gpt-oss:20b",
+      location: "local",
+      hasKey: false,
+      keyMask: null,
+      isActive: true,
+      disclosureAccepted: true,
+    },
+  ],
+  list_ai_results: () => [
+    {
+      id: "r1",
+      sourceType: "note",
+      sourceId: "n1",
+      action: "summarize",
+      promptTemplate: "summarize@1",
+      instructions: null,
+      providerId: "ollama",
+      modelId: "gpt-oss:20b",
+      processingLocation: "local",
+      outputText: "- Models page shipped\n- **Next:** settings",
+      inputTokens: 40,
+      outputTokens: 12,
+      createdAt: ago(80),
+    },
+  ],
+  list_ai_models: () => [{ id: "gemma4:12b", displayName: "gemma4:12b" }],
 };
 
 export function installMockBackend(): void {

@@ -453,7 +453,7 @@ Accept: `cargo test -p sayai-desktop logging_privacy`.
 Automate PRIV-01..07 where possible in `src-tauri/tests/privacy.rs`.
 Accept: `cargo test -p sayai-desktop privacy`.
 
-### [ ] T-092 · LOCAL · Accessibility pass
+### [x] T-092 · LOCAL · Accessibility pass
 axe checks in Vitest (`vitest-axe`) for every page; fix violations; keyboard navigation order.
 Accept: `pnpm -C apps/desktop test --run a11y`.
 
