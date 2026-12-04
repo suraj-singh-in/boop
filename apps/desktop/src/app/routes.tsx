@@ -12,6 +12,7 @@ import { NotesPage } from "@/pages/notes/NotesPage";
 import { ModelsPage } from "@/pages/models/ModelsPage";
 import { AudioSettingsPage } from "@/pages/settings/AudioSettingsPage";
 import { GeneralSettingsPage } from "@/pages/settings/GeneralSettingsPage";
+import { SpeechSettingsPage } from "@/pages/settings/SpeechSettingsPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -47,10 +48,7 @@ export const routes: RouteObject[] = [
       { path: "settings", element: <Navigate to="/settings/general" replace /> },
       { path: "settings/general", element: <GeneralSettingsPage /> },
       { path: "settings/audio", element: <AudioSettingsPage /> },
-      {
-        path: "settings/speech",
-        element: <Placeholder title="Speech providers" description="On this computer or online." />,
-      },
+      { path: "settings/speech", element: <SpeechSettingsPage /> },
       {
         path: "settings/ai",
         element: <Placeholder title="AI" description="Auto-polish and AI providers." />,

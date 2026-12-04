@@ -381,7 +381,7 @@ Accept: manual on laptop; perf-log entry with RTF per backend.
 Hotkey recorder, mode, language, launch at login (autostart plugin), theme, close to tray; audio device select + meter + test.
 Accept: page tests.
 
-### [ ] T-076 · LOCAL · Settings S14 Speech providers
+### [x] T-076 · LOCAL · Settings S14 Speech providers
 Provider list, add/edit form with presets, password field, test connection, D1 disclosure on first save, set default.
 Accept: page tests.
 
