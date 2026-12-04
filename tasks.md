@@ -385,7 +385,7 @@ Accept: page tests.
 Provider list, add/edit form with presets, password field, test connection, D1 disclosure on first save, set default.
 Accept: page tests.
 
-### [ ] T-077 · LOCAL · Settings S16 Privacy
+### [x] T-077 · LOCAL · Settings S16 Privacy
 Local-only switch with explanation, retention select, keep audio, record app name, delete all.
 Accept: page tests.
 
@@ -480,5 +480,8 @@ Accept: all boxes ticked or explicitly deferred with reason.
 ---
 
 ## Later (P1/P2 — not MVP)
+
+- Privacy: "Keep audio recordings" (+ folder) — `retention.keepAudio` exists in settings but nothing writes audio files yet; add capture-side saving, then the S16 switch.
+- Privacy: "Record which app I dictated into" — needs a setting and foreground-app capture (`capture_sessions.target_app` column exists); then the S16 switch.
 
 - Per-app writing styles (Formal / Casual / Very casual for messages, work chats, email). Figma: `Wisperflow_Styles_Responsive` frames. Spec ref: none yet.

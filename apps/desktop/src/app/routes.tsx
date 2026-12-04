@@ -13,6 +13,7 @@ import { ModelsPage } from "@/pages/models/ModelsPage";
 import { AudioSettingsPage } from "@/pages/settings/AudioSettingsPage";
 import { GeneralSettingsPage } from "@/pages/settings/GeneralSettingsPage";
 import { SpeechSettingsPage } from "@/pages/settings/SpeechSettingsPage";
+import { PrivacySettingsPage } from "@/pages/settings/PrivacySettingsPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -53,12 +54,7 @@ export const routes: RouteObject[] = [
         path: "settings/ai",
         element: <Placeholder title="AI" description="Auto-polish and AI providers." />,
       },
-      {
-        path: "settings/privacy",
-        element: (
-          <Placeholder title="Privacy" description="Local-only mode and history retention." />
-        ),
-      },
+      { path: "settings/privacy", element: <PrivacySettingsPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

@@ -83,8 +83,5 @@ export function shortDuration(ms: number | undefined): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Text the user must type to confirm deleting all history. */
-export const DELETE_ALL_WORD = "DELETE";
-
 /** Search waits this long after the last keystroke. */
 export const SEARCH_DEBOUNCE_MS = 200;

@@ -4,6 +4,7 @@ import { CircleAlert, Copy, ExternalLink, FileText, Search, Trash2 } from "lucid
 import { useNavigate } from "react-router";
 import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
 import { PageHeader } from "@/components/PageHeader";
+import { DeleteAllHistory } from "@/features/history/DeleteAllHistory";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +18,6 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatRelativeDate } from "@/lib/format/date";
 import {
-  deleteAllHistory,
   deleteTranscript,
   getSettings,
   getTranscript,
@@ -27,7 +27,6 @@ import {
 import { errorMessage } from "@/lib/ipc/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
-  DELETE_ALL_WORD,
   displayText,
   filterEntries,
   hasFilters,
@@ -68,8 +67,6 @@ export function HistoryPage() {
   const debounced = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
   const [filters, setFilters] = useState<HistoryFilters>(NO_FILTERS);
   const [toDelete, setToDelete] = useState<HistoryEntry | null>(null);
-  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
-  const [confirmWord, setConfirmWord] = useState("");
 
   const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
   const history = useInfiniteQuery({
@@ -89,15 +86,6 @@ export function HistoryPage() {
       setToDelete(null);
       refresh();
       toast.success("Deleted.");
-    },
-  });
-  const removeAll = useMutation({
-    mutationFn: () => deleteAllHistory(),
-    onSuccess: (n) => {
-      setDeleteAllOpen(false);
-      setConfirmWord("");
-      refresh();
-      toast.success(n === 1 ? "Deleted 1 item." : `Deleted ${n} items.`);
     },
   });
 
@@ -308,9 +296,7 @@ export function HistoryPage() {
 
       {loaded.length > 0 && (
         <div className="mt-8 border-t border-border pt-4">
-          <Button variant="ghost" onClick={() => setDeleteAllOpen(true)}>
-            Delete all history…
-          </Button>
+          <DeleteAllHistory />
         </div>
       )}
 
@@ -338,43 +324,6 @@ export function HistoryPage() {
         {remove.isError && (
           <p role="alert" className="mt-2 text-sm text-danger">
             {errorMessage(remove.error)}
-          </p>
-        )}
-      </Dialog>
-
-      <Dialog
-        open={deleteAllOpen}
-        onOpenChange={(open) => {
-          setDeleteAllOpen(open);
-          if (!open) setConfirmWord("");
-        }}
-        title="Delete all history?"
-        description="Every dictation and note recording is removed from this computer. Your typed notes are kept. This can't be undone."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setDeleteAllOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={confirmWord !== DELETE_ALL_WORD}
-              loading={removeAll.isPending}
-              onClick={() => removeAll.mutate()}
-            >
-              Delete all
-            </Button>
-          </>
-        }
-      >
-        <Input
-          label={`Type ${DELETE_ALL_WORD} to confirm`}
-          value={confirmWord}
-          onChange={(e) => setConfirmWord(e.target.value)}
-          autoComplete="off"
-        />
-        {removeAll.isError && (
-          <p role="alert" className="mt-2 text-sm text-danger">
-            {errorMessage(removeAll.error)}
           </p>
         )}
       </Dialog>
