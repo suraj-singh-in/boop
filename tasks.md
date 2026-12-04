@@ -413,7 +413,7 @@ Accept: `cargo test -p sayai-core prompts`.
 `sayai-ai/src/openai_chat.rs`: `/chat/completions` streaming SSE parsing (`data:` lines, `[DONE]`), `/models` listing, error mapping (AI-03). wiremock tests.
 Accept: `cargo test -p sayai-ai openai_chat`.
 
-### [ ] T-083 · CLAUDE · Anthropic adapter
+### [x] T-083 · CLAUDE · Anthropic adapter
 `sayai-ai/src/anthropic.rs`: Messages API with streaming (`message_start`, `content_block_delta`, `message_delta` usage, `message_stop`, `error`), headers, model IDs from config, error mapping (AI-01/02). wiremock tests.
 Accept: `cargo test -p sayai-ai anthropic`.
 

@@ -1,5 +1,6 @@
 //! AI providers for polish and notes actions (API_CONTRACTS §3).
 
+pub mod anthropic;
 pub mod contract_tests;
 pub mod http;
 pub mod mock;
