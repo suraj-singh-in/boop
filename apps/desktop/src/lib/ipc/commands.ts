@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
@@ -70,8 +71,8 @@ export function getModelRecommendations(request: RecommendationRequest): Promise
   return call("get_model_recommendations", { request });
 }
 
-/** The shipped model catalogue. Not exported to TS by sayai-core yet, so it is untyped. */
-export function getModelCatalogue(): Promise<unknown> {
+/** The shipped model catalogue as the UI shows it. */
+export function getModelCatalogue(): Promise<CatalogueEntry[]> {
   return call("get_model_catalogue");
 }
 

@@ -52,6 +52,62 @@ pub struct Catalogue {
     pub artifacts: Vec<Artifact>,
 }
 
+/// What the UI shows about a catalogue model (model choice, download confirmation D3).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CatalogueEntry {
+    pub id: String,
+    pub display_name: String,
+    pub tier: Tier,
+    #[ts(type = "number")]
+    pub size_bytes: u64,
+    pub languages: Vec<String>,
+    pub license: String,
+    pub source_name: String,
+    pub source_url: String,
+    /// Host the file is downloaded from, e.g. `huggingface.co`.
+    pub download_host: String,
+    /// True when the file is checked against a pinned SHA-256 after download.
+    pub has_checksum: bool,
+    pub notes: Vec<String>,
+}
+
+/// Host part of an http(s) URL, without scheme, port, credentials or path.
+fn url_host(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = authority.rsplit('@').next().unwrap_or("");
+    host.split(':').next().unwrap_or("").to_ascii_lowercase()
+}
+
+impl From<&Artifact> for CatalogueEntry {
+    fn from(a: &Artifact) -> Self {
+        Self {
+            id: a.id.clone(),
+            display_name: a.display_name.clone(),
+            tier: a.tier,
+            size_bytes: a.size_bytes,
+            languages: a.languages.clone(),
+            license: a.license.clone(),
+            source_name: a.source_name.clone(),
+            source_url: a.source_url.clone(),
+            download_host: url_host(&a.download_url),
+            has_checksum: a.sha256.is_some(),
+            notes: a.notes.clone(),
+        }
+    }
+}
+
+/// UI view of every catalogue model, in catalogue order.
+pub fn catalogue_entries(catalogue: &Catalogue) -> Vec<CatalogueEntry> {
+    catalogue
+        .artifacts
+        .iter()
+        .map(CatalogueEntry::from)
+        .collect()
+}
+
 /// Checks whether a file name is valid according to the rules:
 /// * 1..=128 characters
 /// * only ASCII letters, digits, '.', '_' or '-'
@@ -356,5 +412,35 @@ mod tests {
 
         let err = parse_catalogue(&json).unwrap_err();
         assert!(err.message.contains("prior out of range"));
+    }
+
+    #[test]
+    fn url_host_strips_scheme_port_credentials_and_path() {
+        assert_eq!(
+            url_host("https://huggingface.co/ggerganov/whisper.cpp/x.bin"),
+            "huggingface.co"
+        );
+        assert_eq!(
+            url_host("https://user:pw@Example.COM:8443/a?b#c"),
+            "example.com"
+        );
+        assert_eq!(url_host("http://host"), "host");
+        assert_eq!(url_host(""), "");
+    }
+
+    #[test]
+    fn catalogue_entry_exposes_host_and_checksum_flag() {
+        let mut a = artifact_json("a1");
+        a["download_url"] = json!("https://huggingface.co/m/resolve/main/a.bin");
+        let json =
+            json!({ "schema_version": 1, "catalogue_version": "t", "artifacts": [a] }).to_string();
+        let cat = parse_catalogue(&json).unwrap();
+        let entries = catalogue_entries(&cat);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].id, "a1");
+        assert_eq!(entries[0].download_host, "huggingface.co");
+        assert_eq!(entries[0].has_checksum, cat.artifacts[0].sha256.is_some());
+        let v = serde_json::to_value(&entries[0]).unwrap();
+        assert!(v.get("downloadHost").is_some() && v.get("hasChecksum").is_some());
     }
 }

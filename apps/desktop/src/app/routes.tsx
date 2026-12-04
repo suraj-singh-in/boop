@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import { OnboardingFrame, Shell } from "@/app/Shell";
 import { HardwarePage } from "@/pages/onboarding/HardwarePage";
+import { ModelPage } from "@/pages/onboarding/ModelPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -15,12 +16,7 @@ export const routes: RouteObject[] = [
       { path: "welcome", element: <WelcomePage /> },
       { path: "mic", element: <MicPage /> },
       { path: "hardware", element: <HardwarePage /> },
-      {
-        path: "model",
-        element: (
-          <Placeholder title="Choose a model" description="Our recommendation for this PC." />
-        ),
-      },
+      { path: "model", element: <ModelPage /> },
       {
         path: "try",
         element: <Placeholder title="Try it" description="Hold your hotkey and speak." />,

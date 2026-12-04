@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use sayai_core::catalogue::{parse_catalogue, Catalogue};
+use sayai_core::catalogue::{catalogue_entries, parse_catalogue, Catalogue, CatalogueEntry};
 use sayai_core::error::SayAIError;
 use sayai_core::hardware::HardwareProfile;
 use sayai_core::recommend::{
@@ -51,9 +51,10 @@ pub async fn get_model_recommendations<R: Runtime>(
     Ok(recommendations_for(&profile, &catalogue, &request, &[]))
 }
 
+/// The shipped catalogue as the UI shows it (names, sizes, source host, licence, checksum).
 #[tauri::command]
-pub fn get_model_catalogue() -> Result<Catalogue, SayAIError> {
-    shipped_catalogue()
+pub fn get_model_catalogue() -> Result<Vec<CatalogueEntry>, SayAIError> {
+    Ok(catalogue_entries(&shipped_catalogue()?))
 }
 
 #[cfg(test)]

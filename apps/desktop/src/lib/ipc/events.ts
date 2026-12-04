@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import type { AudioLevel } from "@/lib/ipc/generated/AudioLevel";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
+import type { ModelDownloadProgress } from "@/lib/ipc/generated/ModelDownloadProgress";
 import type { InsertionResultEvent } from "@/lib/ipc/generated/InsertionResultEvent";
 import type { TranscriptCompleted } from "@/lib/ipc/generated/TranscriptCompleted";
 import type { TranscriptFinal } from "@/lib/ipc/generated/TranscriptFinal";
@@ -11,6 +12,10 @@ export interface EventMap {
   insertion_result: InsertionResultEvent;
   transcript_completed: TranscriptCompleted;
   transcript_final: TranscriptFinal;
+  /** Byte progress while a model downloads. */
+  model_download_progress: ModelDownloadProgress;
+  /** Every other download state (checking space, verifying, ready, failed…). */
+  model_download_state: ModelDownloadProgress;
 }
 
 /** Subscribe to a backend event; resolves to the unlisten function. */

@@ -341,7 +341,7 @@ Accept: page tests.
 Cards per UI_SPEC §7 S3 incl. unknown states and source tooltips.
 Accept: page tests with fixture profiles (known + unknown).
 
-### [ ] T-067 · CLAUDE · Onboarding S4 model choice + download
+### [x] T-067 · CLAUDE · Onboarding S4 model choice + download
 Recommendation card, alternatives, online option, folder picker with validation, D3 confirm, inline progress/resume.
 Accept: page tests with mocked events; manual run on laptop.
 
