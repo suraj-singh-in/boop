@@ -91,6 +91,8 @@ pub struct FinishedSession<'a> {
     pub duration_ms: u64,
     pub doc: &'a TranscriptDocument,
     pub insertion: Option<InsertOutcome>,
+    /// Note recordings started from an open note attach to it instead of creating one.
+    pub note_id: Option<&'a str>,
 }
 
 pub trait HistorySink: Send + Sync {
@@ -123,6 +125,7 @@ struct Session {
     cancel: CancellationToken,
     active: Option<ActiveProvider>,
     started_at: String,
+    note_id: Option<String>,
 }
 
 pub struct Coordinator {
@@ -228,6 +231,15 @@ impl Coordinator {
     /// with the resolver's error (e.g. no model installed, STT-01) — that session is
     /// shown as failed so the overlay can explain what to do.
     pub fn start(self: &Arc<Self>, mode: CaptureMode) -> Result<String, SayAIError> {
+        self.start_for(mode, None)
+    }
+
+    /// Like [`Self::start`]; a note recording with `note_id` is saved into that note.
+    pub fn start_for(
+        self: &Arc<Self>,
+        mode: CaptureMode,
+        note_id: Option<String>,
+    ) -> Result<String, SayAIError> {
         let mut guard = self.lock();
         if guard
             .as_ref()
@@ -250,6 +262,7 @@ impl Coordinator {
             cancel: CancellationToken::new(),
             active: resolved.as_ref().ok().cloned(),
             started_at: now_iso(),
+            note_id: note_id.filter(|_| mode == CaptureMode::Note),
         };
         let state = self.snapshot(&session);
         let cancel = session.cancel.clone();
@@ -325,6 +338,13 @@ impl Coordinator {
             .as_ref()
             .filter(|s| s.id == id)
             .map(|s| s.machine.status())
+    }
+
+    fn note_id_of(&self, id: &str) -> Option<String> {
+        self.lock()
+            .as_ref()
+            .filter(|s| s.id == id)
+            .and_then(|s| s.note_id.clone())
     }
 
     fn session_info(&self, id: &str) -> Option<(ActiveProvider, CaptureMode, String, u64)> {
@@ -549,6 +569,7 @@ impl Coordinator {
         let Some((_, mode, started_at, duration_ms)) = self.session_info(id) else {
             return;
         };
+        let note_id = self.note_id_of(id);
         let raw: Vec<&str> = segments.iter().map(|s| s.text.as_str()).collect();
         let raw = raw.join(" ");
         let text = normalize_transcript(&raw);
@@ -575,6 +596,7 @@ impl Coordinator {
                 duration_ms,
                 doc: &doc,
                 insertion,
+                note_id: note_id.as_deref(),
             }),
             _ => Ok(()),
         };
@@ -636,7 +658,13 @@ mod tests {
     }
 
     /// (mode, normalized text, insertion outcome, segment start times) per save.
-    type SavedSession = (CaptureMode, String, Option<InsertOutcome>, Vec<u64>);
+    type SavedSession = (
+        CaptureMode,
+        String,
+        Option<InsertOutcome>,
+        Vec<u64>,
+        Option<String>,
+    );
 
     /// Records what would be saved.
     #[derive(Default)]
@@ -650,6 +678,7 @@ mod tests {
                 s.doc.normalized_text.clone(),
                 s.insertion,
                 starts,
+                s.note_id.map(str::to_string),
             ));
             Ok(())
         }
@@ -1013,6 +1042,21 @@ mod tests {
             done[0].transcript_id.is_some(),
             "UI can open the saved transcript"
         );
+    }
+
+    #[test]
+    fn a_note_started_for_an_open_note_carries_its_id_to_history() {
+        let (h, history) = with_history(MockSttProvider::new("part"), source_of(speech(1_500)));
+        h.coordinator
+            .start_for(CaptureMode::Note, Some("n-open".into()))
+            .unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(1_800));
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Completed);
+        let saved = history.0.lock().unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].4.as_deref(), Some("n-open"));
     }
 
     #[test]

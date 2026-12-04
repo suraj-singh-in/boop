@@ -23,7 +23,6 @@ describe("routes (UI_SPEC §2)", () => {
   it.each([
     ["/history", "History"],
     ["/notes", "Notes"],
-    ["/notes/n1", "Note"],
     ["/models", "Models"],
     ["/settings/general", "General"],
     ["/settings/audio", "Audio"],
@@ -47,8 +46,8 @@ describe("routes (UI_SPEC §2)", () => {
     ).toBeInTheDocument();
   });
 
-  it("/history/:id opens the transcript page (loading)", () => {
-    renderAt("/history/abc");
+  it.each(["/history/abc", "/notes/n1"])("%s opens its detail page (loading)", (path) => {
+    renderAt(path);
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
 

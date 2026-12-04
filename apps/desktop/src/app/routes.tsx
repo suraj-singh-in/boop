@@ -7,6 +7,8 @@ import { OnboardingGate } from "@/app/OnboardingGate";
 import { HomePage } from "@/pages/home/HomePage";
 import { HistoryPage } from "@/pages/history/HistoryPage";
 import { TranscriptPage } from "@/pages/history/TranscriptPage";
+import { NoteEditorPage } from "@/pages/notes/NoteEditorPage";
+import { NotesPage } from "@/pages/notes/NotesPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -36,14 +38,8 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomePage /> },
       { path: "history", element: <HistoryPage /> },
       { path: "history/:id", element: <TranscriptPage /> },
-      {
-        path: "notes",
-        element: <Placeholder title="Notes" description="Longer recordings and typed notes." />,
-      },
-      {
-        path: "notes/:id",
-        element: <Placeholder title="Note" description="Record, pause and edit." />,
-      },
+      { path: "notes", element: <NotesPage /> },
+      { path: "notes/:id", element: <NoteEditorPage /> },
       {
         path: "models",
         element: <Placeholder title="Models" description="Speech models on this computer." />,

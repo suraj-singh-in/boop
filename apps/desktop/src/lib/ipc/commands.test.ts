@@ -64,6 +64,14 @@ describe("commands", () => {
     });
   });
 
+  it("startCapture passes the note id for a note recording", async () => {
+    mockInvoke.mockResolvedValue({ sessionId: "s2" });
+    await startCapture("note", "n1");
+    expect(mockInvoke).toHaveBeenCalledWith("start_capture", {
+      args: { mode: "note", noteId: "n1" },
+    });
+  });
+
   it("stopCapture invokes stop_capture", async () => {
     mockInvoke.mockResolvedValue(undefined);
     await expect(stopCapture()).resolves.toBeUndefined();

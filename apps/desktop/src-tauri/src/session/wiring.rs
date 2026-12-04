@@ -186,6 +186,12 @@ pub fn save_finished(
     };
     history::save_completed(&mut conn, &session, s.doc)?;
     if s.mode == CaptureMode::Note {
+        if let Some(note_id) = s.note_id {
+            if notes::attach_recording(&conn, note_id, s.id, &s.doc.id)? {
+                return Ok(());
+            }
+            // The note was deleted while recording: keep the recording as a new note.
+        }
         let title = format!("Note {}", s.started_at.get(..10).unwrap_or(s.started_at));
         notes::create(
             &conn,
@@ -242,6 +248,7 @@ mod wiring_tests {
             duration_ms: 1500,
             doc: d,
             insertion: Some(sayai_core::domain::InsertOutcome::Pasted),
+            note_id: None,
         }
     }
 
@@ -337,5 +344,44 @@ mod wiring_tests {
         assert_eq!(list[0].title, "Note 2026-12-04");
         assert_eq!(list[0].body_markdown, "Hello there");
         assert_eq!(list[0].transcript_id.as_deref(), Some("t-n1"));
+    }
+
+    #[test]
+    fn a_recording_from_an_open_note_attaches_to_it_and_keeps_its_body() {
+        let db = db();
+        notes::create(
+            &db.lock().unwrap(),
+            "n-open",
+            None,
+            "Standup",
+            "typed notes",
+            None,
+        )
+        .unwrap();
+        let a = active();
+        let d = doc("r1");
+        let mut f = finished("r1", CaptureMode::Note, &a, &d);
+        f.note_id = Some("n-open");
+        save_finished(&db, HistoryRetention::Days30, &f).unwrap();
+        let conn = db.lock().unwrap();
+        let list = notes::list(&conn, 10, 0).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].body_markdown, "typed notes");
+        assert_eq!(list[0].session_id.as_deref(), Some("r1"));
+        assert_eq!(list[0].transcript_id.as_deref(), Some("t-r1"));
+    }
+
+    #[test]
+    fn a_recording_for_a_deleted_note_becomes_a_new_note() {
+        let db = db();
+        let a = active();
+        let d = doc("r2");
+        let mut f = finished("r2", CaptureMode::Note, &a, &d);
+        f.note_id = Some("gone");
+        save_finished(&db, HistoryRetention::Days30, &f).unwrap();
+        let conn = db.lock().unwrap();
+        let list = notes::list(&conn, 10, 0).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].transcript_id.as_deref(), Some("t-r2"));
     }
 }

@@ -365,7 +365,7 @@ Accept: page tests.
 Editable text with save, version toggle (raw/polished/edited), metadata, segments, export menu, delete.
 Accept: page tests.
 
-### [ ] T-072 · LOCAL · Notes list S9 + editor S10 (without AI panel)
+### [x] T-072 · LOCAL · Notes list S9 + editor S10 (without AI panel)
 Live transcript pane from events, typed notes textarea with autosave (1 s debounce), record/pause/stop controls, title edit.
 Accept: page tests.
 

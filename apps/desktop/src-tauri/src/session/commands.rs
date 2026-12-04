@@ -14,6 +14,9 @@ use super::coordinator::Coordinator;
 #[serde(rename_all = "camelCase")]
 pub struct StartCaptureArgs {
     pub mode: CaptureMode,
+    /// Note mode only: save the recording into this existing note.
+    #[serde(default)]
+    pub note_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -27,7 +30,7 @@ pub fn start_capture(
     coordinator: State<'_, Arc<Coordinator>>,
     args: StartCaptureArgs,
 ) -> Result<StartCaptureResult, SayAIError> {
-    let session_id = coordinator.start(args.mode)?;
+    let session_id = coordinator.start_for(args.mode, args.note_id)?;
     Ok(StartCaptureResult { session_id })
 }
 

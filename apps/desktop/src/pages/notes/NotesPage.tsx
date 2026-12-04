@@ -1,0 +1,119 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { CircleAlert, NotebookPen, Plus, Search } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { formatRelativeDate } from "@/lib/format/date";
+import { createNote, listNotes } from "@/lib/ipc/commands";
+import { errorMessage } from "@/lib/ipc/errors";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { SEARCH_DEBOUNCE_MS } from "@/pages/history/historyView";
+
+/** S9 — notes, newest first, with search. */
+export function NotesPage() {
+  const navigate = useNavigate();
+  const now = useMemo(() => new Date(), []);
+  const [query, setQuery] = useState("");
+  const q = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
+  const notes = useQuery({
+    queryKey: ["notes", q],
+    queryFn: () => listNotes(q || undefined, { limit: 100 }),
+  });
+  const create = useMutation({
+    mutationFn: () => createNote("", ""),
+    onSuccess: (n) => void navigate(`/notes/${n.id}`),
+  });
+
+  let body;
+  if (notes.isPending) {
+    body = (
+      <div aria-busy="true" className="flex flex-col gap-2">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} height={56} />
+        ))}
+      </div>
+    );
+  } else if (notes.isError) {
+    body = (
+      <EmptyState
+        icon={<CircleAlert />}
+        title="Couldn't load notes"
+        description={errorMessage(notes.error)}
+        action={
+          <Button variant="secondary" onClick={() => void notes.refetch()}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  } else if (notes.data.length === 0) {
+    body = q ? (
+      <EmptyState icon={<Search />} title="No matches" description={`No note mentions "${q}".`} />
+    ) : (
+      <EmptyState
+        icon={<NotebookPen />}
+        title="No notes yet"
+        description="Record a meeting or a longer thought. SayAI writes it down while you talk."
+        action={<Button onClick={() => create.mutate()}>New note</Button>}
+      />
+    );
+  } else {
+    body = (
+      <ul className="divide-y divide-border rounded-card border border-border">
+        {notes.data.map((n) => (
+          <li key={n.id}>
+            <Link
+              to={`/notes/${n.id}`}
+              className="flex flex-col gap-0.5 px-4 py-3 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="truncate font-medium text-text">{n.title}</span>
+                <span className="shrink-0 text-xs text-text-muted">
+                  {formatRelativeDate(n.updatedAt, now)}
+                </span>
+              </span>
+              <span className="line-clamp-1 text-sm text-text-secondary">
+                {n.preview || "Empty note"}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Notes"
+        description="Longer recordings and typed notes."
+        actions={
+          <Button
+            icon={<Plus className="h-4 w-4" />}
+            loading={create.isPending}
+            onClick={() => create.mutate()}
+          >
+            New note
+          </Button>
+        }
+      />
+      {create.isError && (
+        <p role="alert" className="-mt-3 mb-4 text-sm text-danger">
+          {errorMessage(create.error)}
+        </p>
+      )}
+      <Input
+        label="Search notes"
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        wrapperClassName="mb-4"
+      />
+      {body}
+    </>
+  );
+}

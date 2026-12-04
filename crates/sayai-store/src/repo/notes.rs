@@ -108,6 +108,25 @@ pub fn list(conn: &Connection, limit: u32, offset: u32) -> Result<Vec<NoteRow>, 
     Ok(rows)
 }
 
+/// Links a finished recording to an existing note (the note's typed body is kept).
+/// Returns false when the note no longer exists.
+pub fn attach_recording(
+    conn: &Connection,
+    id: &str,
+    session_id: &str,
+    transcript_id: &str,
+) -> Result<bool, SayAIError> {
+    let n = conn
+        .execute(
+            "UPDATE notes SET session_id = ?2, transcript_id = ?3,
+                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+             WHERE id = ?1",
+            [id, session_id, transcript_id],
+        )
+        .map_err(|e| db_err("could not link the recording to the note", &e))?;
+    Ok(n > 0)
+}
+
 /// Number of notes.
 pub fn count(conn: &Connection) -> Result<u64, SayAIError> {
     let n: i64 = conn

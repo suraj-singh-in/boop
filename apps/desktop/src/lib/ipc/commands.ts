@@ -40,8 +40,9 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   }
 }
 
-export function startCapture(mode: CaptureMode): Promise<{ sessionId: string }> {
-  return call("start_capture", { args: { mode } });
+/** Starts recording. A note recording with `noteId` is saved into that note. */
+export function startCapture(mode: CaptureMode, noteId?: string): Promise<{ sessionId: string }> {
+  return call("start_capture", { args: noteId ? { mode, noteId } : { mode } });
 }
 
 export function stopCapture(): Promise<void> {
