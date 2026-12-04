@@ -150,3 +150,4 @@
 2026-12-05 00:30 | —     | fix       | CLAUDE   | Tester pass (agent-desktop): AI provider Remove now confirms (it deletes the key); per-provider button names; Notes hotkey Remove named
 2026-12-05 00:45 | —     | fix       | CLAUDE   | History row buttons name their row; a11y suite now fails on identical button names across rows
 2026-12-05 01:00 | —     | fix       | CLAUDE   | One 12-hour clock format everywhere (History said 21:48, Home 9:48 PM); History row buttons include the opening words so same-minute rows differ
+2026-12-05 01:40 | T-096 | done      | LOCAL x1 | gemma4:12b via delegate.sh (user asked for local model); reviewed, added Auto-polish line

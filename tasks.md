@@ -469,7 +469,7 @@ Accept: perf-log entries; no regression vs Phase 5 baseline.
 Tauri bundle NSIS + MSI, icons, app metadata, autostart option, uninstall keeps models unless the user chooses to delete them. Code signing documented (certificate is a HUMAN step).
 Accept: installer installs/uninstalls on a clean Windows user profile.
 
-### [ ] T-096 · LOCAL · User docs
+### [x] T-096 · LOCAL · User docs
 `docs/user/getting-started.md`, `troubleshooting.md` (mic permission, hotkey conflicts, elevated apps, Vulkan issues, Ollama), `privacy.md` (plain language).
 Accept: Claude review.
 
