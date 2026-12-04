@@ -317,11 +317,11 @@ Every UI task: use tokens/components, handle all states (UI_SPEC §10), keyboard
 React Router routes from UI_SPEC §2, Sidebar, PageHeader, theme switch (system/light/dark via `data-theme`), Toast system, Zustand store skeleton, TanStack Query client, placeholder SayAI logo SVG.
 Accept: `pnpm -C apps/desktop test --run` + app shows all empty routes.
 
-### [ ] T-061 · LOCAL · UI primitives batch 1
+### [x] T-061 · LOCAL · UI primitives batch 1
 Button, IconButton, Input, PasswordInput, Select, Switch, Checkbox (one file each in `components/ui`, with tests).
 Accept: `pnpm -C apps/desktop test --run src/components/ui`.
 
-### [ ] T-062 · LOCAL · UI primitives batch 2
+### [x] T-062 · LOCAL · UI primitives batch 2
 Card, Badge (local/cloud/status variants), Chip, Tooltip, Dialog, Drawer, ProgressBar, Spinner, Skeleton, EmptyState.
 Accept: same as T-061.
 
