@@ -19,6 +19,7 @@ pub mod normalize;
 pub mod paths;
 pub mod policy;
 pub mod polish;
+pub mod prompts;
 pub mod recommend;
 pub mod redact;
 pub mod ringbuf;

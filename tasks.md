@@ -405,7 +405,7 @@ Accept: deviations documented; `bash scripts/check.sh` passes.
 Per API_CONTRACTS §3.1; streaming via mpsc; cancellation.
 Accept: `cargo test -p sayai-ai`.
 
-### [ ] T-081 · LOCAL · Prompt templates (pure)
+### [x] T-081 · LOCAL · Prompt templates (pure)
 `sayai-core/src/prompts.rs`: templates per API_CONTRACTS §3.3 with id@version, delimiter wrapping, builder functions; tests that transcript text is always inside delimiters.
 Accept: `cargo test -p sayai-core prompts`.
 
