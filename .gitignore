@@ -36,3 +36,8 @@ apps/desktop/src-tauri/icons/ios/
 
 # App-local DLLs copied by scripts/build-installer.bat
 apps/desktop/src-tauri/redist/
+
+# Design skills installed locally by the developer (npx skills); not committed
+.agents/
+.claude/skills/
+skills-lock.json
