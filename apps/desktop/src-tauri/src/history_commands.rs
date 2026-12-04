@@ -97,18 +97,21 @@ pub fn search_entries(
             offset: page.offset,
         },
     )?;
-    Ok(hits
-        .into_iter()
-        .map(|h| HistoryEntry {
-            transcript_id: h.ref_id,
-            session_id: None,
-            mode: None,
-            started_at: None,
-            duration_ms: None,
-            processing_location: None,
-            snippet: h.snippet,
+    // Fill in session details so the UI can show and filter hits like list rows.
+    hits.into_iter()
+        .map(|h| {
+            let it = history::item(conn, &h.ref_id)?;
+            Ok(HistoryEntry {
+                session_id: it.as_ref().map(|i| i.session_id.clone()),
+                mode: it.as_ref().map(|i| i.mode),
+                started_at: it.as_ref().map(|i| i.started_at.clone()),
+                duration_ms: it.as_ref().and_then(|i| i.duration_ms),
+                processing_location: it.as_ref().map(|i| i.processing_location),
+                transcript_id: h.ref_id,
+                snippet: h.snippet,
+            })
         })
-        .collect())
+        .collect()
 }
 
 pub fn get_doc(conn: &Connection, transcript_id: &str) -> Result<TranscriptDocument, SayAIError> {
@@ -441,6 +444,11 @@ mod history_cmd {
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].transcript_id, "t2");
         assert!(hits[0].snippet.contains("banana"));
+        // Hits carry session details like list rows, so the UI can filter them.
+        assert_eq!(hits[0].session_id.as_deref(), Some("s2"));
+        assert_eq!(hits[0].mode, Some(CaptureMode::Dictation));
+        assert!(hits[0].started_at.is_some());
+        assert_eq!(hits[0].processing_location, Some(ProcessingLocation::Local));
         assert!(search_entries(&c, "zzz", None).unwrap().is_empty());
     }
 

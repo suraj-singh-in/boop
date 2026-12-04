@@ -3,8 +3,8 @@ import type { CaptureMode } from "./CaptureMode";
 import type { ProcessingLocation } from "./ProcessingLocation";
 
 /**
- * One row of the history list or of search results. Search hits carry only
- * `transcriptId` and `snippet` (the index does not hold session data).
+ * One row of the history list or of search results. Session fields are absent only
+ * when a search hit's session no longer exists.
  */
 export type HistoryEntry = { transcriptId: string, sessionId?: string, mode?: CaptureMode, startedAt?: string, durationMs?: number, processingLocation?: ProcessingLocation, 
 /**

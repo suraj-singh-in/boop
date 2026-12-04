@@ -330,6 +330,40 @@ pub fn list(conn: &Connection, page: Page) -> Result<Vec<HistoryItem>, SayAIErro
     Ok(out)
 }
 
+/// Session details of one transcript (for search hits), or `None`.
+pub fn item(conn: &Connection, transcript_id: &str) -> Result<Option<HistoryItem>, SayAIError> {
+    let row = conn
+        .query_row(
+            "SELECT s.id, s.mode, s.started_at, s.duration_ms, s.processing_location
+             FROM transcripts t JOIN capture_sessions s ON s.id = t.session_id
+             WHERE t.id = ?1",
+            [transcript_id],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, Option<i64>>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(|e| db_err("could not read history item", &e))?;
+    let Some((session_id, mode, started_at, dur, loc)) = row else {
+        return Ok(None);
+    };
+    Ok(Some(HistoryItem {
+        session_id,
+        transcript_id: transcript_id.to_owned(),
+        mode: parse_mode(&mode)?,
+        started_at,
+        duration_ms: dur.map(to_u64),
+        preview: String::new(),
+        processing_location: parse_loc(&loc)?,
+    }))
+}
+
 /// Deletes a session (cascading to transcripts and segments) and its index entries.
 /// Returns whether a session existed.
 pub fn delete_session(conn: &mut Connection, session_id: &str) -> Result<bool, SayAIError> {
@@ -491,6 +525,18 @@ mod history_tests {
             dictation_totals(&c, "2026-01-02T00:00:00.000Z").unwrap(),
             (0, 0, 0)
         );
+    }
+
+    #[test]
+    fn item_returns_session_details_by_transcript() {
+        let mut c = conn();
+        save_completed(&mut c, &session(1), &doc(1, "hello")).unwrap();
+        let it = item(&c, "t1").unwrap().unwrap();
+        assert_eq!(it.session_id, "s1");
+        assert_eq!(it.mode, CaptureMode::Dictation);
+        assert_eq!(it.duration_ms, Some(1500));
+        assert_eq!(it.processing_location, ProcessingLocation::Local);
+        assert!(item(&c, "missing").unwrap().is_none());
     }
 
     #[test]

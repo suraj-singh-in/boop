@@ -17,8 +17,8 @@ pub struct PageArg {
     pub offset: u32,
 }
 
-/// One row of the history list or of search results. Search hits carry only
-/// `transcriptId` and `snippet` (the index does not hold session data).
+/// One row of the history list or of search results. Session fields are absent only
+/// when a search hit's session no longer exists.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

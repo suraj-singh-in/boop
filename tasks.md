@@ -357,7 +357,7 @@ Accept: page tests.
 `commands.ts` hand-types `Note`, `NoteListItem`, `HistoryEntry`, `SpeechProviderInput`, `SpeechProviderInfo` and the page argument, mirroring structs in the desktop crate. Move these structs to `sayai-core` with `#[derive(TS)] #[ts(export)]` (CLAUDE.md §5), use them from the desktop commands, import the generated types in `commands.ts` and delete the hand-written copies.
 Accept: `bash scripts/check.sh`; no `interface` mirroring a Rust struct remains in `commands.ts`.
 
-### [ ] T-070 · LOCAL · History S7
+### [x] T-070 · LOCAL · History S7
 Search with debounce (200 ms), filters, virtualised list, row actions, empty state, delete all with typed confirmation.
 Accept: page tests.
 
