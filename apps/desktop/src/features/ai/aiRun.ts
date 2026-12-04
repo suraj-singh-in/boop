@@ -1,0 +1,72 @@
+import type { AiCompleted } from "@/lib/ipc/generated/AiCompleted";
+import type { AiDelta } from "@/lib/ipc/generated/AiDelta";
+import type { AiFailed } from "@/lib/ipc/generated/AiFailed";
+import type { SayAIError } from "@/lib/ipc/generated/SayAIError";
+import type { TextAction } from "@/lib/ipc/generated/TextAction";
+
+/** Output of one request as events arrive (deltas may come before the id is known). */
+export interface RunState {
+  text: string;
+  done: boolean;
+  resultId?: string;
+  error?: SayAIError;
+}
+
+export type RunEvent =
+  | { type: "delta"; ev: AiDelta }
+  | { type: "completed"; ev: AiCompleted }
+  | { type: "failed"; ev: AiFailed };
+
+export type RunMap = Record<string, RunState>;
+
+const EMPTY: RunState = { text: "", done: false };
+
+/** Pure: folds one backend event into the per-request map. */
+export function applyRunEvent(map: RunMap, e: RunEvent): RunMap {
+  const id = e.ev.requestId;
+  const cur = map[id] ?? EMPTY;
+  if (cur.done) return map; // nothing after the final event
+  switch (e.type) {
+    case "delta":
+      return { ...map, [id]: { ...cur, text: cur.text + e.ev.text } };
+    case "completed":
+      return {
+        ...map,
+        [id]: { text: e.ev.text || cur.text, done: true, resultId: e.ev.resultId },
+      };
+    case "failed":
+      return { ...map, [id]: { ...cur, done: true, error: e.ev.error } };
+  }
+}
+
+export interface ActionChip {
+  action: TextAction;
+  label: string;
+  /** Rewrite and Custom ask for an instruction first. */
+  needsInstructions: boolean;
+  placeholder?: string;
+}
+
+/** UI_SPEC §8 action chips, in order. */
+export const ACTIONS: ActionChip[] = [
+  { action: "cleanup", label: "Clean up", needsInstructions: false },
+  { action: "summarize", label: "Summarize", needsInstructions: false },
+  { action: "extract_actions", label: "Action items", needsInstructions: false },
+  {
+    action: "rewrite",
+    label: "Rewrite…",
+    needsInstructions: true,
+    placeholder: "e.g. more formal, shorter, friendlier",
+  },
+  { action: "outline", label: "Outline", needsInstructions: false },
+  {
+    action: "custom",
+    label: "Custom…",
+    needsInstructions: true,
+    placeholder: "What should the AI do with this text?",
+  },
+];
+
+export function actionLabel(a: TextAction): string {
+  return (ACTIONS.find((c) => c.action === a)?.label ?? a).replace("…", "");
+}

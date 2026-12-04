@@ -5,6 +5,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { CircleAlert, Copy, Download, Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
+import { AiPanel } from "@/features/ai/AiPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
@@ -275,6 +276,14 @@ export function TranscriptPage() {
           </p>
         )}
       </div>
+
+      <AiPanel
+        className="mt-6"
+        sourceType="transcript"
+        sourceId={d.id}
+        text={current}
+        onReplace={(out) => saveText.mutate(out)}
+      />
 
       {segments.length > 0 && (
         <section className="mt-6">

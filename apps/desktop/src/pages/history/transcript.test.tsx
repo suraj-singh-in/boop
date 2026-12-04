@@ -14,8 +14,13 @@ const cmd = vi.hoisted(() => ({
   updateTranscriptText: vi.fn<(id: string, t: string | null) => Promise<void>>(),
   deleteTranscript: vi.fn<(id: string) => Promise<void>>(),
   exportTranscript: vi.fn<(id: string, f: TranscriptExportFormat, p: string) => Promise<string>>(),
+  listAiProviders: vi.fn(() => Promise.resolve([])),
+  listAiResults: vi.fn(() => Promise.resolve([])),
+  runTextAction: vi.fn(),
+  cancelTextAction: vi.fn(),
 }));
 vi.mock("@/lib/ipc/commands", () => cmd);
+vi.mock("@/lib/ipc/events", () => ({ onEvent: () => Promise.resolve(() => undefined) }));
 
 const save = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: () => save() }));

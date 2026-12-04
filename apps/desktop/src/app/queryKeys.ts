@@ -4,3 +4,4 @@ export const SETTINGS_QUERY_KEY = ["settings"] as const;
 export const HISTORY_KEY = ["history"] as const;
 export const USAGE_STATS_KEY = ["usage-stats"] as const;
 export const SPEECH_PROVIDERS_KEY = ["speech-providers"] as const;
+export const AI_PROVIDERS_KEY = ["ai-providers"] as const;

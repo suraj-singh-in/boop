@@ -425,7 +425,7 @@ Accept: `cargo test -p sayai-desktop ai_cmd`.
 Use T-057 decision; run cleanup with timeout (default 8 s; on timeout insert normalized text and notify); store `polished_text`.
 Accept: integration tests incl. AI-04 + timeout path.
 
-### [ ] T-086 · LOCAL · AI panel component
+### [x] T-086 · LOCAL · AI panel component
 UI_SPEC §8: action chips, provider/model select, streaming output (Markdown render without raw HTML), Copy/Insert/Replace (diff preview)/Discard, previous results.
 Accept: component tests with mocked events.
 
