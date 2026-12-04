@@ -325,7 +325,7 @@ Accept: `pnpm -C apps/desktop test --run src/components/ui`.
 Card, Badge (local/cloud/status variants), Chip, Tooltip, Dialog, Drawer, ProgressBar, Spinner, Skeleton, EmptyState.
 Accept: same as T-061.
 
-### [ ] T-063 · LOCAL · UI primitives batch 3
+### [x] T-063 · LOCAL · UI primitives batch 3
 KeyCap, HotkeyRecorder (captures a combo, shows conflicts), Waveform, Table (sortable, virtualised via `@tanstack/react-virtual`), PathField (shows path in mono + Change button calling dialog plugin), StatTile.
 Accept: same as T-061.
 
