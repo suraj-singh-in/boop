@@ -60,14 +60,59 @@ pub const HINGLISH: &str = "hinglish";
 const HINGLISH_PROMPT: &str =
     "Haan, main kal office aa raha hoon. Meeting 3 baje hai, please slides ready rakhna. Thank you!";
 
+/// Longest initial prompt we send; Whisper only reads the last ~224 tokens anyway.
+const MAX_PROMPT_CHARS: usize = 800;
+
 /// Maps the Spoken-language setting to the request's `(language, prompt)`.
 /// `None`/`auto` = let the model detect.
 pub fn speech_language(setting: Option<&str>) -> (Option<String>, Option<String>) {
-    match setting {
+    speech_prompt(setting, &[])
+}
+
+/// Like [`speech_language`], plus the user's custom words as a "Vocabulary: …." hint.
+/// Entries are trimmed, blanks dropped, duplicates (case-insensitive) removed, and whole
+/// entries are dropped from the end so the prompt stays within 800 characters.
+pub fn speech_prompt(
+    language_setting: Option<&str>,
+    vocabulary: &[String],
+) -> (Option<String>, Option<String>) {
+    let (language, hinglish) = match language_setting {
         None | Some("") | Some("auto") => (None, None),
-        Some(HINGLISH) => (Some("hi".into()), Some(HINGLISH_PROMPT.into())),
-        Some(code) => (Some(code.into()), None),
+        Some(HINGLISH) => (Some("hi".to_string()), Some(HINGLISH_PROMPT)),
+        Some(code) => (Some(code.to_string()), None),
+    };
+
+    let mut seen = std::collections::HashSet::new();
+    let words: Vec<&str> = vocabulary
+        .iter()
+        .map(|w| w.trim())
+        .filter(|w| !w.is_empty() && seen.insert(w.to_lowercase()))
+        .collect();
+
+    let hinglish_len = hinglish.map_or(0, |h| h.chars().count() + 1);
+    let budget = MAX_PROMPT_CHARS.saturating_sub(hinglish_len);
+    let mut vocab = String::new();
+    for (i, w) in words.iter().enumerate() {
+        let prefix = if i == 0 { "Vocabulary: " } else { ", " };
+        // +1 for the closing period.
+        let needed = vocab.chars().count() + prefix.chars().count() + w.chars().count() + 1;
+        if needed > budget {
+            break;
+        }
+        vocab.push_str(prefix);
+        vocab.push_str(w);
     }
+    if !vocab.is_empty() {
+        vocab.push('.');
+    }
+
+    let prompt = match (vocab.is_empty(), hinglish) {
+        (true, None) => None,
+        (true, Some(h)) => Some(h.to_string()),
+        (false, None) => Some(vocab),
+        (false, Some(h)) => Some(format!("{vocab} {h}")),
+    };
+    (language, prompt)
 }
 
 #[cfg(test)]
@@ -89,5 +134,57 @@ mod language_tests {
         assert_eq!(speech_language(Some("auto")), (None, None));
         assert_eq!(speech_language(Some("hi")), (Some("hi".into()), None));
         assert_eq!(speech_language(Some("en")), (Some("en".into()), None));
+    }
+
+    fn words(list: &[&str]) -> Vec<String> {
+        list.iter().map(|w| (*w).to_string()).collect()
+    }
+
+    #[test]
+    fn empty_vocabulary_gives_no_prompt() {
+        assert_eq!(speech_prompt(None, &[]), (None, None));
+        assert_eq!(
+            speech_prompt(Some("en"), &words(&["", "  "])),
+            (Some("en".into()), None)
+        );
+    }
+
+    #[test]
+    fn vocabulary_is_trimmed_and_deduped_case_insensitively() {
+        let (lang, prompt) = speech_prompt(
+            None,
+            &words(&[" SayAI ", "kubernetes", "sayai", "Kubernetes"]),
+        );
+        assert_eq!(lang, None);
+        assert_eq!(prompt.as_deref(), Some("Vocabulary: SayAI, kubernetes."));
+    }
+
+    #[test]
+    fn hinglish_follows_the_vocabulary() {
+        let (lang, prompt) = speech_prompt(Some("hinglish"), &words(&["SayAI"]));
+        assert_eq!(lang.as_deref(), Some("hi"));
+        assert_eq!(
+            prompt,
+            Some(format!("Vocabulary: SayAI. {HINGLISH_PROMPT}"))
+        );
+    }
+
+    #[test]
+    fn prompt_is_capped_at_800_chars_keeping_whole_words() {
+        let list: Vec<String> = (0..200).map(|i| format!("Word{i:03}xxxxxxxxx")).collect();
+        let (_, prompt) = speech_prompt(Some("hinglish"), &list);
+        let prompt = prompt.unwrap_or_default();
+        assert!(prompt.chars().count() <= 800);
+        assert!(prompt.ends_with(HINGLISH_PROMPT));
+        assert!(prompt.contains("Word000xxxxxxxxx, Word001xxxxxxxxx"));
+        let vocab = prompt.trim_end_matches(HINGLISH_PROMPT).trim_end();
+        let vocab = vocab
+            .trim_start_matches("Vocabulary: ")
+            .trim_end_matches('.');
+        assert!(
+            vocab.split(", ").all(|w| w.len() == 16),
+            "no word was cut: {vocab}"
+        );
+        assert!(!prompt.contains("Word199"));
     }
 }

@@ -13,6 +13,7 @@ import { SpeechSettingsPage } from "./SpeechSettingsPage";
 const cmd = vi.hoisted(() => ({
   listSpeechProviders: vi.fn<() => Promise<SpeechProviderInfo[]>>(),
   getSettings: vi.fn<() => Promise<AppSettings>>(),
+  updateSettings: vi.fn<(s: AppSettings) => Promise<AppSettings>>(),
   saveSpeechProvider: vi.fn<(i: SpeechProviderInput) => Promise<SpeechProviderInfo>>(),
   deleteSpeechProvider: vi.fn<(id: string) => Promise<void>>(),
   testSpeechProvider: vi.fn<(id: string) => Promise<void>>(),
@@ -48,6 +49,11 @@ const GROQ: SpeechProviderInfo = {
   disclosureAccepted: false,
 };
 
+const SETTINGS = {
+  localOnly: false,
+  text: { removeFillers: true, vocabulary: ["SayAI"] },
+} as AppSettings;
+
 function renderPage() {
   const router = createMemoryRouter(
     [{ path: "/settings/speech", element: <SpeechSettingsPage /> }],
@@ -69,10 +75,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   useToasts.getState().clear();
   cmd.listSpeechProviders.mockResolvedValue([LOCAL, GROQ]);
-  cmd.getSettings.mockResolvedValue({ localOnly: false } as AppSettings);
+  cmd.getSettings.mockResolvedValue(SETTINGS);
   cmd.saveSpeechProvider.mockImplementation((i) =>
     Promise.resolve({ ...GROQ, id: i.id ?? "new-1", displayName: i.displayName }),
   );
+  cmd.updateSettings.mockImplementation((s) => Promise.resolve(s));
   cmd.deleteSpeechProvider.mockResolvedValue();
   cmd.testSpeechProvider.mockResolvedValue();
   cmd.selectSpeechProvider.mockResolvedValue();
@@ -269,7 +276,7 @@ describe("SpeechSettingsPage (S14)", () => {
   });
 
   it("Local-only blocks online providers and explains why", async () => {
-    cmd.getSettings.mockResolvedValue({ localOnly: true } as AppSettings);
+    cmd.getSettings.mockResolvedValue({ ...SETTINGS, localOnly: true });
     renderPage();
     expect(await screen.findByText(/Local-only is on/)).toBeInTheDocument();
     const groq = row("Groq");
@@ -283,5 +290,37 @@ describe("SpeechSettingsPage (S14)", () => {
     expect(await screen.findByText("Couldn't load providers")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("listitem", { name: "Groq" })).toBeInTheDocument();
+  });
+
+  it("custom words: add several at once (deduped), then remove one", async () => {
+    renderPage();
+    const input = await screen.findByLabelText("Add custom words");
+    expect(screen.getByText(/Names and terms SayAI should spell right/)).toBeInTheDocument();
+    await userEvent.type(input, "Kubernetes, sayai, Priya{Enter}");
+    await waitFor(() =>
+      expect(cmd.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: { removeFillers: true, vocabulary: ["SayAI", "Kubernetes", "Priya"] },
+        }),
+      ),
+    );
+    expect(input).toHaveValue("");
+    expect(await screen.findByRole("button", { name: "Remove Kubernetes" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove SayAI" }));
+    await waitFor(() =>
+      expect(cmd.updateSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          text: { removeFillers: true, vocabulary: ["Kubernetes", "Priya"] },
+        }),
+      ),
+    );
+  });
+
+  it("custom words: shows an inline message for a too-long word", async () => {
+    renderPage();
+    await userEvent.type(await screen.findByLabelText("Add custom words"), "x".repeat(49));
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByText(/at most 48 characters/)).toBeInTheDocument();
+    expect(cmd.updateSettings).not.toHaveBeenCalled();
   });
 });

@@ -105,6 +105,35 @@ impl EnergyVad {
     }
 }
 
+/// Speech gate (T-102): lower than the VAD threshold so quiet speakers still count.
+pub const SPEECH_GATE_DB: f32 = -50.0;
+/// Less speech than this in a clip means nothing worth transcribing (Whisper invents
+/// "Thank you." on near-silence).
+pub const MIN_SPEECH_MS: u32 = 150;
+const GATE_WINDOW_MS: u32 = 30;
+
+/// Milliseconds of audio in 30 ms windows whose level reaches `SPEECH_GATE_DB`.
+pub fn speech_ms(samples: &[f32], sample_rate_hz: u32) -> u32 {
+    let win = ((sample_rate_hz * GATE_WINDOW_MS / 1000) as usize).max(1);
+    let loud = samples
+        .chunks(win)
+        .filter(|w| w.len() == win && to_dbfs(rms(w)) >= SPEECH_GATE_DB)
+        .count();
+    u32::try_from(loud)
+        .unwrap_or(u32::MAX)
+        .saturating_mul(GATE_WINDOW_MS)
+}
+
+/// True when the clip has enough speech to send to a speech model.
+pub fn has_speech(samples: &[f32], sample_rate_hz: u32) -> bool {
+    speech_ms(samples, sample_rate_hz) >= MIN_SPEECH_MS
+}
+
+/// All (or nearly all) zeros: a muted or broken microphone, not a quiet room.
+pub fn is_digital_silence(samples: &[f32]) -> bool {
+    rms(samples) < 1e-5
+}
+
 /// Drops leading/trailing silence, keeping `pad_ms` around the speech.
 /// Returns an empty slice when nothing is loud enough.
 pub fn trim_silence(samples: &[f32], sample_rate_hz: u32, pad_ms: u32) -> &[f32] {
@@ -123,6 +152,28 @@ pub fn trim_silence(samples: &[f32], sample_rate_hz: u32, pad_ms: u32) -> &[f32]
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tone(ms: u32, amp: f32) -> Vec<f32> {
+        (0..(16 * ms) as usize)
+            .map(|i| (i as f32 * 0.12).sin() * amp)
+            .collect()
+    }
+
+    #[test]
+    fn t102_speech_gate() {
+        // Digital silence, room hiss, a short click: no speech.
+        assert!(!has_speech(&vec![0.0; 16_000], 16_000));
+        assert!(is_digital_silence(&vec![0.0; 16_000]));
+        assert!(!has_speech(&tone(1_000, 0.001), 16_000)); // ≈ -63 dBFS
+        let mut click = vec![0.0; 16_000];
+        click.extend(tone(60, 0.5));
+        assert!(!has_speech(&click, 16_000));
+        // Quiet but real speech (≈ -43 dBFS) and normal speech count.
+        assert!(has_speech(&tone(400, 0.01), 16_000));
+        assert!(has_speech(&tone(1_000, 0.3), 16_000));
+        assert!(!is_digital_silence(&tone(1_000, 0.001)));
+        assert_eq!(speech_ms(&tone(300, 0.3), 16_000), 300);
+    }
 
     const RATE: u32 = 16_000;
 

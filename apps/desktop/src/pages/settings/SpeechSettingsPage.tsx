@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, Plus } from "lucide-react";
+import { CircleAlert, Plus, X } from "lucide-react";
 import { SETTINGS_QUERY_KEY, SPEECH_PROVIDERS_KEY } from "@/app/queryKeys";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/components/toast/toastStore";
@@ -23,6 +23,7 @@ import {
   type SpeechProviderInfo,
 } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
+import { mergeWords, parseWords, removeWord } from "./customWords";
 import { SettingsTabs } from "./SettingsTabs";
 import {
   emptyForm,
@@ -37,6 +38,96 @@ import {
   type PresetId,
   type ProviderForm,
 } from "./speechView";
+import { useSettings } from "./useSettings";
+
+/** Custom words (T-101): names and terms the local Whisper model should spell right. */
+function CustomWords() {
+  const { query, save } = useSettings();
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  if (!query.data) return null;
+  const settings = query.data;
+  const words = settings.text.vocabulary;
+
+  const write = (vocabulary: string[]) =>
+    save.mutate(
+      { ...settings, text: { ...settings.text, vocabulary } },
+      { onError: (e) => toast.error(errorMessage(e)) },
+    );
+
+  const addText = (text: string): boolean => {
+    const incoming = parseWords(text);
+    if (incoming.length === 0) return true;
+    const result = mergeWords(words, incoming);
+    setError(result.error);
+    if (result.added > 0) write(result.words);
+    return result.error === null;
+  };
+
+  return (
+    <section aria-labelledby="custom-words-title" className="mt-8">
+      <h2 id="custom-words-title" className="text-lg font-semibold text-text">
+        Custom words
+      </h2>
+      <div className="mt-3 flex items-start gap-2">
+        <Input
+          label="Add custom words"
+          wrapperClassName="flex-1"
+          value={draft}
+          error={error ?? undefined}
+          hint="Names and terms SayAI should spell right, like product names or colleagues. Works with local Whisper models."
+          placeholder="SayAI, Kubernetes, Priya"
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (addText(draft)) setDraft("");
+            }
+          }}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData("text");
+            if (!/[\n\r,]/.test(text)) return;
+            e.preventDefault();
+            addText(text);
+          }}
+        />
+        <Button
+          className="mt-6"
+          variant="secondary"
+          onClick={() => {
+            if (addText(draft)) setDraft("");
+          }}
+        >
+          Add
+        </Button>
+      </div>
+      {words.length > 0 && (
+        <ul aria-label="Custom words" className="mt-3 flex flex-wrap gap-2">
+          {words.map((w) => (
+            <li
+              key={w}
+              className="inline-flex items-center gap-1 rounded-pill border border-border bg-surface py-1 pl-3 pr-1 text-sm text-text"
+            >
+              {w}
+              <button
+                type="button"
+                aria-label={`Remove ${w}`}
+                onClick={() => write(removeWord(words, w))}
+                className="press inline-flex h-5 w-5 items-center justify-center rounded-pill text-text-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <X aria-hidden="true" className="h-3 w-3" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 /** S14 — local Whisper and online providers: add, edit, test, confirm (D1), set default. */
 export function SpeechSettingsPage() {
@@ -239,6 +330,7 @@ export function SpeechSettingsPage() {
         </p>
       )}
       {list}
+      <CustomWords />
 
       <Dialog
         open={form !== null}

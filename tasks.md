@@ -483,15 +483,15 @@ Accept: all boxes ticked or explicitly deferred with reason.
 
 Goal: match every Handy feature (compared 2026-12-05, Handy v0.10.2) and keep our extras (notes, AI actions, history editing, model advice, Hinglish, Local-only). Owners: LOCAL = local Ollama worker (gemma4:12b) or a small Claude subagent (haiku/sonnet); CLAUDE = lead engineer.
 
-### [ ] T-100 · LOCAL · Local filler-word removal
+### [x] T-100 · LOCAL · Local filler-word removal
 `sayai-core::fillers::remove_fillers(text, lang) -> String`: drops standalone "um", "uh", "erm", "hmm", "uhh", "umm" (any case, with trailing comma) for English/Hinglish; never touches words inside other words ("umbrella", "hummus"); fixes spacing/capitalization after removal. Setting `removeFillers: bool` (default true) in AppSettings; applied after `normalize_transcript` in the coordinator.
 Accept: `cargo test -p sayai-core fillers` (≥ 12 cases incl. "Umbrella", "um, so", "UH", "hmm-hmm").
 
-### [ ] T-101 · LOCAL · Custom words (vocabulary)
+### [x] T-101 · LOCAL · Custom words (vocabulary)
 Setting `vocabulary: Vec<String>` (max 200 entries, each ≤ 48 chars, trimmed, deduped). Passed to Whisper as the initial prompt ("Vocabulary: SayAI, Kubernetes, …"), combined with the Hinglish prompt when both apply (≤ 800 chars total). Speech settings: "Custom words" list editor (add, remove, paste many).
 Accept: core tests for prompt building/limits; UI test for add/remove; `bash scripts/check.sh`.
 
-### [ ] T-102 · CLAUDE · Silence check and "mic sends only silence" warning
+### [x] T-102 · CLAUDE · Silence check and "mic sends only silence" warning
 Before transcribing a dictation, compute speech frames with the energy VAD; if the whole clip has < 150 ms of speech, skip transcription (no invented "Thank you."), show notice "Nothing was heard. Check your microphone." When three sessions in a row are pure digital silence (RMS < 1e-5), notice "Your microphone is sending only silence."
 Accept: coordinator tests (silent clip → no provider call, no insertion; quiet speech still transcribed).
 

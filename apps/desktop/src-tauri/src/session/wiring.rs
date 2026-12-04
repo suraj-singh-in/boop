@@ -119,6 +119,7 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
                 provider: self.local(path)?,
                 language,
                 model_id: Some(artifact),
+                text: settings.text.clone(),
             });
         }
         {
@@ -129,6 +130,7 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
             provider: self.registry.get(&settings.active_speech_provider_id)?,
             language,
             model_id: None,
+            text: settings.text.clone(),
         })
     }
 }
@@ -321,6 +323,7 @@ mod wiring_tests {
             provider: Arc::new(MockSttProvider::new("x")),
             language: Some("en".into()),
             model_id: Some("whisper-base-en".into()),
+            text: Default::default(),
         }
     }
 

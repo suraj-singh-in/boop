@@ -79,6 +79,8 @@ pub struct ActiveProvider {
     pub language: Option<String>,
     /// Model artifact id, for history (local whisper).
     pub model_id: Option<String>,
+    /// Filler removal and custom words (T-100, T-101).
+    pub text: sayai_core::settings::TextSettings,
 }
 
 pub trait ProviderResolver: Send + Sync {
@@ -95,6 +97,7 @@ impl ProviderResolver for FixedProvider {
             provider: Arc::clone(&self.0),
             language: None,
             model_id: None,
+            text: sayai_core::settings::TextSettings::default(),
         })
     }
 }
@@ -151,6 +154,18 @@ pub struct Coordinator {
     deps: CoordinatorDeps,
     session: Mutex<Option<Session>>,
     epoch: Instant,
+    /// Dictations in a row whose microphone sent only zeros (T-102).
+    silent_streak: std::sync::atomic::AtomicU32,
+}
+
+/// Whisper clean-up, then filler removal when the user keeps it on (T-100).
+fn clean_text(raw: &str, active: &ActiveProvider) -> String {
+    let normalized = normalize_transcript(raw);
+    if active.text.remove_fillers {
+        sayai_core::fillers::remove_fillers(&normalized)
+    } else {
+        normalized
+    }
 }
 
 fn is_active(status: CaptureStatus) -> bool {
@@ -187,6 +202,7 @@ impl Coordinator {
             deps,
             session: Mutex::new(None),
             epoch: Instant::now(),
+            silent_streak: std::sync::atomic::AtomicU32::new(0),
         })
     }
 
@@ -425,7 +441,9 @@ impl Coordinator {
             provider_id: active.provider.id(),
             location: active.provider.location(),
         })?;
-        let (language, prompt) = sayai_stt::provider::speech_language(active.language.as_deref());
+        // T-101: custom words (and the Hinglish example) steer spelling.
+        let (language, prompt) =
+            sayai_stt::provider::speech_prompt(active.language.as_deref(), &active.text.vocabulary);
         let req = TranscribeRequest {
             session_id: id.to_string(),
             audio,
@@ -445,6 +463,7 @@ impl Coordinator {
     fn drain_finished(
         &self,
         id: &str,
+        active: &ActiveProvider,
         pending: &mut Pending,
         segments: &mut Vec<TranscriptSegment>,
         wait: bool,
@@ -463,7 +482,7 @@ impl Coordinator {
                 .map_err(|e| SayAIError::new(ErrorCode::Internal, e.to_string()))??;
             for mut seg in chunk {
                 // Live lines get the same clean-up as the saved note; tag-only lines are dropped.
-                seg.text = normalize_transcript(&seg.text);
+                seg.text = clean_text(&seg.text, active);
                 if seg.text.is_empty() {
                     continue;
                 }
@@ -505,6 +524,8 @@ impl Coordinator {
         let cut = |pump: &mut CapturePump, pending: &mut Pending, err: &mut Option<SayAIError>| {
             match pump.take_chunk() {
                 Ok((audio, _)) if audio.is_empty() => {}
+                // T-102: a note pause with no speech costs no transcription.
+                Ok((audio, _)) if !sayai_core::vad::has_speech(&audio, STT_SAMPLE_RATE_HZ) => {}
                 Ok((audio, offset)) => match self.spawn_chunk(id, &active, audio, offset, cancel) {
                     Ok(h) => pending.push_back(h),
                     Err(e) => *err = err.take().or(Some(e)),
@@ -558,7 +579,8 @@ impl Coordinator {
                 }
                 speech_ended = false;
                 was_paused = paused;
-                if let Err(e) = self.drain_finished(id, &mut pending, &mut segments, false) {
+                if let Err(e) = self.drain_finished(id, &active, &mut pending, &mut segments, false)
+                {
                     chunk_error = chunk_error.or(Some(e));
                 }
             }
@@ -599,7 +621,7 @@ impl Coordinator {
                 {
                     return;
                 }
-                match self.drain_finished(id, &mut pending, &mut segments, true) {
+                match self.drain_finished(id, &active, &mut pending, &mut segments, true) {
                     Ok(()) => chunk_error.map_or(Ok(segments), Err),
                     Err(e) => Err(e),
                 }
@@ -617,7 +639,16 @@ impl Coordinator {
                 {
                     return;
                 }
-                audio
+                match audio {
+                    // T-102: nothing was said; never let the model invent text.
+                    Ok(a) if !sayai_core::vad::has_speech(&a, STT_SAMPLE_RATE_HZ) => {
+                        self.no_speech(&a);
+                        Ok(Vec::new())
+                    }
+                    audio => {
+                        self.silent_streak
+                            .store(0, std::sync::atomic::Ordering::Relaxed);
+                        audio
                     .and_then(|audio| self.spawn_chunk(id, &active, audio, 0, cancel))
                     .and_then(|h| {
                         let t1 = Instant::now();
@@ -629,6 +660,8 @@ impl Coordinator {
                         tracing::debug!(target: "perf", ms = t1.elapsed().as_millis() as u64, "transcribed");
                         r
                     })
+                    }
+                }
             }
         };
 
@@ -687,6 +720,27 @@ impl Coordinator {
         }
     }
 
+    /// T-102: tell the user nothing was heard; after three zero-filled clips in a row,
+    /// say the microphone itself sends only silence.
+    fn no_speech(&self, audio: &[f32]) {
+        use std::sync::atomic::Ordering;
+        if sayai_core::vad::is_digital_silence(audio) {
+            let n = self.silent_streak.fetch_add(1, Ordering::Relaxed) + 1;
+            if n >= 3 {
+                self.silent_streak.store(0, Ordering::Relaxed);
+                self.deps.events.notice(
+                    "Your microphone is sending only silence. Check it in Settings › Audio.",
+                );
+                return;
+            }
+        } else {
+            self.silent_streak.store(0, Ordering::Relaxed);
+        }
+        self.deps
+            .events
+            .notice("Nothing was heard. Check your microphone and speak a little closer.");
+    }
+
     fn finish(&self, id: &str, active: &ActiveProvider, segments: Vec<TranscriptSegment>) {
         let Some((_, mode, started_at, duration_ms)) = self.session_info(id) else {
             return;
@@ -694,13 +748,13 @@ impl Coordinator {
         let note_id = self.note_id_of(id);
         let raw: Vec<&str> = segments.iter().map(|s| s.text.as_str()).collect();
         let raw = raw.join(" ");
-        let normalized = normalize_transcript(&raw);
+        let normalized = clean_text(&raw, active);
         // Shown line by line in notes: same clean-up, and lines that were only
         // "[BLANK_AUDIO]"-style tags disappear.
         let segments: Vec<TranscriptSegment> = segments
             .into_iter()
             .filter_map(|mut s| {
-                s.text = normalize_transcript(&s.text);
+                s.text = clean_text(&s.text, active);
                 (!s.text.is_empty()).then_some(s)
             })
             .collect();
@@ -1010,6 +1064,86 @@ mod tests {
         assert!(h.inserter.lock().unwrap().inserted.is_empty());
     }
 
+    fn dictate_once(h: &Harness) {
+        h.coordinator.start(CaptureMode::Dictation).unwrap();
+        std::thread::sleep(Duration::from_millis(900));
+        h.coordinator.stop();
+        wait_for(h, CaptureStatus::Completed);
+    }
+
+    #[test]
+    fn t102_silence_is_never_transcribed_or_inserted() {
+        let h = harness(
+            MockSttProvider::new("Thank you."),
+            source_of(silence(3_000)),
+        );
+        dictate_once(&h);
+        assert!(h.inserter.lock().unwrap().inserted.is_empty());
+        let notices = h.sink.notices.lock().unwrap().clone();
+        assert_eq!(notices.len(), 1);
+        assert!(notices[0].starts_with("Nothing was heard"), "{notices:?}");
+    }
+
+    #[test]
+    fn t102_three_zero_filled_clips_blame_the_microphone() {
+        let h = harness(MockSttProvider::new("x"), source_of(silence(3_000)));
+        for _ in 0..3 {
+            dictate_once(&h);
+        }
+        let notices = h.sink.notices.lock().unwrap().clone();
+        assert_eq!(notices.len(), 3);
+        assert!(notices[2].contains("sending only silence"), "{notices:?}");
+    }
+
+    #[test]
+    fn t102_speech_is_still_transcribed() {
+        let h = harness(MockSttProvider::new("hello"), mock_source(3_000));
+        dictate_once(&h);
+        assert_eq!(h.inserter.lock().unwrap().inserted.len(), 1);
+        assert!(h.sink.notices.lock().unwrap().is_empty());
+    }
+
+    /// A resolver with chosen text settings (T-100/T-101).
+    struct TextResolver(Arc<dyn SpeechProvider>, sayai_core::settings::TextSettings);
+    impl ProviderResolver for TextResolver {
+        fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
+            Ok(ActiveProvider {
+                provider: Arc::clone(&self.0),
+                language: None,
+                model_id: None,
+                text: self.1.clone(),
+            })
+        }
+    }
+
+    #[test]
+    fn t100_fillers_are_removed_unless_turned_off() {
+        let on = harness(
+            MockSttProvider::new("um, so we start uh now"),
+            mock_source(3_000),
+        );
+        dictate_once(&on);
+        assert_eq!(on.inserter.lock().unwrap().inserted[0].0, "So we start now");
+
+        let off = harness_full(
+            Arc::new(TextResolver(
+                Arc::new(MockSttProvider::new("um, so we start uh now")),
+                sayai_core::settings::TextSettings {
+                    remove_fillers: false,
+                    vocabulary: vec![],
+                },
+            )),
+            mock_source(3_000),
+            false,
+            None,
+        );
+        dictate_once(&off);
+        assert_eq!(
+            off.inserter.lock().unwrap().inserted[0].0,
+            "Um, so we start uh now"
+        );
+    }
+
     #[test]
     fn second_start_is_rejected_while_active() {
         let h = harness(MockSttProvider::new("x"), mock_source(3_000));
@@ -1228,7 +1362,7 @@ mod tests {
             "Send the report."
         );
         let saved = history.0.lock().unwrap();
-        assert_eq!(saved[0].1, "Um so send the report", "normalized kept");
+        assert_eq!(saved[0].1, "So send the report", "normalized kept");
         assert_eq!(saved[0].5.as_deref(), Some("Send the report."));
         assert!(h.sink.notices.lock().unwrap().is_empty());
     }
@@ -1254,7 +1388,7 @@ mod tests {
         });
         assert_eq!(
             h.inserter.lock().unwrap().inserted[0].0,
-            "Um so send the report"
+            "So send the report"
         );
         assert_eq!(history.0.lock().unwrap()[0].5, None);
         let notices = h.sink.notices.lock().unwrap();
@@ -1270,7 +1404,7 @@ mod tests {
         let (h, history) = polish_run(run_polish(Ok("too late".into()), 2_000));
         assert_eq!(
             h.inserter.lock().unwrap().inserted[0].0,
-            "Um so send the report"
+            "So send the report"
         );
         assert_eq!(history.0.lock().unwrap()[0].5, None);
         assert!(h.sink.notices.lock().unwrap()[0].contains("too long"));
@@ -1282,7 +1416,7 @@ mod tests {
         let (h, _) = polish_run(run_polish(Err(err), 0));
         assert_eq!(
             h.inserter.lock().unwrap().inserted[0].0,
-            "Um so send the report"
+            "So send the report"
         );
         assert!(h.sink.notices.lock().unwrap()[0].contains("Polish failed"));
     }
@@ -1298,7 +1432,7 @@ mod tests {
         });
         assert_eq!(
             h.inserter.lock().unwrap().inserted[0].0,
-            "Um so send the report"
+            "So send the report"
         );
         assert!(h.sink.notices.lock().unwrap().is_empty());
     }

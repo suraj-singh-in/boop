@@ -162,3 +162,7 @@
 2026-12-05 11:00 | —     | plan      | CLAUDE   | Phase 9 (Handy parity+, T-100..T-120) and Phase 10 (macOS/Linux) added to tasks.md; docs/FUTURE_PLAN.md created
 2026-12-05 12:10 | T-100 | escalated | LOCAL x2 | gemma4:12b produced non-compiling code twice (String::is_ascii_punctuation, bool in contains); handing to a Sonnet subagent
 2026-12-05 12:10 | —     | prep      | CLAUDE   | Phase 9 settings up front (text.removeFillers/vocabulary, sounds, hook, insertion.pasteDelayMs, ShiftInsert, overlay positions incl. hidden, whisper.device, ui.appLanguage) with back-compat defaults + validation; inserter supports Shift+Insert and delay before paste (T-110 backend); mock settings typed
+2026-12-05 13:00 | T-100 | done      | SUBAGENT | sonnet after gemma4:12b x2 failed; fillers.rs 15 tests; wired via clean_text (setting text.removeFillers, default on)
+2026-12-05 13:00 | T-101 | done      | SUBAGENT | sonnet: speech_prompt (vocabulary + Hinglish, 800-char cap) + Custom words UI; wired into transcription requests
+2026-12-05 13:00 | T-102 | done      | CLAUDE   | speech gate (-50 dBFS, >=150 ms) skips silent dictations and silent note chunks; notices; 3x digital silence blames the mic; 3 coordinator tests
+2026-12-05 13:00 | —     | note      | —        | T-100..T-102 committed together: interleaved coordinator edits
