@@ -492,9 +492,6 @@ impl Coordinator {
             }
         };
         self.apply(id, CaptureEvent::StreamReady, None);
-        // T-094: laptop GPUs clock down between dictations, which nearly doubles the
-        // transcription time after a pause. A tiny silent transcription while the user
-        // is still speaking wakes the GPU up, so the real one runs at full speed.
         let mut pump = CapturePump::new(stream.reader);
         let guard = stream.guard;
 

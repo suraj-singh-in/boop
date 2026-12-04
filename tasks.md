@@ -481,6 +481,9 @@ Accept: all boxes ticked or explicitly deferred with reason.
 
 ## Later (P1/P2 — not MVP)
 
+- Dictation: skip transcription when the energy VAD finds no speech in the whole clip, so room noise never turns into an invented "Thank you." (needs tuning with real voices; digital silence already yields nothing).
+- CPU fallback speed: try `audio_ctx` sized to the clip for short dictations (CPU ~1.2 s for 3 s of audio on base.en).
+
 - Privacy: "Keep audio recordings" (+ folder) — `retention.keepAudio` exists in settings but nothing writes audio files yet; add capture-side saving, then the S16 switch.
 - Privacy: "Record which app I dictated into" — needs a setting and foreground-app capture (`capture_sessions.target_app` column exists); then the S16 switch.
 
