@@ -47,6 +47,12 @@ use tray::TrayCommand;
 /// Starts the Tauri application. Exits the process if the runtime cannot start.
 pub fn run() {
     let result = tauri::Builder::default()
+        // One SayAI at a time: a second copy would install a second Caps Lock hook and
+        // paste twice. Starting it again just brings the running window forward.
+        // Registered first, as the plugin requires.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main(app);
+        }))
         // Shortcuts are registered from Rust (hotkeys.rs); the webview gets no permission.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Native "choose folder" dialog for the model folder (PathField).

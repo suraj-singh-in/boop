@@ -4,6 +4,7 @@
 //!
 //!   set SAYAI_PERF_MODEL=D:\SayAI\models\whisper\ggml-base.en.bin
 //!   scripts\vulkan-env.bat cargo test -p sayai-desktop --features vulkan --release --test perf -- --ignored --nocapture
+#![allow(clippy::unwrap_used, clippy::expect_used)] // test code
 #![cfg(feature = "whisper")]
 
 use std::path::PathBuf;

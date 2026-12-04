@@ -4,6 +4,7 @@
 //! Covered elsewhere and referenced here: PRIV-05 checksum mismatch
 //! (`sayai-models` download tests, needs HTTPS), PRIV-06 overlay UI states
 //! (`overlay/*.test.tsx`), log scanning (`logging_privacy` unit test).
+#![allow(clippy::unwrap_used, clippy::expect_used)] // test code
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
