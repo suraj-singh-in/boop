@@ -479,6 +479,116 @@ Accept: all boxes ticked or explicitly deferred with reason.
 
 ---
 
+## Phase 9 — Better than Handy (T-100 – T-129)
+
+Goal: match every Handy feature (compared 2026-12-05, Handy v0.10.2) and keep our extras (notes, AI actions, history editing, model advice, Hinglish, Local-only). Owners: LOCAL = local Ollama worker (gemma4:12b) or a small Claude subagent (haiku/sonnet); CLAUDE = lead engineer.
+
+### [ ] T-100 · LOCAL · Local filler-word removal
+`sayai-core::fillers::remove_fillers(text, lang) -> String`: drops standalone "um", "uh", "erm", "hmm", "uhh", "umm" (any case, with trailing comma) for English/Hinglish; never touches words inside other words ("umbrella", "hummus"); fixes spacing/capitalization after removal. Setting `removeFillers: bool` (default true) in AppSettings; applied after `normalize_transcript` in the coordinator.
+Accept: `cargo test -p sayai-core fillers` (≥ 12 cases incl. "Umbrella", "um, so", "UH", "hmm-hmm").
+
+### [ ] T-101 · LOCAL · Custom words (vocabulary)
+Setting `vocabulary: Vec<String>` (max 200 entries, each ≤ 48 chars, trimmed, deduped). Passed to Whisper as the initial prompt ("Vocabulary: SayAI, Kubernetes, …"), combined with the Hinglish prompt when both apply (≤ 800 chars total). Speech settings: "Custom words" list editor (add, remove, paste many).
+Accept: core tests for prompt building/limits; UI test for add/remove; `bash scripts/check.sh`.
+
+### [ ] T-102 · CLAUDE · Silence check and "mic sends only silence" warning
+Before transcribing a dictation, compute speech frames with the energy VAD; if the whole clip has < 150 ms of speech, skip transcription (no invented "Thank you."), show notice "Nothing was heard. Check your microphone." When three sessions in a row are pure digital silence (RMS < 1e-5), notice "Your microphone is sending only silence."
+Accept: coordinator tests (silent clip → no provider call, no insertion; quiet speech still transcribed).
+
+### [ ] T-103 · CLAUDE · Silero VAD
+Replace the energy VAD for speech detection with Silero VAD v5 (ONNX, bundled ~2 MB) behind the same trait; energy VAD stays as fallback. Used by T-102 and note chunking.
+Accept: VAD tests on fixtures (speech vs silence vs noise); perf: < 1 ms per 30 ms frame.
+
+### [ ] T-104 · CLAUDE · Start/stop sound cues
+Short start, stop and error sounds (bundled, < 30 KB each, original), played without blocking capture. Settings › General: "Sound cues" switch (default on), volume, custom sound files (WAV).
+Accept: unit test for cue selection; manual check (HUMAN T-H07 list).
+
+### [ ] T-105 · CLAUDE · Keep audio + playback
+Implement `retention.keepAudio`: save each dictation/note recording as 16 kHz mono WAV under the data folder, linked to the transcript; deleted with the transcript and by retention. TranscriptPage: play/pause, scrub, "Open file location". Privacy settings switch (S16).
+Accept: store tests (save, delete cascades, retention); UI test with mocked audio.
+
+### [ ] T-106 · CLAUDE · Transcribe audio files
+"Import audio…" on History and Notes: wav, mp3, m4a/aac, ogg/opus, webm, flac (symphonia), any length (chunked like notes), progress + cancel; result saved to History (or a new note).
+Accept: decode tests per format fixture (short generated files); end-to-end test with mock STT.
+
+### [ ] T-107 · LOCAL · Custom model discovery
+Any `ggml-*.bin` in the model folder that is not in the catalogue is listed under Installed as "Custom" (name from file, size, "Unverified"), usable and deletable.
+Accept: models-crate tests with temp folder; Models page test.
+
+### [ ] T-108 · CLAUDE · Parakeet / Moonshine CPU engine
+Second local engine for PCs without a good GPU (Parakeet TDT 0.6B v3, Moonshine base), via sherpa-onnx or transcribe.cpp (spike first, record ADR). Catalogue entries with hashes; recommendation prefers it on CPU-only machines.
+Accept: ADR + engine contract tests + perf-log CPU numbers better than Whisper base on CPU.
+
+### [ ] T-109 · CLAUDE · GPU selection
+List GPUs (DXGI + Vulkan device index); Settings › Speech: "Graphics card" (Automatic / each device / CPU only). Passed to whisper `gpu_device`.
+Accept: unit tests for mapping; manual check on this laptop (iGPU + RTX 3050).
+
+### [ ] T-110 · CLAUDE · Paste options
+Settings › General › Advanced: paste method (Ctrl+V, Shift+Insert, type characters), delay before paste (0–500 ms), clipboard restore delay (100–2000 ms), "Don't restore clipboard".
+Accept: inserter tests for each method/timing with the mock desktop.
+
+### [ ] T-111 · LOCAL · Overlay position
+Setting `overlayPosition`: bottom-center (default), top-center, bottom-left, bottom-right, top-left, top-right, hidden. Applied on show; hidden still keeps tray state + sounds.
+Accept: pure position function tests (multi-monitor, taskbar); settings UI test.
+
+### [ ] T-112 · CLAUDE · Tray menu: language and model quick switch
+Tray submenus "Language" (common list + current) and "Model" (installed), checkmarks on current; changes saved like Settings.
+Accept: tray menu model tests.
+
+### [ ] T-113 · CLAUDE · Command line control
+`sayai --toggle | --start | --stop | --cancel | --start-hidden | --note` forwarded to the running instance (single-instance args). Documented in docs/user.
+Accept: arg parser tests; manual check.
+
+### [ ] T-114 · CLAUDE · Post-processing hook
+Opt-in (Settings › Advanced, off by default, explicit warning): a user-chosen executable gets the transcript on stdin and its stdout is inserted; 10 s timeout, original text on failure/empty output. Works in Local-only mode (it runs on this computer). Logged by status only.
+Accept: tests with a fake script (echo, timeout, non-zero exit).
+
+### [ ] T-115 · CLAUDE · Interface translations infrastructure
+i18n layer (react-i18next or a tiny typed dictionary — decide, ADR); all UI strings moved to `locales/en.json`; language picker in Settings › General ("App language"); falls back to English.
+Accept: tests: no hard-coded user-visible strings in pages (lint rule or test), switch language at runtime.
+
+### [ ] T-116 · LOCAL · Hindi interface
+`locales/hi.json` complete; reviewed by Claude for tone (simple, everyday Hindi; keep "SayAI", "Whisper", key names in English).
+Accept: key-coverage test (hi has every en key).
+
+### [ ] T-117 · CLAUDE · Automatic updates
+tauri-plugin-updater with signed artifacts; check on start (daily) + Settings "Check for updates"; banner with release notes; install on restart. Public key in config, private key never in repo (HUMAN T-H08 creates it and the release endpoint).
+Accept: updater config builds; UI test for banner states.
+
+### [ ] T-118 · CLAUDE · Debug panel
+Ctrl+Shift+D opens a debug panel: versions, GPU/backend, model, last 20 timing lines (perf target), log folder button, "Copy diagnostics" (no transcript text).
+Accept: test that diagnostics contain no user text.
+
+### [ ] T-119 · CLAUDE · Distribution
+winget manifest (`manifests/` template), release workflow doc, checksums file in release.
+Accept: `winget validate` passes (HUMAN submits).
+
+### [ ] T-120 · CLAUDE · Phase 9 review and Handy parity check
+Re-check every item from the Handy comparison; perf-log; docs/user updated; CHANGELOG 0.2.0.
+Accept: parity table in docs/perf-log.md all ✓ or deferred with reason.
+
+### [ ] T-H07 · HUMAN · Listen to sound cues; test import of your own audio files
+
+### [ ] T-H08 · HUMAN · Update signing key and release hosting
+Run `pnpm -C apps/desktop tauri signer generate`, keep the private key in a password manager, give Claude the public key and the URL where releases will be hosted (e.g. GitHub Releases).
+
+---
+
+## Phase 10 — macOS and Linux (T-130 – T-149)
+
+### [ ] T-130 · CLAUDE · Platform abstraction audit
+List every Windows-only path (hotkey hook, insertion, hardware probe, credential store, autostart, tray icon format, overlay focus); define traits in sayai-platform with Windows impls unchanged.
+
+### [ ] T-131 · CLAUDE · macOS hotkeys (CGEventTap) + Accessibility permission onboarding step
+### [ ] T-132 · CLAUDE · macOS text insertion (CGEvent paste, clipboard restore)
+### [ ] T-133 · CLAUDE · macOS Metal Whisper build + hardware probe (sysctl, Metal devices)
+### [ ] T-134 · CLAUDE · macOS bundle (dmg, notarization documented — HUMAN Apple ID)
+### [ ] T-135 · CLAUDE · Linux X11 (xdotool/enigo) + Wayland (wtype/ydotool) insertion, global hotkeys via evdev/portal
+### [ ] T-136 · CLAUDE · Linux packages (deb, rpm, AppImage) + Vulkan/CPU
+### [ ] T-137 · CLAUDE · Cross-platform CI matrix
+
+---
+
 ## Later (P1/P2 — not MVP)
 
 - Dictation: skip transcription when the energy VAD finds no speech in the whole clip, so room noise never turns into an invented "Thank you." (needs tuning with real voices; digital silence already yields nothing).

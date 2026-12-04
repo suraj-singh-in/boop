@@ -1,0 +1,85 @@
+# SayAI future plan
+
+Where SayAI goes after Handy parity (tasks.md Phase 9) and macOS/Linux (Phase 10). Goal: the best
+open-source dictation app — private by default, as smart as the paid cloud tools (Wispr Flow,
+Superwhisper, Aqua), and great for Indian languages. Ideas here are not commitments; each becomes
+a task with an Accept line when we pick it up.
+
+## 1. Write like you meant to (Wispr Flow-class smarts, on-device first)
+
+- **Context-aware formatting.** Detect the focused app (Slack, Gmail, VS Code, Word, terminal) and
+  format to match: casual in chat, full sentences and paragraphs in email, code-friendly in IDEs
+  (no auto-capitals, `snake_case` on request), no trailing period in search boxes. Per-app
+  overrides in Settings.
+- **Styles.** "Formal", "Casual", "Very casual", "Excited" per app category, applied by the polish
+  model, previewed in Settings.
+- **Command mode.** Select text, hold a second hotkey, say "make this shorter", "translate to
+  Hindi", "turn into bullet points", "reply politely saying yes" → replaces the selection.
+- **Spoken edits and backtracking.** "Actually, make that Thursday", "scratch that", "new
+  paragraph", "bullet point", "all caps that" — understood in-line, not typed literally.
+- **Lists and numbers.** Spoken lists become real lists; "three hundred rupees" → ₹300;
+  dates/times/phone numbers formatted for the locale.
+- **Personal dictionary that learns.** When you correct an inserted word (detected via History
+  edits or a quick "fix last word" hotkey), offer to add it to Custom words automatically.
+- **Snippets / voice shortcuts.** Say "my address", "calendar link", "standard sign-off" → expands
+  to saved text.
+- **Whisper mode.** Accurate transcription of very quiet speech (open office, late night), via a
+  gain/AGC path and a model prompt tuned for low volume.
+
+## 2. Speed
+
+- **Streaming transcription.** Show words in the overlay while you speak (whisper streaming /
+  Parakeet streaming); insert instantly on release because most of the work is already done.
+  Target: < 200 ms release → text for 10 s dictations on a mid-range GPU.
+- **Speculative polish.** Start Auto-polish on the partial transcript before release.
+- **Model keep-warm policy.** Learn the user's dictation rhythm; keep GPU clocks up only around
+  expected use (battery-aware).
+- **NPU support.** DirectML / Qualcomm / Intel NPU backends on Copilot+ PCs.
+
+## 3. Languages (our edge in India)
+
+- **Hinglish done right.** Fine-tuned or prompted model for Roman-script Hinglish; automatic switch
+  between Devanagari and Roman per app (WhatsApp Web → Roman, Word document → Devanagari).
+- **More Indian languages.** Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam,
+  Punjabi with IndicConformer / AI4Bharat models; Indian-English accent-tuned Whisper.
+- **Translate while dictating.** Speak Hindi, insert English (or the other way round).
+- **Code-switch detection.** Per-sentence language detection for multilingual speakers.
+
+## 4. Notes and meetings
+
+- **Meeting mode.** Record system audio + mic (WASAPI loopback), speaker labels (diarization),
+  live notes, summary and action items at the end — all local.
+- **Auto titles and tags** for notes; search across notes and dictations by meaning (local
+  embeddings with nomic-embed via Ollama).
+- **Ask your notes.** Local RAG: "what did I decide about pricing last week?"
+- **Export targets.** Notion, Obsidian (vault folder), Google Docs, Markdown folder sync.
+
+## 5. Hands-free and accessibility
+
+- **Wake word / voice activation** ("Hey Say") with on-device keyword spotting, off by default.
+- **Voice control of the computer.** "Open Chrome", "press Enter", "scroll down" for users who
+  cannot use a keyboard; pairs with Windows accessibility APIs.
+- **Read back (TTS)** of selected text or the last dictation, with local voices (Piper).
+- **Hold-free dictation** with auto-stop on silence.
+
+## 6. Developers and power users
+
+- **Local HTTP/WebSocket API** (opt-in, localhost only) so other apps can request transcription.
+- **MCP server** so Claude/agents can use SayAI's transcription and history (with consent).
+- **Plugin/hook marketplace** built on the post-processing hook (Phase 9 T-114).
+- **IDE extensions** (VS Code) for code dictation with symbol awareness.
+- **Portable mode** (run from USB, data next to the exe).
+
+## 7. Trust and community
+
+- **Reproducible builds** and signed releases; SBOM published.
+- **Opt-in, local-first usage stats** that never leave the machine unless the user exports them.
+- **Public benchmark page:** accuracy (WER) and latency vs Handy, Wispr Flow, Windows Voice Typing
+  on a published test set, including Hindi/Hinglish.
+- **Contributor docs**, good-first-issue labels, translations via a community platform.
+- **Team / self-hosted sync** (end-to-end encrypted) for dictionaries and snippets across devices.
+
+## 8. Mobile
+
+- **Android keyboard** (IME) with on-device Whisper/Parakeet and the same dictionary.
+- **iOS keyboard** later.
