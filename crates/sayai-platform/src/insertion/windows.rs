@@ -17,7 +17,7 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
-use super::{ClipSnapshot, Clipboard, Desktop, Foreground, Inserter};
+use super::{ClipSnapshot, Clipboard, Desktop, Foreground, Inserter, PasteKeys};
 
 pub type WindowsInserter = Inserter<WindowsClipboard, WindowsDesktop>;
 
@@ -110,16 +110,18 @@ impl Desktop for WindowsDesktop {
         }
     }
 
-    fn send_paste(&mut self) -> Result<(), String> {
+    fn send_paste(&mut self, keys: PasteKeys) -> Result<(), String> {
         let mut e = Self::enigo()?;
-        e.key(Key::Control, Direction::Press)
+        let (modifier, key) = match keys {
+            PasteKeys::CtrlV => (Key::Control, Key::Unicode('v')),
+            PasteKeys::ShiftInsert => (Key::Shift, Key::Insert),
+        };
+        e.key(modifier, Direction::Press)
             .map_err(|x| x.to_string())?;
-        let v = e
-            .key(Key::Unicode('v'), Direction::Click)
-            .map_err(|x| x.to_string());
-        // Always release Ctrl, even if the V failed, so it never sticks down.
+        let v = e.key(key, Direction::Click).map_err(|x| x.to_string());
+        // Always release the modifier, even if the key failed, so it never sticks down.
         let up = e
-            .key(Key::Control, Direction::Release)
+            .key(modifier, Direction::Release)
             .map_err(|x| x.to_string());
         v.and(up)
     }

@@ -8,6 +8,7 @@ pub mod domain;
 pub mod error;
 pub mod events;
 pub mod export;
+pub mod fillers;
 pub mod hardware;
 pub mod hold_key;
 pub mod hotkey;

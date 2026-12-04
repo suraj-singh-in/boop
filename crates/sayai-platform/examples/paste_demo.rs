@@ -37,6 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         method: InsertionMethod::Paste,
         restore_clipboard: true,
         paste_restore_delay_ms: 400,
+        paste_delay_ms: 0,
     })?;
     let result = inserter.insert("Hello from SayAI. ", InsertToken("demo".into()));
     println!("{result:?}");

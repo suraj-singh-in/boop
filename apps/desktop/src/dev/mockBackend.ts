@@ -5,24 +5,34 @@
  * only in dev builds without `__TAURI_INTERNALS__`.
  */
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 
 const now = Date.now();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
 const GiB = 1024 ** 3;
 const MiB = 1024 ** 2;
 
-const settings = {
+const settings: AppSettings = {
   localOnly: false,
   modelRoot: "D:\\SayAI\\models",
   activeSpeechProviderId: "whisper-local",
-  autoPolish: { enabled: false, dictation: true, notes: true },
+  autoPolish: { enabled: false },
   language: "en",
   hotkeys: { dictate: "CapsLock", mode: "hold", holdMs: 300 },
-  insertion: { method: "paste", restoreClipboard: true, pasteRestoreDelayMs: 400 },
+  insertion: { method: "paste", restoreClipboard: true, pasteRestoreDelayMs: 400, pasteDelayMs: 0 },
   retention: { history: "forever", keepAudio: false },
   overlay: { position: "bottom_center", showWhenIdle: false },
-  ui: { theme: "system", launchAtLogin: false, closeToTray: true, onboardingCompleted: true },
-  whisper: { unloadAfterIdleMinutes: 10 },
+  ui: {
+    theme: "system",
+    launchAtLogin: false,
+    closeToTray: true,
+    onboardingCompleted: true,
+    appLanguage: "en",
+  },
+  whisper: { unloadAfterIdleMinutes: 10, device: { kind: "auto" } },
+  text: { removeFillers: true, vocabulary: ["SayAI"] },
+  sounds: { enabled: true, volume: 60 },
+  hook: { enabled: false },
 };
 
 const history = [

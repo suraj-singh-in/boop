@@ -17,6 +17,9 @@ pub enum HotkeyMode {
 pub enum InsertionMethod {
     Paste,
     Type,
+    /// Shift+Insert: works in terminals and some apps that ignore Ctrl+V (T-110).
+    #[serde(rename = "shift_insert")]
+    ShiftInsert,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -39,6 +42,11 @@ pub enum OverlayPosition {
     BottomCenter,
     TopCenter,
     BottomRight,
+    BottomLeft,
+    TopLeft,
+    TopRight,
+    /// No overlay; tray icon and sounds still show the state (T-111).
+    Hidden,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -81,6 +89,9 @@ pub struct InsertionSettings {
     pub method: InsertionMethod,
     pub restore_clipboard: bool,
     pub paste_restore_delay_ms: u32,
+    /// Wait before pasting, for apps that need a moment after focus (T-110). 0–500.
+    #[serde(default)]
+    pub paste_delay_ms: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -110,6 +121,9 @@ pub struct UiSettings {
     /// Settings saved before this field existed read as false.
     #[serde(default)]
     pub onboarding_completed: bool,
+    /// Interface language (T-115): "en" or "hi".
+    #[serde(default = "default_app_language")]
+    pub app_language: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -117,9 +131,87 @@ pub struct UiSettings {
 #[serde(rename_all = "camelCase")]
 pub struct WhisperSettings {
     pub unload_after_idle_minutes: u32,
+    /// Which processor runs Whisper (T-109).
+    #[serde(default)]
+    pub device: ComputeDevice,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub threads: Option<u32>,
+}
+
+fn default_app_language() -> String {
+    "en".to_string()
+}
+
+/// Processor for local speech recognition (T-109).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase", tag = "kind", content = "index")]
+pub enum ComputeDevice {
+    /// Best GPU found, else CPU.
+    #[default]
+    Auto,
+    Cpu,
+    /// A specific GPU by backend device index.
+    Gpu(u32),
+}
+
+/// Text clean-up applied to every transcript (T-100, T-101).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct TextSettings {
+    /// Drop "um", "uh"… without AI (T-100).
+    pub remove_fillers: bool,
+    /// Names and jargon the model should spell right (T-101). ≤ 200 entries, ≤ 48 chars each.
+    pub vocabulary: Vec<String>,
+}
+
+impl Default for TextSettings {
+    fn default() -> Self {
+        Self {
+            remove_fillers: true,
+            vocabulary: Vec::new(),
+        }
+    }
+}
+
+/// Start/stop/error sounds (T-104).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct SoundSettings {
+    pub enabled: bool,
+    /// 0–100.
+    pub volume: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub start_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub stop_path: Option<String>,
+}
+
+impl Default for SoundSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            volume: 60,
+            start_path: None,
+            stop_path: None,
+        }
+    }
+}
+
+/// User post-processing program (T-114). Off unless the user turns it on.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct HookSettings {
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub path: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -143,6 +235,12 @@ pub struct AppSettings {
     pub overlay: OverlaySettings,
     pub ui: UiSettings,
     pub whisper: WhisperSettings,
+    #[serde(default)]
+    pub text: TextSettings,
+    #[serde(default)]
+    pub sounds: SoundSettings,
+    #[serde(default)]
+    pub hook: HookSettings,
 }
 
 impl AppSettings {
@@ -169,6 +267,7 @@ impl AppSettings {
                 method: InsertionMethod::Paste,
                 restore_clipboard: true,
                 paste_restore_delay_ms: 400,
+                paste_delay_ms: 0,
             },
             retention: RetentionSettings {
                 history: HistoryRetention::Forever,
@@ -183,11 +282,16 @@ impl AppSettings {
                 launch_at_login: false,
                 close_to_tray: true,
                 onboarding_completed: false,
+                app_language: default_app_language(),
             },
             whisper: WhisperSettings {
                 unload_after_idle_minutes: 10,
+                device: ComputeDevice::Auto,
                 threads: None,
             },
+            text: TextSettings::default(),
+            sounds: SoundSettings::default(),
+            hook: HookSettings::default(),
         }
     }
 
@@ -240,6 +344,43 @@ impl AppSettings {
             return Err(SayAIError::new(
                 ErrorCode::SettingsInvalid,
                 "language is invalid",
+            ));
+        }
+
+        if self.insertion.paste_delay_ms > 500 {
+            return Err(SayAIError::new(
+                ErrorCode::SettingsInvalid,
+                "insertion.pasteDelayMs must be 0–500",
+            ));
+        }
+        if self.sounds.volume > 100 {
+            return Err(SayAIError::new(
+                ErrorCode::SettingsInvalid,
+                "sounds.volume must be 0–100",
+            ));
+        }
+        if !matches!(self.ui.app_language.as_str(), "en" | "hi") {
+            return Err(SayAIError::new(
+                ErrorCode::SettingsInvalid,
+                "ui.appLanguage must be en or hi",
+            ));
+        }
+        if self.text.vocabulary.len() > 200
+            || self
+                .text
+                .vocabulary
+                .iter()
+                .any(|w| w.trim().is_empty() || w.chars().count() > 48)
+        {
+            return Err(SayAIError::new(
+                ErrorCode::SettingsInvalid,
+                "text.vocabulary: up to 200 words of 1–48 characters",
+            ));
+        }
+        if self.hook.enabled && !self.hook.path.as_deref().is_some_and(is_absolute_path) {
+            return Err(SayAIError::new(
+                ErrorCode::SettingsInvalid,
+                "hook.path must be an absolute path when the hook is on",
             ));
         }
 
@@ -378,6 +519,49 @@ mod tests {
 
         s.auto_polish.provider_id = Some("ollama".to_string());
         assert!(s.validate().is_ok());
+    }
+
+    #[test]
+    fn phase9_settings_have_defaults_and_rules() {
+        // Settings saved before Phase 9 still load, with the new defaults.
+        let mut v = serde_json::to_value(ok()).unwrap();
+        let obj = v.as_object_mut().unwrap();
+        obj.remove("text");
+        obj.remove("sounds");
+        obj.remove("hook");
+        let old: AppSettings = serde_json::from_value(v).unwrap();
+        assert!(old.text.remove_fillers);
+        assert!(old.sounds.enabled);
+        assert!(!old.hook.enabled);
+        assert_eq!(old.whisper.device, ComputeDevice::Auto);
+        assert_eq!(old.ui.app_language, "en");
+
+        let mut s = ok();
+        s.text.vocabulary = vec!["SayAI".into(), "Kubernetes".into()];
+        assert!(s.validate().is_ok());
+        s.text.vocabulary = vec!["  ".into()];
+        assert!(s.validate().is_err());
+        s.text.vocabulary = vec!["x".repeat(49)];
+        assert!(s.validate().is_err());
+
+        let mut s = ok();
+        s.insertion.paste_delay_ms = 501;
+        assert!(s.validate().is_err());
+        let mut s = ok();
+        s.sounds.volume = 101;
+        assert!(s.validate().is_err());
+        let mut s = ok();
+        s.ui.app_language = "fr".into();
+        assert!(s.validate().is_err());
+        let mut s = ok();
+        s.hook.enabled = true;
+        assert!(s.validate().is_err());
+        s.hook.path = Some(r"C:\tools\fix.exe".into());
+        assert!(s.validate().is_ok());
+        assert_eq!(
+            serde_json::to_value(ComputeDevice::Gpu(1)).unwrap(),
+            serde_json::json!({ "kind": "gpu", "index": 1 })
+        );
     }
 
     #[test]

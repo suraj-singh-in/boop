@@ -6,4 +6,8 @@ export type UiSettings = { theme: Theme, launchAtLogin: boolean, closeToTray: bo
  * Set when the user finishes (or skips) onboarding; the app then opens on Home.
  * Settings saved before this field existed read as false.
  */
-onboardingCompleted: boolean, };
+onboardingCompleted: boolean, 
+/**
+ * Interface language (T-115): "en" or "hi".
+ */
+appLanguage: string, };

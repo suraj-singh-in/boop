@@ -74,10 +74,18 @@ pub enum Foreground {
     None,
 }
 
+/// Key combination that pastes (T-110).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PasteKeys {
+    CtrlV,
+    /// Terminals and some older apps paste on Shift+Insert but ignore Ctrl+V.
+    ShiftInsert,
+}
+
 pub trait Desktop {
     fn foreground(&mut self) -> Foreground;
-    /// Sends Ctrl+V to the focused window.
-    fn send_paste(&mut self) -> Result<(), String>;
+    /// Sends the paste shortcut to the focused window.
+    fn send_paste(&mut self, keys: PasteKeys) -> Result<(), String>;
     fn type_text(&mut self, text: &str) -> Result<(), String>;
     fn sleep_ms(&mut self, ms: u32);
 }
@@ -118,13 +126,17 @@ impl<C: Clipboard, D: Desktop> Inserter<C, D> {
         }
     }
 
-    fn paste(&mut self, text: &str) -> Result<InsertResult, ()> {
+    fn paste(&mut self, text: &str, keys: PasteKeys) -> Result<InsertResult, ()> {
         let snapshot = self
             .settings
             .restore_clipboard
             .then(|| self.clipboard.snapshot());
         self.clipboard.set_text(text).map_err(|_| ())?;
-        if self.desktop.send_paste().is_err() {
+        // T-110: some apps need a moment after focus before they accept a paste.
+        if self.settings.paste_delay_ms > 0 {
+            self.desktop.sleep_ms(self.settings.paste_delay_ms.min(500));
+        }
+        if self.desktop.send_paste(keys).is_err() {
             return Err(());
         }
         self.desktop.sleep_ms(self.settings.paste_restore_delay_ms);
@@ -187,8 +199,15 @@ impl<C: Clipboard, D: Desktop> TextInserter for Inserter<C, D> {
         }
 
         let attempt = match self.settings.method {
-            InsertionMethod::Paste => self.paste(text).or_else(|()| self.type_out(text)),
-            InsertionMethod::Type => self.type_out(text).or_else(|()| self.paste(text)),
+            InsertionMethod::Paste => self
+                .paste(text, PasteKeys::CtrlV)
+                .or_else(|()| self.type_out(text)),
+            InsertionMethod::ShiftInsert => self
+                .paste(text, PasteKeys::ShiftInsert)
+                .or_else(|()| self.type_out(text)),
+            InsertionMethod::Type => self
+                .type_out(text)
+                .or_else(|()| self.paste(text, PasteKeys::CtrlV)),
         };
         attempt.unwrap_or_else(|()| {
             self.copy_only(
@@ -280,13 +299,18 @@ mod tests {
         fn foreground(&mut self) -> Foreground {
             self.0.borrow().foreground.unwrap_or(Foreground::Normal)
         }
-        fn send_paste(&mut self) -> Result<(), String> {
+        fn send_paste(&mut self, keys: PasteKeys) -> Result<(), String> {
             let mut w = self.0.borrow_mut();
             if w.paste_fails {
                 return Err("SendInput failed".into());
             }
             let pasted = w.clipboard.clone().unwrap_or_default();
-            w.log.push(format!("paste:{pasted}"));
+            let tag = if keys == PasteKeys::ShiftInsert {
+                "shift-insert"
+            } else {
+                "paste"
+            };
+            w.log.push(format!("{tag}:{pasted}"));
             Ok(())
         }
         fn type_text(&mut self, text: &str) -> Result<(), String> {
@@ -311,6 +335,7 @@ mod tests {
             method,
             restore_clipboard: true,
             paste_restore_delay_ms: 400,
+            paste_delay_ms: 0,
         }
     }
 
@@ -345,6 +370,20 @@ mod tests {
         let w = w.borrow();
         assert_eq!(w.log, ["paste:hello", "sleep:400", "restore"]);
         assert_eq!(w.clipboard.as_deref(), Some("old"));
+    }
+
+    #[test]
+    fn t110_shift_insert_and_delay_before_paste() {
+        let (w, mut ins) = setup(World::default(), InsertionMethod::ShiftInsert);
+        ins.set_settings(InsertionSettings {
+            paste_delay_ms: 120,
+            ..settings(InsertionMethod::ShiftInsert)
+        });
+        let r = ins.insert("hi", tok("s1"));
+        assert_eq!(r, InsertResult::ok(InsertOutcome::Pasted));
+        let w = w.borrow();
+        assert_eq!(w.log[0], "sleep:120");
+        assert_eq!(w.log[1], "shift-insert:hi");
     }
 
     #[test]
