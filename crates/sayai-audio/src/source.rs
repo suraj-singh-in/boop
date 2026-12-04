@@ -200,3 +200,67 @@ impl AudioSource for MockAudioSource {
         })
     }
 }
+
+/// Test source that generates speech-like tone and silence in turns, on the fly, for
+/// long runs (NOTE-01: 30 minutes) without holding the audio in memory. It never
+/// drops: the producer waits for ring space, so it plays faster than real time.
+#[derive(Debug, Clone)]
+pub struct PatternSource {
+    pub sample_rate_hz: u32,
+    pub speech_ms: u32,
+    pub silence_ms: u32,
+    pub total_ms: u64,
+}
+
+impl AudioSource for PatternSource {
+    fn open(&self) -> Result<CaptureStream, SayAIError> {
+        let (mut producer, consumer) = ring_for(self.sample_rate_hz);
+        let status = Arc::new(StreamStatus::default());
+        let stop = Arc::new(AtomicBool::new(false));
+        let cfg = self.clone();
+        let (thread_status, thread_stop) = (Arc::clone(&status), Arc::clone(&stop));
+        let handle = std::thread::spawn(move || {
+            let rate = u64::from(cfg.sample_rate_hz.max(1));
+            let total = cfg.total_ms * rate / 1000;
+            let cycle = u64::from(cfg.speech_ms + cfg.silence_ms).max(1) * rate / 1000;
+            let speech = u64::from(cfg.speech_ms) * rate / 1000;
+            let block = (rate / 100).max(1) as usize; // 10 ms
+            let mut buf = vec![0.0_f32; block];
+            let mut n = 0u64;
+            while n < total {
+                let len = block.min((total - n) as usize);
+                for (i, s) in buf[..len].iter_mut().enumerate() {
+                    let t = n + i as u64;
+                    *s = if t % cycle < speech {
+                        ((t as f32) * 0.04).sin() * 0.4
+                    } else {
+                        0.0
+                    };
+                }
+                while producer.slots() < len {
+                    if thread_stop.load(Ordering::Acquire) {
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                if thread_stop.load(Ordering::Acquire) {
+                    return;
+                }
+                thread_status.add_dropped(push_mono(&buf[..len], 1, &mut producer));
+                n += len as u64;
+            }
+            thread_status.mark_ended();
+        });
+        Ok(CaptureStream {
+            reader: CaptureReader {
+                sample_rate_hz: self.sample_rate_hz,
+                consumer,
+                status,
+            },
+            guard: StreamGuard::Thread {
+                stop,
+                handle: Some(handle),
+            },
+        })
+    }
+}

@@ -12,7 +12,7 @@ import { errorMessage } from "@/lib/ipc/errors";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { HotkeyMode } from "@/lib/ipc/generated/HotkeyMode";
 import type { Theme } from "@/lib/ipc/generated/Theme";
-import { LANGUAGES, hotkeyConflict } from "./generalSettings";
+import { LANGUAGES, hotkeyConflict, noteHotkeyProblem } from "./generalSettings";
 import { SettingsTabs } from "./SettingsTabs";
 import { useSettings } from "./useSettings";
 
@@ -79,6 +79,47 @@ export function GeneralSettingsPage() {
               update((x) => ({ ...x, hotkeys: { ...x.hotkeys, dictate } }), "Hotkey saved.")
             }
           />
+        </Row>
+        <Row title="Notes hotkey" hint="Starts and stops a note from any app. Optional.">
+          {s.hotkeys.note ? (
+            <>
+              <HotkeyRecorder
+                label="Notes hotkey"
+                value={s.hotkeys.note}
+                disabled={save.isPending}
+                checkConflict={(v) => noteHotkeyProblem(v, s.hotkeys.dictate)}
+                onChange={(note) =>
+                  update((x) => ({ ...x, hotkeys: { ...x.hotkeys, note } }), "Hotkey saved.")
+                }
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  update(
+                    (x) => ({ ...x, hotkeys: { ...x.hotkeys, note: undefined } }),
+                    "Notes hotkey removed.",
+                  )
+                }
+              >
+                Remove
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={save.isPending}
+              onClick={() =>
+                update(
+                  (x) => ({ ...x, hotkeys: { ...x.hotkeys, note: "Ctrl+Alt+N" } }),
+                  "Notes hotkey: Ctrl+Alt+N.",
+                )
+              }
+            >
+              Use Ctrl+Alt+N
+            </Button>
+          )}
         </Row>
         <Row
           title="How the hotkey works"

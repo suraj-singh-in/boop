@@ -359,6 +359,25 @@ impl Coordinator {
         }
     }
 
+    /// The notes hotkey: starts a note when nothing is recording, stops a running note.
+    /// Ignored while a dictation is running.
+    pub fn toggle_note(self: &Arc<Self>) {
+        let running = self
+            .lock()
+            .as_ref()
+            .filter(|s| is_active(s.machine.status()))
+            .map(|s| (s.mode, s.machine.status()));
+        match running {
+            None => {
+                let _ = self.start(CaptureMode::Note);
+            }
+            Some((CaptureMode::Note, CaptureStatus::Capturing | CaptureStatus::Paused)) => {
+                self.stop()
+            }
+            Some(_) => {}
+        }
+    }
+
     fn current_status(&self, id: &str) -> Option<CaptureStatus> {
         self.lock()
             .as_ref()
@@ -1283,6 +1302,149 @@ mod tests {
         let saved = history.0.lock().unwrap();
         assert_eq!(saved.len(), 1);
         assert_eq!(saved[0].4.as_deref(), Some("n-open"));
+    }
+
+    #[test]
+    fn notes_hotkey_toggles_a_note_and_leaves_dictation_alone() {
+        let (h, history) = with_history(MockSttProvider::new("part"), mock_source(3_000));
+        h.coordinator.toggle_note();
+        wait_for(&h, CaptureStatus::Capturing);
+        assert_eq!(h.coordinator.state().mode, Some(CaptureMode::Note));
+        std::thread::sleep(Duration::from_millis(1_800));
+        h.coordinator.toggle_note();
+        wait_for(&h, CaptureStatus::Completed);
+        assert_eq!(history.0.lock().unwrap()[0].0, CaptureMode::Note);
+
+        // During a dictation the notes hotkey does nothing.
+        let d = harness(MockSttProvider::new("hi"), mock_source(3_000));
+        d.coordinator.start(CaptureMode::Dictation).unwrap();
+        wait_for(&d, CaptureStatus::Capturing);
+        d.coordinator.toggle_note();
+        assert_eq!(d.coordinator.status(), CaptureStatus::Capturing);
+        assert_eq!(d.coordinator.state().mode, Some(CaptureMode::Dictation));
+        d.coordinator.cancel();
+    }
+
+    /// Speech provider that records how much audio each request carried.
+    #[derive(Default)]
+    struct SizeRecordingStt {
+        max_samples: std::sync::atomic::AtomicUsize,
+        requests: std::sync::atomic::AtomicUsize,
+    }
+
+    #[async_trait::async_trait]
+    impl SpeechProvider for SizeRecordingStt {
+        fn id(&self) -> &str {
+            "size-recorder"
+        }
+        fn display_name(&self) -> &str {
+            "Size recorder"
+        }
+        fn location(&self) -> ProcessingLocation {
+            ProcessingLocation::Local
+        }
+        fn capabilities(&self) -> sayai_stt::SpeechCapabilities {
+            sayai_stt::SpeechCapabilities {
+                streaming: false,
+                partial_results: false,
+                word_timestamps: false,
+                language_detection: false,
+                diarization: false,
+                offline: true,
+                cancellation: true,
+            }
+        }
+        async fn transcribe(
+            &self,
+            req: sayai_stt::TranscribeRequest,
+            _cancel: CancellationToken,
+        ) -> Result<Vec<TranscriptSegment>, SayAIError> {
+            use std::sync::atomic::Ordering::Relaxed;
+            self.requests.fetch_add(1, Relaxed);
+            self.max_samples.fetch_max(req.audio.len(), Relaxed);
+            Ok(vec![TranscriptSegment {
+                id: uuid::Uuid::new_v4().to_string(),
+                session_id: req.session_id,
+                sequence: 0,
+                text: "part".into(),
+                start_ms: Some(req.offset_ms),
+                end_ms: None,
+                speaker_id: None,
+                confidence: None,
+                is_final: true,
+            }])
+        }
+        async fn health_check(&self) -> Result<(), SayAIError> {
+            Ok(())
+        }
+    }
+
+    /// NOTE-01 accelerated: a 30-minute note (long speech and pauses) streams segments
+    /// throughout and never sends more than one ~30 s chunk at a time, so memory stays
+    /// bounded. Plays ~100x faster than real time; run with
+    /// `cargo test -p sayai-desktop note_01_thirty_minutes -- --ignored`.
+    #[test]
+    #[ignore = "about 20 s; run explicitly (T-088)"]
+    fn note_01_thirty_minutes_accelerated_stays_bounded() {
+        use std::sync::atomic::Ordering::Relaxed;
+        const RATE: u32 = 16_000;
+        const TOTAL_MS: u64 = 30 * 60 * 1000;
+        let stt = Arc::new(SizeRecordingStt::default());
+        let source: SourceFactory = Arc::new(|| {
+            Box::new(sayai_audio::PatternSource {
+                sample_rate_hz: RATE,
+                speech_ms: 45_000,
+                silence_ms: 1_500,
+                total_ms: TOTAL_MS,
+            }) as Box<dyn AudioSource>
+        });
+        let history = Arc::new(RecordingHistory::default());
+        let h = harness_full(
+            Arc::new(FixedProvider(stt.clone() as Arc<dyn SpeechProvider>)),
+            source,
+            false,
+            Some(history.clone()),
+        );
+        h.coordinator.start(CaptureMode::Note).unwrap();
+        wait_for(&h, CaptureStatus::Capturing);
+        // Wait until the generator has played everything (its last segment ~30 min in).
+        let deadline = Instant::now() + Duration::from_secs(120);
+        loop {
+            let last = h
+                .sink
+                .finals
+                .lock()
+                .unwrap()
+                .last()
+                .and_then(|f| f.segment.start_ms)
+                .unwrap_or(0);
+            if last >= TOTAL_MS - 50_000 {
+                break;
+            }
+            assert!(Instant::now() < deadline, "only reached {last} ms");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        h.coordinator.stop();
+        wait_for(&h, CaptureStatus::Completed);
+
+        let max = stt.max_samples.load(Relaxed);
+        // 30 s chunk cap, plus at most one ring (2 s) and a poll of slack.
+        assert!(max <= (RATE as usize) * 33, "a chunk carried {max} samples");
+        let requests = stt.requests.load(Relaxed);
+        assert!(requests >= 60, "expected ~80 chunks, got {requests}");
+        let finals = h.sink.finals.lock().unwrap();
+        let starts: Vec<u64> = finals.iter().filter_map(|f| f.segment.start_ms).collect();
+        assert!(
+            starts.windows(2).all(|w| w[0] < w[1]),
+            "timestamps keep increasing"
+        );
+        let seqs: Vec<u32> = finals.iter().map(|f| f.segment.sequence).collect();
+        assert_eq!(seqs, (0..finals.len() as u32).collect::<Vec<_>>());
+        assert_eq!(
+            history.0.lock().unwrap().len(),
+            1,
+            "saved once, as one note"
+        );
     }
 
     #[test]

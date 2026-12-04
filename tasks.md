@@ -31,7 +31,7 @@ _2026-12-03: provided as 48 kHz stereo WAV (hello/bench/silence), `note_en_20s.w
 Run `cargo run -p sayai-platform --example hold_listen` and, within 30 s: hold Caps Lock ~1 s and release (expect one `Start` then one `Stop`, and the Caps Lock light must NOT change); tap Caps Lock quickly (expect "(tap …)" and the light toggles as normal; tap again to turn it back); press Caps Lock+A quickly (expect nothing). Optional: `… --example hold_listen -- Ctrl` checks the Ctrl variant. Then run `cargo run -p sayai-platform --example paste_demo` and click into Notepad within 5 s: expect "Hello from SayAI." to appear and your previous clipboard text to be back afterwards. Reply with the printed lines.
 
 ### [ ] T-H04 · HUMAN · Real dictation + insertion check (after T-058)
-Run the real build `D:\sxv\release\sayai-desktop.exe` (rebuild with `scripts\vulkan-env.bat pnpm -C apps/desktop tauri build --features vulkan --no-bundle`; it transcribes on the RTX 3050 with `whisper-base-en` from `D:\SayAI\models`). Turn Wi-Fi off once and dictate into Notepad to confirm offline use. Hold Caps Lock, say a sentence, release, in each of: Notepad, VS Code, Chrome (Gmail), Word, Slack/Teams, an elevated Notepad (expect "Copied — press Ctrl+V"). Check the dark pill appears bottom-centre while holding and that typing continues in the target app afterwards (overlay must not steal focus, T-025). Note results in `docs/perf-log.md`. Accept: table filled in.
+Run the real build `D:\sxv\release\sayai-desktop.exe` (rebuild with `scripts\vulkan-env.bat pnpm -C apps/desktop tauri build --features vulkan --no-bundle`; it transcribes on the RTX 3050 with `whisper-base-en` from `D:\SayAI\models`). Turn Wi-Fi off once and dictate into Notepad to confirm offline use. Hold Caps Lock, say a sentence, release, in each of: Notepad, VS Code, Chrome (Gmail), Word, Slack/Teams, an elevated Notepad (expect "Copied — press Ctrl+V"). Check the dark pill appears bottom-centre while holding and that typing continues in the target app afterwards (overlay must not steal focus, T-025). Also record one real 10-minute note (Notes → New note → Record; talk, pause once, Stop) and check the transcript and an AI Summarize result (T-088). Note results in `docs/perf-log.md`. Accept: table filled in.
 
 ### [ ] T-H05 · HUMAN · Optional online provider key (after T-055)
 Create a Groq or OpenAI API key, enter it in SayAI Settings → Speech (not in any file). Accept: "Test connection" succeeds.
@@ -433,7 +433,7 @@ Accept: component tests with mocked events.
 Ollama detection (`test_ai_provider`), model dropdown, Claude key field with mask, model ID fields, defaults, Auto-polish toggle with cloud warning.
 Accept: page tests.
 
-### [ ] T-088 · CLAUDE · Notes end-to-end
+### [x] T-088 · CLAUDE · Notes end-to-end
 Notes hotkey (optional), AI panel in note editor, insert results into note body; 30-min accelerated test (NOTE-01) for memory bounds.
 Accept: integration test + manual 10-minute real note.
 

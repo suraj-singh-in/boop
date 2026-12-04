@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 import { BackLink } from "@/components/BackLink";
+import { AiPanel } from "@/features/ai/AiPanel";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +15,14 @@ import { formatDuration } from "@/lib/format/duration";
 import { deleteNote, getNote, getTranscript, updateNote, type Note } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { segmentTime } from "@/pages/history/transcriptView";
-import { AUTOSAVE_MS, MAX_TITLE_CHARS, saveLabel, type SaveStatus } from "./noteEditor";
+import {
+  appendToNotes,
+  AUTOSAVE_MS,
+  MAX_TITLE_CHARS,
+  noteAiText,
+  saveLabel,
+  type SaveStatus,
+} from "./noteEditor";
 import { useNoteRecording } from "./useNoteRecording";
 
 /** S10 — note editor: title, typed notes with autosave, live transcript and record controls. */
@@ -279,6 +287,13 @@ function NoteEditor({ note }: { note: Note }) {
           />
         </section>
       </div>
+
+      <AiPanel
+        sourceType="note"
+        sourceId={note.id}
+        text={noteAiText(segments.map((x) => x.text).join(" "), body)}
+        onInsert={(out) => setBody((b) => appendToNotes(b, out))}
+      />
 
       <Dialog
         open={confirmDelete}

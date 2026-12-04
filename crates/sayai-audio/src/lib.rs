@@ -13,7 +13,9 @@ pub mod source;
 pub use device::{list_input_devices, CpalSource};
 pub use pump::{CapturePump, PumpEvent};
 pub use resample::{resample_to_16k, STT_SAMPLE_RATE_HZ};
-pub use source::{AudioSource, CaptureReader, CaptureStream, MockAudioSource, StreamGuard};
+pub use source::{
+    AudioSource, CaptureReader, CaptureStream, MockAudioSource, PatternSource, StreamGuard,
+};
 
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-audio";

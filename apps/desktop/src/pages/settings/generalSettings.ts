@@ -22,3 +22,11 @@ export function hotkeyConflict(candidate: string, other: string | undefined): st
     ? "Already used by the other hotkey. Pick a different one."
     : null;
 }
+
+/** The notes hotkey must be a key combination (or a lone F-key), never a hold key. */
+export function noteHotkeyProblem(candidate: string, dictate: string): string | null {
+  if (!candidate.includes("+") && !/^F\d{1,2}$/i.test(candidate)) {
+    return "The notes hotkey must be a key combination, such as Ctrl+Alt+N.";
+  }
+  return hotkeyConflict(candidate, dictate);
+}

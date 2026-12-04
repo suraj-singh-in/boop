@@ -8,7 +8,7 @@ import type { Note, NoteListItem } from "@/lib/ipc/commands";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { TranscriptDocument } from "@/lib/ipc/generated/TranscriptDocument";
 import type { TranscriptFinal } from "@/lib/ipc/generated/TranscriptFinal";
-import { saveLabel } from "./noteEditor";
+import { appendToNotes, noteAiText, saveLabel } from "./noteEditor";
 import { NoteEditorPage } from "./NoteEditorPage";
 import { NotesPage } from "./NotesPage";
 import { mergeSegment, phaseOf } from "./useNoteRecording";
@@ -25,6 +25,26 @@ const cmd = vi.hoisted(() => ({
   pauseCapture: vi.fn<() => Promise<void>>(),
   resumeCapture: vi.fn<() => Promise<void>>(),
   stopCapture: vi.fn<() => Promise<void>>(),
+  listAiProviders: vi.fn(() =>
+    Promise.resolve([
+      {
+        id: "ollama",
+        kind: "openai_compatible_chat",
+        displayName: "Ollama",
+        baseUrl: null,
+        cleanupModel: "a",
+        generalModel: "b",
+        location: "local",
+        hasKey: false,
+        keyMask: null,
+        isActive: true,
+        disclosureAccepted: true,
+      },
+    ]),
+  ),
+  listAiResults: vi.fn(() => Promise.resolve([])),
+  runTextAction: vi.fn(() => Promise.resolve("ai-1")),
+  cancelTextAction: vi.fn(),
 }));
 vi.mock("@/lib/ipc/commands", () => cmd);
 
@@ -124,6 +144,13 @@ describe("helpers", () => {
     const b = mergeSegment(a, seg(0, "a", 0));
     expect(b.map((s) => s.text)).toEqual(["a", "b"]);
     expect(mergeSegment(b, seg(1, "b again", 1000))).toBe(b);
+  });
+
+  it("AI text combines transcript and typed notes; results append below", () => {
+    expect(noteAiText("we met", "- ship")).toBe("Transcript:\nwe met\n\nTyped notes:\n- ship");
+    expect(noteAiText("", "  ")).toBe("");
+    expect(appendToNotes("- ship\n\n", "## Summary")).toBe("- ship\n\n## Summary\n");
+    expect(appendToNotes("", "x")).toBe("x\n");
   });
 
   it("save labels", () => {
@@ -230,7 +257,7 @@ describe("NoteEditorPage (S10)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Record" }));
     expect(cmd.startCapture).toHaveBeenCalledWith("note", "n1");
     expect(await screen.findByRole("button", { name: "Pause" })).toBeInTheDocument();
-    expect(screen.getByText("Local")).toBeInTheDocument();
+    expect(screen.getAllByText("Local").length).toBeGreaterThanOrEqual(2);
 
     emitState({ sessionId: "rec-1", mode: "note", status: "capturing", elapsedMs: 65_000 });
     expect(screen.getByTestId("elapsed")).toHaveTextContent("1:05");
@@ -284,6 +311,26 @@ describe("NoteEditorPage (S10)", () => {
     expect(await screen.findByText("saved line")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Copy line at 0:01.2" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("saved line"));
+  });
+
+  it("AI results can be inserted into the typed notes (then autosaved)", async () => {
+    renderAt("/notes/n1");
+    const summarize = await screen.findByRole("button", { name: "Summarize" });
+    await waitFor(() => expect(summarize).toBeEnabled());
+    await userEvent.click(summarize);
+    await waitFor(() => expect(cmd.runTextAction).toHaveBeenCalled());
+    expect(cmd.runTextAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceType: "note",
+        sourceId: "n1",
+        text: "Typed notes:\n- ship T-072",
+      }),
+    );
+    act(() => handlers.get("ai_completed")?.({ requestId: "ai-1", text: "## Summary\n- Shipped" }));
+    await userEvent.click(screen.getByRole("button", { name: "Insert into note" }));
+    expect(screen.getByLabelText("Your notes")).toHaveValue(
+      "- ship T-072\n\n## Summary\n- Shipped\n",
+    );
   });
 
   it("delete asks, deletes and returns to the list", async () => {

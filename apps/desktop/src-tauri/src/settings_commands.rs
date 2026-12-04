@@ -45,10 +45,22 @@ pub fn update_settings(
     if next.hotkeys != previous.hotkeys {
         let mut manager = hotkeys.lock().unwrap_or_else(|p| p.into_inner());
         let handler = crate::trigger_handler(&app, &coordinator, next.hotkeys.mode);
-        if let Err(e) = manager.apply(&app, &next.hotkeys, handler) {
+        let applied = manager.apply(&app, &next.hotkeys, handler).and_then(|()| {
+            manager.apply_note(
+                &app,
+                next.hotkeys.note.as_deref(),
+                crate::note_handler(&coordinator),
+            )
+        });
+        if let Err(e) = applied {
             let restore = crate::trigger_handler(&app, &coordinator, previous.hotkeys.mode);
-            // Best effort: the previous binding worked a moment ago.
+            // Best effort: the previous bindings worked a moment ago.
             let _ = manager.apply(&app, &previous.hotkeys, restore);
+            let _ = manager.apply_note(
+                &app,
+                previous.hotkeys.note.as_deref(),
+                crate::note_handler(&coordinator),
+            );
             return Err(e);
         }
     }

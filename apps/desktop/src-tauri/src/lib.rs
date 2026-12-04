@@ -238,6 +238,13 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         // Settings shows the hotkey problem; the app still runs.
         eprintln!("SayAI hotkey unavailable: {err}");
     }
+    if let Err(err) = hotkeys.apply_note(
+        app,
+        settings.hotkeys.note.as_deref(),
+        note_handler(&coordinator),
+    ) {
+        eprintln!("SayAI notes hotkey unavailable: {err}");
+    }
 
     tray::build_tray(app, settings.local_only, |app, command| match command {
         // "New note" opens the window until the notes screen (T-072) can stop a note.
@@ -309,6 +316,12 @@ pub fn close_action(close_to_tray: bool) -> CloseAction {
     } else {
         CloseAction::Quit
     }
+}
+
+/// What the notes hotkey does: start or stop a note recording.
+pub fn note_handler(coordinator: &Arc<Coordinator>) -> hotkeys::NoteHandler {
+    let target = Arc::clone(coordinator);
+    Arc::new(move || target.toggle_note())
 }
 
 fn show_main<R: tauri::Runtime>(app: &AppHandle<R>) {

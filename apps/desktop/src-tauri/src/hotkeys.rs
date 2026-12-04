@@ -17,11 +17,15 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 const DEFAULT_HOLD_MS: u32 = 300;
 
 pub type SignalHandler = Arc<dyn Fn(TriggerSignal) + Send + Sync>;
+/// Called when the notes hotkey is pressed (start or stop a note).
+pub type NoteHandler = Arc<dyn Fn() + Send + Sync>;
 
 /// Owns whichever trigger is active; `apply` swaps it when settings change.
 #[derive(Default)]
 pub struct HotkeyManager {
     chord: Option<Shortcut>,
+    /// The optional notes hotkey (always a key combination).
+    note_chord: Option<Shortcut>,
     #[cfg(windows)]
     hold: Option<sayai_platform::hotkey::HoldKeyListener>,
 }
@@ -58,6 +62,39 @@ impl HotkeyManager {
                 on_signal,
             ),
         }
+    }
+
+    /// Registers the optional notes hotkey, replacing the previous one. It must be a
+    /// key combination (a hold key would fight with typing and with dictation).
+    pub fn apply_note<R: Runtime>(
+        &mut self,
+        app: &AppHandle<R>,
+        note: Option<&str>,
+        on_note: NoteHandler,
+    ) -> Result<(), SayAIError> {
+        if let Some(s) = self.note_chord.take() {
+            let _ = app.global_shortcut().unregister(s);
+        }
+        let Some(hotkey) = note.map(str::trim).filter(|s| !s.is_empty()) else {
+            return Ok(());
+        };
+        let binding = parse_hotkey(hotkey)?;
+        if !matches!(binding, HotkeyBinding::Chord { .. }) {
+            return Err(SayAIError::new(
+                ErrorCode::SettingsInvalid,
+                "The notes hotkey must be a key combination, such as Ctrl+Alt+N.",
+            ));
+        }
+        let shortcut = to_shortcut(&binding)?;
+        app.global_shortcut()
+            .on_shortcut(shortcut, move |_app, _shortcut, event| {
+                if event.state == ShortcutState::Pressed {
+                    on_note();
+                }
+            })
+            .map_err(|_| taken(hotkey))?;
+        self.note_chord = Some(shortcut);
+        Ok(())
     }
 
     /// Removes the active trigger, if any.
