@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createHashRouter, RouterProvider } from "react-router";
 import { createQueryClient } from "@/app/queryClient";
 import { routes } from "@/app/routes";
+import { SettingsSync } from "@/app/SettingsSync";
 import { useAppStore } from "@/app/store";
 import { applyTheme } from "@/app/theme";
 
@@ -18,6 +19,7 @@ export function App() {
   useEffect(() => applyTheme(theme), [theme]);
   return (
     <QueryClientProvider client={queryClient}>
+      <SettingsSync />
       <RouterProvider router={router} />
     </QueryClientProvider>
   );

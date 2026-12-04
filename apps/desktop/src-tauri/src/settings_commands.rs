@@ -52,6 +52,9 @@ pub fn update_settings(
             return Err(e);
         }
     }
+    if next.ui.launch_at_login != previous.ui.launch_at_login {
+        apply_launch_at_login(&app, next.ui.launch_at_login)?;
+    }
     settings.replace(next.clone())?;
     if let Some(gate) = app.try_state::<Arc<crate::policy::PolicyGate>>() {
         gate.set_local_only(next.local_only);
@@ -59,6 +62,24 @@ pub fn update_settings(
     // UI windows refresh from this; no listener yet is fine.
     let _ = app.emit(SETTINGS_CHANGED, &next);
     Ok(next)
+}
+
+/// Adds or removes SayAI from the apps Windows starts at sign-in.
+pub fn apply_launch_at_login(app: &AppHandle, enabled: bool) -> Result<(), SayAIError> {
+    use tauri_plugin_autostart::ManagerExt;
+    let launcher = app.autolaunch();
+    let already = launcher.is_enabled().unwrap_or(false);
+    let result = match (enabled, already) {
+        (true, false) => launcher.enable(),
+        (false, true) => launcher.disable(),
+        _ => Ok(()),
+    };
+    result.map_err(|e| {
+        SayAIError::new(
+            ErrorCode::SettingsInvalid,
+            format!("Windows refused to change launch at login: {e}"),
+        )
+    })
 }
 
 /// Tray "Local-only" toggle: flip, save, update the gate, tell the UI.

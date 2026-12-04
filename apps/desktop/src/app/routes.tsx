@@ -10,6 +10,8 @@ import { TranscriptPage } from "@/pages/history/TranscriptPage";
 import { NoteEditorPage } from "@/pages/notes/NoteEditorPage";
 import { NotesPage } from "@/pages/notes/NotesPage";
 import { ModelsPage } from "@/pages/models/ModelsPage";
+import { AudioSettingsPage } from "@/pages/settings/AudioSettingsPage";
+import { GeneralSettingsPage } from "@/pages/settings/GeneralSettingsPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -43,14 +45,8 @@ export const routes: RouteObject[] = [
       { path: "notes/:id", element: <NoteEditorPage /> },
       { path: "models", element: <ModelsPage /> },
       { path: "settings", element: <Navigate to="/settings/general" replace /> },
-      {
-        path: "settings/general",
-        element: <Placeholder title="General" description="Hotkey, language and theme." />,
-      },
-      {
-        path: "settings/audio",
-        element: <Placeholder title="Audio" description="Microphone and level test." />,
-      },
+      { path: "settings/general", element: <GeneralSettingsPage /> },
+      { path: "settings/audio", element: <AudioSettingsPage /> },
       {
         path: "settings/speech",
         element: <Placeholder title="Speech providers" description="On this computer or online." />,

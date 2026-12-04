@@ -377,7 +377,7 @@ Accept: page tests + manual.
 `run_benchmark(artifactId)` using `bench_en_10s.wav`, stores `model_benchmarks`, feeds recommendations; button + result text on Models page.
 Accept: manual on laptop; perf-log entry with RTF per backend.
 
-### [ ] T-075 · LOCAL · Settings S12 General + S13 Audio
+### [x] T-075 · LOCAL · Settings S12 General + S13 Audio
 Hotkey recorder, mode, language, launch at login (autostart plugin), theme, close to tray; audio device select + meter + test.
 Accept: page tests.
 

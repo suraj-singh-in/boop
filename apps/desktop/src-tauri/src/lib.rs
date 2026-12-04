@@ -46,6 +46,29 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Native "choose folder" dialog for the model folder (PathField).
         .plugin(tauri_plugin_dialog::init())
+        // "Launch at login" writes the Windows Run entry; only Rust uses it.
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() != "main" {
+                    return;
+                }
+                let to_tray = window
+                    .app_handle()
+                    .try_state::<model_root::SettingsState>()
+                    .is_none_or(|s| s.get().ui.close_to_tray);
+                match close_action(to_tray) {
+                    CloseAction::HideToTray => {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                    CloseAction::Quit => window.app_handle().exit(0),
+                }
+            }
+        })
         .setup(|app| {
             setup(app.handle())?;
             Ok(())
@@ -214,6 +237,10 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(selected);
     app.manage(coordinator);
     app.manage(Mutex::new(hotkeys));
+    // Keep the Windows login entry in step with the saved setting (e.g. after reinstall).
+    if let Err(err) = settings_commands::apply_launch_at_login(app, settings.ui.launch_at_login) {
+        eprintln!("SayAI could not update launch at login: {err}");
+    }
     Ok(())
 }
 
@@ -235,6 +262,22 @@ pub fn trigger_handler(
         }
         target.handle_trigger(mode, signal);
     })
+}
+
+/// What closing the main window does (Settings → General → "Close to tray").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CloseAction {
+    /// Keep running in the tray so the hotkey still works.
+    HideToTray,
+    Quit,
+}
+
+pub fn close_action(close_to_tray: bool) -> CloseAction {
+    if close_to_tray {
+        CloseAction::HideToTray
+    } else {
+        CloseAction::Quit
+    }
 }
 
 fn show_main<R: tauri::Runtime>(app: &AppHandle<R>) {
@@ -267,6 +310,12 @@ fn inserter(
 #[cfg(test)]
 mod tests {
     // Scripts, the installer and the credential-vault service name rely on these values.
+    #[test]
+    fn closing_the_main_window_hides_to_tray_or_quits() {
+        assert_eq!(super::close_action(true), super::CloseAction::HideToTray);
+        assert_eq!(super::close_action(false), super::CloseAction::Quit);
+    }
+
     #[test]
     fn app_identity_matches_spec() {
         let conf: serde_json::Value =

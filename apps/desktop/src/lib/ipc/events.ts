@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { AudioLevel } from "@/lib/ipc/generated/AudioLevel";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { ModelDownloadProgress } from "@/lib/ipc/generated/ModelDownloadProgress";
@@ -12,6 +13,8 @@ export interface EventMap {
   insertion_result: InsertionResultEvent;
   transcript_completed: TranscriptCompleted;
   transcript_final: TranscriptFinal;
+  /** Saved settings changed (Settings pages or the tray). */
+  settings_changed: AppSettings;
   /** Byte progress while a model downloads. */
   model_download_progress: ModelDownloadProgress;
   /** Every other download state (checking space, verifying, ready, failed…). */
