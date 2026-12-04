@@ -423,6 +423,58 @@ mod tests {
         assert_eq!(err.code, ErrorCode::AiProviderUnavailable);
     }
 
+    /// T-093: Ollama quits while streaming. The text so far was already shown; the run
+    /// ends with a clear, retryable error instead of hanging.
+    #[tokio::test]
+    async fn openai_chat_server_dying_mid_answer_is_a_clear_error() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0u8; 16 * 1024];
+            let _ = sock.read(&mut buf).await;
+            let event = format!(
+                "data: {}\n\n",
+                json!({ "choices": [{ "index": 0, "delta": { "content": "Partial " } }] })
+            );
+            let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ntransfer-encoding: chunked\r\n\r\n";
+            let chunk = format!("{:x}\r\n{}\r\n", event.len(), event);
+            sock.write_all(head.as_bytes()).await.unwrap();
+            sock.write_all(chunk.as_bytes()).await.unwrap();
+            sock.flush().await.unwrap();
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            // Drop the socket mid-stream (no terminating chunk).
+        });
+        let p = provider(&format!("http://{addr}/v1"), None);
+        let (tx, mut rx) = mpsc::channel(16);
+        p.run(cleanup_request("x"), tx, CancellationToken::new())
+            .await
+            .unwrap();
+        let mut events = Vec::new();
+        while let Some(e) = rx.recv().await {
+            events.push(e);
+        }
+        assert_eq!(
+            events.first(),
+            Some(&AiEvent::Delta {
+                text: "Partial ".into()
+            })
+        );
+        match events.last() {
+            Some(AiEvent::Error { error }) => {
+                assert_eq!(error.code, ErrorCode::AiProviderUnavailable);
+                assert!(error.retryable);
+                assert!(
+                    error.message.contains("stopped while answering"),
+                    "{}",
+                    error.message
+                );
+            }
+            other => panic!("expected an error at the end, got {other:?}"),
+        }
+    }
+
     #[test]
     fn openai_chat_refuses_plain_http_to_the_internet_and_hides_the_key() {
         let cfg = OpenAiChatConfig {

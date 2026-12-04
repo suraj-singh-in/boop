@@ -85,3 +85,26 @@ Notes:
 | 2026-12-04 | base.en | CPU (8 threads) | 2711 ms | 1250 ms (p50 of 2) | 0.108 |
 
 Both are far below the 0.5 RTF dictation threshold; the GPU is ~4.7× faster warm.
+
+## Crash and edge recovery (T-093)
+
+Automated (regression tests):
+
+| Case | Expected | Test |
+|---|---|---|
+| Mic unplugged mid-dictation (CAP-03) | Session `failed` / `INPUT_DEVICE_UNAVAILABLE`, nothing pasted or saved, next session starts | `cap_03_unplugged_mid_dictation_fails_cleanly_and_the_app_stays_usable` |
+| Mic unplugged mid-note | Note saved up to that point, notice shown | `unplugged_mid_note_keeps_what_was_recorded` (fix in this task: notes used to lose everything) |
+| Ollama quits mid-answer | Partial text kept, retryable "Ollama stopped while answering" error | `openai_chat_server_dying_mid_answer_is_a_clear_error` (new message in this task) |
+| Ollama not running | "Ollama isn't running. Start it, then try again." | `openai_chat_ollama_not_running_says_start_it` |
+| Polish timeout / failure | Original text inserted + notice | `polish_timeout_*`, `polish_failure_*` |
+
+Manual, on the laptop (developer, pending):
+
+| Case | Steps | Expected | Result |
+|---|---|---|---|
+| Unplug USB mic while holding Caps Lock | Use a USB/Bluetooth headset mic, start dictating, unplug | Pill shows "Microphone disconnected" with Open SayAI; next dictation works after choosing another mic | |
+| Unplug during a note | Notes → Record, unplug after ~30 s | Note saved with what was said; toast explains | |
+| Sleep / resume | Close the lid (or Start → Sleep) with SayAI running, wake | Caps Lock dictation still works; no stuck pill | |
+| Sleep during a dictation | Hold Caps Lock, sleep the PC, wake | Session ends as failed or cancelled; next dictation works | |
+| Disk full during download | Point the model folder at a nearly full USB stick, download Large v3 Turbo | Download stops with "There isn't enough free space…"; Resume after freeing space continues | |
+| Ollama stopped mid-summary | Run Summarize on a long note, quit Ollama from the tray mid-stream | Partial text stays, error says Ollama stopped, Retry works after restarting | |

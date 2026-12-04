@@ -457,7 +457,7 @@ Accept: `cargo test -p sayai-desktop privacy`.
 axe checks in Vitest (`vitest-axe`) for every page; fix violations; keyboard navigation order.
 Accept: `pnpm -C apps/desktop test --run a11y`.
 
-### [ ] T-093 · CLAUDE · Crash/edge recovery
+### [x] T-093 · CLAUDE · Crash/edge recovery
 Device unplug during dictation and note (CAP-03), sleep/resume, Ollama stopped mid-stream, disk full during download. Fix what breaks.
 Accept: manual checklist in perf-log + regression tests where possible.
 

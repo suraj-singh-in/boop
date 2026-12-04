@@ -521,6 +521,15 @@ impl Coordinator {
                         rms_dbfs,
                         peak_dbfs,
                     )),
+                    // A note keeps what was recorded before the microphone went away
+                    // (T-093); a dictation fails so nothing half-heard is pasted (CAP-03).
+                    PumpEvent::Error(err) if mode == CaptureMode::Note => {
+                        tracing::warn!(target: "capture", session = id, code = ?err.code, "device lost during note");
+                        self.deps.events.notice(
+                            "The microphone stopped, so the note was saved up to that point.",
+                        );
+                        self.apply(id, CaptureEvent::Stop, None);
+                    }
                     PumpEvent::Error(err) => {
                         self.apply(id, CaptureEvent::DeviceError, Some(err));
                     }
@@ -1334,6 +1343,53 @@ mod tests {
         d.coordinator.cancel();
     }
 
+    fn unplugged_after(ms: u64) -> SourceFactory {
+        Arc::new(move || {
+            Box::new(sayai_audio::PatternSource {
+                sample_rate_hz: 16_000,
+                speech_ms: 1_500,
+                silence_ms: 1_200,
+                total_ms: 300_000,
+                fail_after_ms: Some(ms),
+            }) as Box<dyn AudioSource>
+        })
+    }
+
+    #[test]
+    fn cap_03_unplugged_mid_dictation_fails_cleanly_and_the_app_stays_usable() {
+        let (h, history) = with_history(MockSttProvider::new("hello"), unplugged_after(1_500));
+        h.coordinator
+            .handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);
+        wait_for(&h, CaptureStatus::Failed);
+        let st = h.coordinator.state();
+        assert_eq!(
+            st.error.map(|e| e.code),
+            Some(ErrorCode::InputDeviceUnavailable)
+        );
+        h.coordinator
+            .handle_trigger(HotkeyMode::Hold, TriggerSignal::Released);
+        assert!(
+            h.inserter.lock().unwrap().inserted.is_empty(),
+            "nothing pasted"
+        );
+        assert!(history.0.lock().unwrap().is_empty(), "nothing saved");
+        // A new session can start right away (app usable).
+        h.coordinator.start(CaptureMode::Dictation).unwrap();
+        h.coordinator.cancel();
+    }
+
+    #[test]
+    fn unplugged_mid_note_keeps_what_was_recorded() {
+        let (h, history) = with_history(MockSttProvider::new("part"), unplugged_after(110_000));
+        h.coordinator.start(CaptureMode::Note).unwrap();
+        wait_for(&h, CaptureStatus::Completed);
+        let saved = history.0.lock().unwrap();
+        assert_eq!(saved.len(), 1, "the note was saved");
+        assert_eq!(saved[0].0, CaptureMode::Note);
+        assert!(!saved[0].1.is_empty());
+        assert!(h.sink.notices.lock().unwrap()[0].contains("saved up to that point"));
+    }
+
     /// Speech provider that records how much audio each request carried.
     #[derive(Default)]
     struct SizeRecordingStt {
@@ -1405,6 +1461,7 @@ mod tests {
                 speech_ms: 45_000,
                 silence_ms: 1_500,
                 total_ms: TOTAL_MS,
+                fail_after_ms: None,
             }) as Box<dyn AudioSource>
         });
         let history = Arc::new(RecordingHistory::default());

@@ -112,6 +112,16 @@ pub fn map_transport(e: &reqwest::Error, local: bool) -> SayAIError {
     }
 }
 
+/// The provider went away while streaming an answer.
+pub fn stopped_mid_answer(local: bool) -> SayAIError {
+    let msg = if local {
+        "Ollama stopped while answering. Start it again, then retry."
+    } else {
+        "The AI provider stopped while answering. Try again."
+    };
+    SayAIError::new(ErrorCode::AiProviderUnavailable, msg).retryable()
+}
+
 pub fn idle_timeout() -> SayAIError {
     SayAIError::new(
         ErrorCode::AiProviderTimeout,
@@ -138,6 +148,8 @@ pub async fn next_chunk(
         () = cancel.cancelled() => Err(None),
         r = tokio::time::timeout(IDLE_TIMEOUT, resp.chunk()) => match r {
             Err(_) => Err(Some(idle_timeout())),
+            // The connection broke after the answer had started (e.g. Ollama quit).
+            Ok(Err(e)) if !e.is_timeout() => Err(Some(stopped_mid_answer(local))),
             Ok(Err(e)) => Err(Some(map_transport(&e, local))),
             Ok(Ok(None)) => Ok(None),
             Ok(Ok(Some(bytes))) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),

@@ -210,6 +210,8 @@ pub struct PatternSource {
     pub speech_ms: u32,
     pub silence_ms: u32,
     pub total_ms: u64,
+    /// Simulates an unplugged microphone: the stream fails after this much audio.
+    pub fail_after_ms: Option<u64>,
 }
 
 impl AudioSource for PatternSource {
@@ -222,12 +224,17 @@ impl AudioSource for PatternSource {
         let handle = std::thread::spawn(move || {
             let rate = u64::from(cfg.sample_rate_hz.max(1));
             let total = cfg.total_ms * rate / 1000;
+            let fail_at = cfg.fail_after_ms.map(|ms| ms * rate / 1000);
             let cycle = u64::from(cfg.speech_ms + cfg.silence_ms).max(1) * rate / 1000;
             let speech = u64::from(cfg.speech_ms) * rate / 1000;
             let block = (rate / 100).max(1) as usize; // 10 ms
             let mut buf = vec![0.0_f32; block];
             let mut n = 0u64;
             while n < total {
+                if fail_at.is_some_and(|f| n >= f) {
+                    thread_status.mark_failed();
+                    return;
+                }
                 let len = block.min((total - n) as usize);
                 for (i, s) in buf[..len].iter_mut().enumerate() {
                     let t = n + i as u64;
