@@ -462,6 +462,11 @@ impl Coordinator {
                 .block_on(handle)
                 .map_err(|e| SayAIError::new(ErrorCode::Internal, e.to_string()))??;
             for mut seg in chunk {
+                // Live lines get the same clean-up as the saved note; tag-only lines are dropped.
+                seg.text = normalize_transcript(&seg.text);
+                if seg.text.is_empty() {
+                    continue;
+                }
                 seg.sequence = segments.len() as u32;
                 seg.id = format!("{id}-{}", seg.sequence);
                 self.deps.events.transcript_final(&TranscriptFinal {
@@ -693,6 +698,15 @@ impl Coordinator {
         let raw: Vec<&str> = segments.iter().map(|s| s.text.as_str()).collect();
         let raw = raw.join(" ");
         let normalized = normalize_transcript(&raw);
+        // Shown line by line in notes: same clean-up, and lines that were only
+        // "[BLANK_AUDIO]"-style tags disappear.
+        let segments: Vec<TranscriptSegment> = segments
+            .into_iter()
+            .filter_map(|mut s| {
+                s.text = normalize_transcript(&s.text);
+                (!s.text.is_empty()).then_some(s)
+            })
+            .collect();
         let polished = self.polish(mode, &normalized);
         // What the user gets: the polished text when there is one.
         let text = polished.clone().unwrap_or_else(|| normalized.clone());

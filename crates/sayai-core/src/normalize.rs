@@ -14,9 +14,39 @@ const ARTEFACT_TAGS: &[&str] = &[
     "sound",
 ];
 
+/// Words that mark a bracketed sound description, e.g. "(speaking in foreign language)",
+/// "[upbeat music]", "(coughs)". Whisper writes these; people don't dictate them.
+const ARTEFACT_WORDS: &[&str] = &[
+    "foreign language",
+    "music",
+    "noise",
+    "silence",
+    "inaudible",
+    "indistinct",
+    "applause",
+    "laugh",
+    "cough",
+    "sigh",
+    "chatter",
+    "no audio",
+    "clears throat",
+    "beep",
+    "static",
+];
+
 fn is_artefact(inner: &str) -> bool {
-    let inner = inner.trim().to_lowercase();
-    ARTEFACT_TAGS.contains(&inner.as_str())
+    let trimmed = inner.trim();
+    // [BLANK_AUDIO], [MUSIC], [NO SPEECH]: whisper's all-caps tags.
+    if !trimmed.is_empty()
+        && trimmed.chars().any(|c| c.is_ascii_uppercase())
+        && trimmed
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c == '_' || c == ' ')
+    {
+        return true;
+    }
+    let lower = trimmed.to_lowercase();
+    ARTEFACT_TAGS.contains(&lower.as_str()) || ARTEFACT_WORDS.iter().any(|w| lower.contains(w))
 }
 
 /// Replaces known artefact tags with a space so neighbouring words never fuse.
@@ -166,6 +196,17 @@ mod tests {
     #[test]
     fn removes_blank_audio() {
         assert_eq!(normalize_transcript("[BLANK_AUDIO]"), "");
+        assert_eq!(normalize_transcript("(speaking in foreign language)"), "");
+        assert_eq!(
+            normalize_transcript("[NO SPEECH] hi (coughs) there [upbeat music]"),
+            "Hi there"
+        );
+        // The speaker's own bracketed words stay.
+        assert_eq!(
+            normalize_transcript("call me (after lunch)"),
+            "Call me (after lunch)"
+        );
+        assert_eq!(normalize_transcript("see [section A]"), "See [section A]");
     }
 
     #[test]
