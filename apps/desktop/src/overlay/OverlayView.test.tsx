@@ -10,6 +10,8 @@ const model = (m: Partial<OverlayModel>): OverlayModel => {
   return { ...merged, label: m.label ?? phaseLabel(merged.phase, merged.elapsedMs, merged.error) };
 };
 
+const bars = () => [...document.querySelectorAll<HTMLElement>("[data-bar]")];
+
 const controls = () =>
   ["Cancel", "Pause", "Resume", "Stop"].filter((n) => screen.queryByRole("button", { name: n }));
 
@@ -36,22 +38,23 @@ describe("OverlayView", () => {
     render(<OverlayView model={model({ phase: "listening", elapsedMs: 4000 })} />);
     expect(screen.getByRole("status")).toHaveTextContent("Listening · 0:04");
     expect(screen.getByTestId("rec-dot")).toBeInTheDocument();
-    expect(screen.getByTestId("waveform").children).toHaveLength(24);
+    expect(bars()).toHaveLength(24);
     expect(screen.getByText("Local")).toBeInTheDocument();
     expect(controls()).toEqual(["Cancel"]);
   });
 
   it("waveform bars follow levels", () => {
     render(<OverlayView model={model({ phase: "listening", levels: [0.25] })} />);
-    const bars = screen.getByTestId("waveform").children;
-    expect((bars[23] as HTMLElement).style.height).toBe("24px");
-    expect((bars[0] as HTMLElement).style.height).toBe("3px");
+    const b = bars();
+    expect(b[23]?.style.height).toBe("100%");
+    expect(b[0]?.style.height).toBe("8%");
   });
 
   it("note: Pause and Stop, no waveform", () => {
     render(<OverlayView model={model({ phase: "note", mode: "note", elapsedMs: 751_000 })} />);
     expect(screen.getByRole("status")).toHaveTextContent("Note · 12:31");
     expect(controls()).toEqual(["Pause", "Stop"]);
+    expect(bars()).toHaveLength(0);
   });
 
   it("paused: grey dot, Resume and Stop", () => {

@@ -28,8 +28,15 @@ describe("Waveform", () => {
     expect(heights(container)).toEqual(["50%", "50%", "50%"]);
   });
 
+  it("gain amplifies quiet levels before clamping", () => {
+    const { container } = render(<Waveform levels={[0.05, 0.5]} bars={2} gain={4} />);
+    expect(heights(container)).toEqual(["20%", "100%"]);
+  });
+
   it("applies the colour", () => {
     const { container } = render(<Waveform levels={[1]} bars={1} color="recording" />);
-    expect(container.querySelector("[data-bar]")).toHaveClass("bg-recording");
+    expect(container.querySelector("[data-bar]")).toHaveClass("bg-recording", "w-1");
+    const thin = render(<Waveform levels={[1]} bars={1} thin />);
+    expect(thin.container.querySelector("[data-bar]")).toHaveClass("w-0.5");
   });
 });

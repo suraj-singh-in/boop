@@ -1,6 +1,6 @@
 import { cx } from "./cx";
 
-export type WaveformColor = "primary" | "recording" | "muted";
+export type WaveformColor = "primary" | "recording" | "muted" | "on-overlay";
 
 export interface WaveformProps {
   /** Audio levels 0..1, most recent last. */
@@ -8,6 +8,10 @@ export interface WaveformProps {
   bars?: number;
   /** Render static mid-height bars instead of live levels. */
   reducedMotion?: boolean;
+  /** Multiplier for quiet input (speech rms is often 0.02–0.2). */
+  gain?: number;
+  /** 2 px bars for tight spaces such as the overlay pill. */
+  thin?: boolean;
   color?: WaveformColor;
   className?: string;
 }
@@ -16,6 +20,7 @@ const COLOR: Record<WaveformColor, string> = {
   primary: "bg-primary",
   recording: "bg-recording",
   muted: "bg-text-muted",
+  "on-overlay": "bg-on-overlay",
 };
 
 const MIN = 0.08;
@@ -25,6 +30,8 @@ export function Waveform({
   levels,
   bars = 24,
   reducedMotion = false,
+  gain = 1,
+  thin = false,
   color = "primary",
   className,
 }: WaveformProps) {
@@ -40,14 +47,15 @@ export function Waveform({
       {padded.map((raw, i) => {
         const level = reducedMotion
           ? 0.5
-          : Math.min(1, Math.max(MIN, Number.isFinite(raw) ? raw : 0));
+          : Math.min(1, Math.max(MIN, Number.isFinite(raw) ? raw * gain : 0));
         return (
           <span
             key={i}
             data-bar="true"
             style={{ height: `${Math.round(level * 100)}%` }}
             className={cx(
-              "w-1 rounded-pill",
+              thin ? "w-0.5" : "w-1",
+              "rounded-pill",
               COLOR[color],
               !reducedMotion && "transition-[height] duration-75",
             )}

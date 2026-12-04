@@ -9,6 +9,7 @@ import {
   Square,
   X,
 } from "lucide-react";
+import { Waveform } from "@/components/ui/Waveform";
 import type { OverlayModel } from "./overlayModel";
 
 export interface OverlayViewProps {
@@ -21,7 +22,6 @@ export interface OverlayViewProps {
   onOpenMain?: () => void;
 }
 
-const BAR_COUNT = 24;
 const ICON = "h-4 w-4";
 
 function ControlButton({
@@ -43,27 +43,6 @@ function ControlButton({
     >
       {children}
     </button>
-  );
-}
-
-function Waveform({ levels, reducedMotion }: { levels: number[]; reducedMotion: boolean }) {
-  const bars = Array.from(
-    { length: BAR_COUNT },
-    (_, i) => levels[levels.length - BAR_COUNT + i] ?? 0,
-  );
-  return (
-    <span aria-hidden="true" data-testid="waveform" className="flex h-6 w-16 items-center gap-px">
-      {bars.map((rms, i) => {
-        const h = reducedMotion ? 0.3 : Math.max(0.12, Math.min(1, rms * 4));
-        return (
-          <span
-            key={i}
-            className="w-0.5 rounded-full bg-on-overlay"
-            style={{ height: `${Math.round(h * 24)}px` }}
-          />
-        );
-      })}
-    </span>
   );
 }
 
@@ -123,7 +102,16 @@ export function OverlayView({
         <StatusIcon model={model} reducedMotion={reducedMotion} />
       </span>
 
-      {phase === "listening" && <Waveform levels={model.levels} reducedMotion={reducedMotion} />}
+      {phase === "listening" && (
+        <Waveform
+          levels={model.levels}
+          reducedMotion={reducedMotion}
+          gain={4}
+          color="on-overlay"
+          thin
+          className="h-6 w-16 gap-px"
+        />
+      )}
 
       <span className="min-w-0 flex-1 truncate">{model.label}</span>
 
