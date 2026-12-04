@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { App } from "@/App";
 
 describe("App", () => {
-  it("shows the product name and the default hotkey hint", () => {
+  it("opens on Home inside the shell with the SayAI logo", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "SayAI" })).toBeInTheDocument();
-    expect(screen.getByText(/hold caps lock/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Main" })).toHaveTextContent("SayAI");
   });
 });

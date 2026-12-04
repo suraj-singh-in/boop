@@ -313,7 +313,7 @@ Accept: `cargo test -p sayai-desktop disclosure`.
 ## Phase 6 — UI (T-060 – T-079)
 Every UI task: use tokens/components, handle all states (UI_SPEC §10), keyboard + aria, Vitest test per component/page with mocked IPC.
 
-### [ ] T-060 · CLAUDE · App shell, routing, theming, logo placeholder
+### [x] T-060 · CLAUDE · App shell, routing, theming, logo placeholder
 React Router routes from UI_SPEC §2, Sidebar, PageHeader, theme switch (system/light/dark via `data-theme`), Toast system, Zustand store skeleton, TanStack Query client, placeholder SayAI logo SVG.
 Accept: `pnpm -C apps/desktop test --run` + app shows all empty routes.
 

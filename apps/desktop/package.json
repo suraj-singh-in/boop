@@ -15,9 +15,13 @@
     "test": "vitest"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
     "@tauri-apps/api": "^2.13.0",
+    "lucide-react": "^1.86.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

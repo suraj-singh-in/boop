@@ -1,8 +1,24 @@
+import { useEffect, useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createHashRouter, RouterProvider } from "react-router";
+import { createQueryClient } from "@/app/queryClient";
+import { routes } from "@/app/routes";
+import { useAppStore } from "@/app/store";
+import { applyTheme } from "@/app/theme";
+
+/**
+ * Hash routing: the Tauri webview serves one index.html, so URLs like /history must
+ * not hit the asset server on reload.
+ */
+const router = createHashRouter(routes);
+
 export function App() {
+  const [queryClient] = useState(createQueryClient);
+  const theme = useAppStore((s) => s.theme);
+  useEffect(() => applyTheme(theme), [theme]);
   return (
-    <main className="min-h-screen p-8">
-      <h1 className="text-2xl font-semibold">SayAI</h1>
-      <p className="text-text-muted">Hold Caps Lock and speak.</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   );
 }
