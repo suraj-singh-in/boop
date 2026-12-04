@@ -1,4 +1,4 @@
-// Writes the four placeholder tray icons (32x32 RGBA PNG) used by apps/desktop/src-tauri/src/tray.rs.
+// Writes the four tray icons (32x32 RGBA PNG) used by apps/desktop/src-tauri/src/tray.rs.
 // Usage: node scripts/make-tray-icons.mjs [outDir]
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -12,18 +12,45 @@ const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pa
 const WHITE = [255, 255, 255];
 
 // Each shape returns an [r,g,b] colour for a point inside the icon, or null for transparent.
+// Design: the app mark (five sound bars) in white on a rounded tile whose colour shows the
+// state. Readable at 16 px in light and dark taskbars.
+
+/** Inside a rounded square inset by 1 px with corner radius 7. */
+function inTile(x, y) {
+  const lo = 1, hi = N - 1, r = 7;
+  const cx = Math.min(Math.max(x, lo + r), hi - r);
+  const cy = Math.min(Math.max(y, lo + r), hi - r);
+  return x >= lo && x <= hi && y >= lo && y <= hi && Math.hypot(x - cx, y - cy) <= r;
+}
+
+/** Five rounded vertical bars, tallest in the middle (the SayAI mark). */
+const BAR_HEIGHTS = [8, 14, 20, 14, 8];
+function inBars(x, y) {
+  const w = 3, gap = 2; // whole pixels keep the bars crisp at 32 px
+  const total = BAR_HEIGHTS.length * w + (BAR_HEIGHTS.length - 1) * gap;
+  const left = Math.round(C - total / 2);
+  for (let i = 0; i < BAR_HEIGHTS.length; i++) {
+    const x0 = left + i * (w + gap);
+    const h = BAR_HEIGHTS[i];
+    const y0 = C - h / 2, y1 = C + h / 2, rx = w / 2;
+    if (x < x0 || x > x0 + w) continue;
+    // Pill: straight middle, round caps.
+    const cy = Math.min(Math.max(y, y0 + rx), y1 - rx);
+    if (Math.hypot(x - (x0 + rx), y - cy) <= rx) return true;
+  }
+  return false;
+}
+
+const tile = (bg) => (x, y) => (!inTile(x, y) ? null : inBars(x, y) ? WHITE : hex(bg));
+
 const shapes = {
-  idle: (x, y) => (Math.hypot(x - C, y - C) <= 13 ? hex("#747076") : null),
-  recording: (x, y) => (Math.hypot(x - C, y - C) <= 13 ? hex("#C93838") : null),
-  processing: (x, y) => {
-    const d = Math.hypot(x - C, y - C);
-    if (d > 13) return null;
-    return d >= 8 && d <= 10.5 ? hex("#5EEAD4") : hex("#0F766E");
-  },
+  idle: tile("#0F766E"),
+  recording: tile("#DC2626"),
+  processing: tile("#14B8A6"),
   error: (x, y) => {
-    if (Math.hypot(x - C, y - C) > 13) return null;
-    const bar = Math.abs(x - C) <= 1.75 && y >= 8 && y <= 19;
-    const dot = Math.hypot(x - C, y - 23) <= 2;
+    if (!inTile(x, y)) return null;
+    const bar = Math.abs(x - C) <= 2 && y >= 7 && y <= 19;
+    const dot = Math.hypot(x - C, y - 24) <= 2.3;
     return bar || dot ? WHITE : hex("#B45309");
   },
 };

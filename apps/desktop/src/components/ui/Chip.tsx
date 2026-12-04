@@ -33,7 +33,7 @@ export function Chip({ children, icon, selected = false, onClick, className }: C
   );
   if (onClick) {
     return (
-      <button type="button" aria-pressed={selected} onClick={onClick} className={cls}>
+      <button type="button" aria-pressed={selected} onClick={onClick} className={`press ${cls}`}>
         {content}
       </button>
     );

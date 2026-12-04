@@ -57,7 +57,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
         <span
           aria-hidden="true"
           className={cx(
-            "inline-block h-4 w-4 rounded-pill bg-surface shadow-card transition-transform",
+            "switch-knob inline-block h-4 w-4 rounded-pill bg-surface shadow-card",
             checked ? "translate-x-[18px]" : "translate-x-0.5",
           )}
         />

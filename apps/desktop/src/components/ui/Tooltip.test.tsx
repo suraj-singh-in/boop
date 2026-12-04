@@ -1,9 +1,33 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { Tooltip } from "./Tooltip";
+import { resetTooltipWarmth } from "./tooltipWarmth";
 
 describe("Tooltip", () => {
+  beforeEach(() => resetTooltipWarmth());
+
+  it("opens a neighbour at once, without the delay or animation", async () => {
+    render(
+      <>
+        <Tooltip content="First">
+          <button>a</button>
+        </Tooltip>
+        <Tooltip content="Second">
+          <button>b</button>
+        </Tooltip>
+      </>,
+    );
+    await userEvent.hover(screen.getByRole("button", { name: "a" }));
+    expect(await screen.findByRole("tooltip", {}, { timeout: 1000 })).toHaveTextContent("First");
+    await userEvent.unhover(screen.getByRole("button", { name: "a" }));
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("button", { name: "b" }));
+    const second = screen.getByRole("tooltip");
+    expect(second).toHaveTextContent("Second");
+    expect(second).toHaveAttribute("data-instant");
+  });
+
   it("shows on keyboard focus and wires aria-describedby, hides on blur", async () => {
     render(
       <Tooltip content="Help text" delayMs={0}>

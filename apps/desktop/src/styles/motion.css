@@ -61,6 +61,15 @@
     }
   }
 
+  /* A neighbour tooltip opened right after another: no delay, no animation. */
+  .tooltip-pop[data-instant] {
+    transition-duration: 0ms;
+  }
+
+  .switch-knob {
+    transition: translate 150ms var(--ease-out);
+  }
+
   /* Toasts rise from the bottom edge they live on. Plain `ease` is deliberate here. */
   .toast-in {
     transition:
@@ -96,6 +105,9 @@
     @starting-style {
       scale: none;
     }
+  }
+  .switch-knob {
+    transition: none;
   }
   .drawer-panel,
   .toast-in {

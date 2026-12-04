@@ -3,6 +3,15 @@
 @import "./motion.css";
 
 @layer base {
+  /* A desktop window, not a web page: the window itself never scrolls or rubber-bands
+     (two-finger touchpad scrolls used to drag the whole layout). Panels scroll inside. */
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
   body {
     background: var(--color-bg);
     color: var(--color-text);
