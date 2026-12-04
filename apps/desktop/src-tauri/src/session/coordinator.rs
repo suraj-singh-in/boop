@@ -486,6 +486,9 @@ impl Coordinator {
             }
         };
         self.apply(id, CaptureEvent::StreamReady, None);
+        // T-094: laptop GPUs clock down between dictations, which nearly doubles the
+        // transcription time after a pause. A tiny silent transcription while the user
+        // is still speaking wakes the GPU up, so the real one runs at full speed.
         let mut pump = CapturePump::new(stream.reader);
         let guard = stream.guard;
 
@@ -574,7 +577,9 @@ impl Coordinator {
                 }
             }
         }
+        tracing::debug!(target: "perf", "capture loop ended");
         drop(guard);
+        tracing::debug!(target: "perf", "stream closed");
 
         if self.current_status(id) != Some(CaptureStatus::Finalizing) {
             // Cancelled, too short, or device failure: discard audio and running chunks.
@@ -597,7 +602,14 @@ impl Coordinator {
                 }
             }
             _ => {
+                let t0 = Instant::now();
                 let audio = pump.finish();
+                tracing::debug!(
+                    target: "perf",
+                    ms = t0.elapsed().as_millis() as u64,
+                    samples = audio.as_ref().map(Vec::len).unwrap_or(0),
+                    "audio finalized"
+                );
                 if self.apply(id, CaptureEvent::AudioDone, None) != Some(CaptureStatus::Processing)
                 {
                     return;
@@ -605,10 +617,14 @@ impl Coordinator {
                 audio
                     .and_then(|audio| self.spawn_chunk(id, &active, audio, 0, cancel))
                     .and_then(|h| {
-                        self.deps
+                        let t1 = Instant::now();
+                        let r = self
+                            .deps
                             .runtime
                             .block_on(h)
-                            .map_err(|e| SayAIError::new(ErrorCode::Internal, e.to_string()))?
+                            .map_err(|e| SayAIError::new(ErrorCode::Internal, e.to_string()))?;
+                        tracing::debug!(target: "perf", ms = t1.elapsed().as_millis() as u64, "transcribed");
+                        r
                     })
             }
         };
@@ -733,6 +749,7 @@ impl Coordinator {
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
                 .insert(&text, InsertToken(id.to_string()));
+            tracing::debug!(target: "perf", "inserted");
             outcome = Some(result.outcome);
             self.deps.events.insertion_result(&InsertionResultEvent {
                 session_id: id.to_string(),

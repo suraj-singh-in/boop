@@ -461,7 +461,7 @@ Accept: `pnpm -C apps/desktop test --run a11y`.
 Device unplug during dictation and note (CAP-03), sleep/resume, Ollama stopped mid-stream, disk full during download. Fix what breaks.
 Accept: manual checklist in perf-log + regression tests where possible.
 
-### [ ] T-094 · CLAUDE · Performance pass
+### [x] T-094 · CLAUDE · Performance pass
 Measure TEST_PLAN §5 metrics; fix hot spots (model warm-keeping, IPC event rates).
 Accept: perf-log entries; no regression vs Phase 5 baseline.
 

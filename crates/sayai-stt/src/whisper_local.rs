@@ -170,6 +170,16 @@ fn load(cfg: &WhisperConfig) -> Result<(WhisperContext, &'static str), SayAIErro
     })
 }
 
+/// Language for whisper.cpp. English-only models (`*.en`) always get `en`: asking them
+/// to detect the language costs an extra pass (~300 ms per dictation on the RTX 3050,
+/// T-094) and can only answer English anyway. `auto`/none lets multilingual models detect.
+pub fn effective_language(requested: Option<&str>, multilingual: bool) -> Option<&str> {
+    if !multilingual {
+        return Some("en");
+    }
+    requested.filter(|l| *l != "auto" && !l.is_empty())
+}
+
 /// whisper.cpp's abort hook: `data` points at the job's `AtomicBool`.
 unsafe extern "C" fn abort_trampoline(data: *mut std::ffi::c_void) -> bool {
     if data.is_null() {
@@ -192,7 +202,7 @@ fn run(
     };
     let mut state = ctx.create_state().map_err(failed)?;
     let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
-    let language = job.req.language.as_deref().filter(|l| *l != "auto");
+    let language = effective_language(job.req.language.as_deref(), ctx.is_multilingual());
     params.set_language(language);
     params.set_translate(false);
     params.set_no_context(true);
@@ -380,6 +390,16 @@ impl SpeechProvider for WhisperLocalProvider {
 #[cfg(test)]
 mod whisper_tests {
     use super::*;
+
+    #[test]
+    fn english_only_models_never_detect_language() {
+        assert_eq!(effective_language(None, false), Some("en"));
+        assert_eq!(effective_language(Some("auto"), false), Some("en"));
+        assert_eq!(effective_language(Some("hi"), false), Some("en"));
+        assert_eq!(effective_language(None, true), None);
+        assert_eq!(effective_language(Some("auto"), true), None);
+        assert_eq!(effective_language(Some("hi"), true), Some("hi"));
+    }
 
     fn missing() -> WhisperLocalProvider {
         WhisperLocalProvider::new(WhisperConfig {

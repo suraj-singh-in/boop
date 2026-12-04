@@ -108,3 +108,18 @@ Manual, on the laptop (developer, pending):
 | Sleep during a dictation | Hold Caps Lock, sleep the PC, wake | Session ends as failed or cancelled; next dictation works | |
 | Disk full during download | Point the model folder at a nearly full USB stick, download Large v3 Turbo | Download stops with "There isn't enough free space…"; Resume after freeing space continues | |
 | Ollama stopped mid-summary | Run Summarize on a long note, quit Ollama from the tray mid-stream | Partial text stays, error says Ollama stopped, Retry works after restarting | |
+
+## Performance pass (T-094)
+
+`tests/perf.rs` (`--features vulkan --release --test perf -- --ignored`, `SAYAI_PERF_MODEL` = base.en): 20 dictations of `hello_en_3s.wav` through the real coordinator, real Whisper on the RTX 3050, mock inserter. Debug timing logs (`SAYAI_LOG=perf=debug`) mark released → loop ended → stream closed → audio finalized → transcribed → inserted.
+
+| Date | Model | Key release → text inserted (warm) | First dictation | Notes |
+|---|---|---|---|---|
+| 2026-12-05 | base.en (Vulkan) | p50 553–596 ms, p90 ~600 ms | 280 ms when pre-warmed at start-up, 6.7 s cold | App overhead ≈ 20 ms; the rest is transcription |
+
+Findings:
+- App path (stop → stream closed → audio finalized → inserted) costs about 20 ms. Transcription itself is 250 ms back-to-back but 340–600 ms after a few seconds idle: the laptop GPU clocks down between dictations. A "wake the GPU while speaking" ping was tried and reverted (results inconsistent; it sometimes delayed the real request).
+- Fixed: English-only models (`*.en`) no longer run language detection when the language is "auto" or unset (`effective_language`), which cost an extra pass.
+- Start-up warm-up (T-058) already keeps the first dictation fast; the model stays loaded for `unloadAfterIdleMinutes` (10).
+- IPC event rates are bounded: audio levels 15/s, capture clock 1/s, AI deltas per token.
+- 30-minute note (accelerated): chunks never exceed ~32 s of audio; memory stays flat (T-088 test).
