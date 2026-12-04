@@ -105,6 +105,11 @@ export function setModelRoot(path: string): Promise<ModelRootInfo> {
   return call("set_model_root", { path });
 }
 
+/** Opens the current model folder in File Explorer. */
+export function openModelFolder(): Promise<void> {
+  return call("open_model_folder");
+}
+
 /** Starts a model download into the model folder; returns the job id. Watch events. */
 export function downloadModel(artifactId: string): Promise<string> {
   return call("download_model", { artifactId });

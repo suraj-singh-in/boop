@@ -102,6 +102,28 @@ pub async fn set_model_root(
     Ok(check)
 }
 
+/// Opens the current model folder in File Explorer (Models page). Only the configured
+/// folder is ever opened, never a path sent by the UI.
+#[tauri::command]
+pub fn open_model_folder(settings: State<'_, SettingsState>) -> Result<(), SayAIError> {
+    let root = settings.get().model_root;
+    if !Path::new(&root).is_dir() {
+        return Err(SayAIError::new(
+            sayai_core::error::ErrorCode::ModelFileMissing,
+            "The model folder does not exist yet. It is created with the first download.",
+        ));
+    }
+    #[cfg(windows)]
+    let program = "explorer";
+    #[cfg(not(windows))]
+    let program = "xdg-open";
+    std::process::Command::new(program)
+        .arg(&root)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| SayAIError::new(sayai_core::error::ErrorCode::Internal, e.to_string()))
+}
+
 #[cfg(test)]
 mod model_root_tests {
     use super::*;

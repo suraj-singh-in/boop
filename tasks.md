@@ -369,7 +369,7 @@ Accept: page tests.
 Live transcript pane from events, typed notes textarea with autosave (1 s debounce), record/pause/stop controls, title edit.
 Accept: page tests.
 
-### [ ] T-073 · CLAUDE · Models page S11
+### [x] T-073 · CLAUDE · Models page S11
 Sections per UI_SPEC §7 S11; activate/delete flows; folder change with explanation that existing models stay where they are.
 Accept: page tests + manual.
 

@@ -64,6 +64,7 @@ pub fn run() {
             hardware::rescan_hardware,
             model_root::get_model_root,
             model_root::set_model_root,
+            model_root::open_model_folder,
             settings_commands::get_settings,
             settings_commands::update_settings,
             settings_commands::set_secret,

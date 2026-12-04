@@ -5,12 +5,13 @@ import { useNavigate } from "react-router";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
-import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PathField } from "@/components/ui/PathField";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { downloadPercent, stateLabel } from "@/features/models/downloadState";
+import { DownloadConfirmDialog } from "@/features/models/DownloadConfirmDialog";
+import { MODEL_KEYS } from "@/features/models/modelKeys";
 import { useModelDownload } from "@/features/models/useModelDownload";
 import { formatEta } from "@/lib/format/duration";
 import {
@@ -36,13 +37,6 @@ import {
   type ModelChoice,
 } from "./modelChoice";
 import { OnboardingStep } from "./OnboardingStep";
-
-const KEYS = {
-  recommendations: ["model-recommendations", "balanced"],
-  catalogue: ["model-catalogue"],
-  root: ["model-root"],
-  installed: ["installed-models"],
-} as const;
 
 function Tags({ model, entry }: { model: ModelRecommendation; entry?: CatalogueEntry }) {
   return (
@@ -109,12 +103,12 @@ export function ModelPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const rec = useQuery({
-    queryKey: KEYS.recommendations,
+    queryKey: MODEL_KEYS.recommendations,
     queryFn: () => getModelRecommendations({ preference: "balanced" }),
   });
-  const catalogue = useQuery({ queryKey: KEYS.catalogue, queryFn: getModelCatalogue });
-  const root = useQuery({ queryKey: KEYS.root, queryFn: getModelRoot });
-  const installed = useQuery({ queryKey: KEYS.installed, queryFn: listInstalledModels });
+  const catalogue = useQuery({ queryKey: MODEL_KEYS.catalogue, queryFn: getModelCatalogue });
+  const root = useQuery({ queryKey: MODEL_KEYS.root, queryFn: getModelRoot });
+  const installed = useQuery({ queryKey: MODEL_KEYS.installed, queryFn: listInstalledModels });
   const hardware = useQuery({ queryKey: HARDWARE_QUERY_KEY, queryFn: getHardwareProfile });
   const download = useModelDownload();
 
@@ -123,11 +117,11 @@ export function ModelPage() {
 
   const changeRoot = useMutation({
     mutationFn: (path: string) => setModelRoot(path),
-    onSuccess: (info) => queryClient.setQueryData(KEYS.root, info),
+    onSuccess: (info) => queryClient.setQueryData(MODEL_KEYS.root, info),
   });
   const activate = useMutation({
     mutationFn: (artifactId: string) => activateModel(artifactId),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: KEYS.installed }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: MODEL_KEYS.installed }),
   });
 
   const choices = useMemo(
@@ -332,57 +326,15 @@ export function ModelPage() {
     >
       {body}
       {selected && (
-        <Dialog
+        <DownloadConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={`Download ${selected.model.displayName}?`}
-          description="SayAI downloads the model once; after that it works offline."
-          footer={
-            <>
-              <Button variant="ghost" onClick={() => setConfirmOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                icon={<Download className="h-4 w-4" />}
-                onClick={() => {
-                  setConfirmOpen(false);
-                  download.start(selected.model.artifactId);
-                }}
-              >
-                Download
-              </Button>
-            </>
-          }
-        >
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-text-muted">Size</dt>
-            <dd>{downloadSizeLabel(selected.model.sizeBytes)}</dd>
-            <dt className="text-text-muted">Folder</dt>
-            <dd className="break-all font-mono">{root.data?.current}</dd>
-            <dt className="text-text-muted">Source</dt>
-            <dd>
-              {selectedEntry
-                ? `${selectedEntry.sourceName} (${selectedEntry.downloadHost})`
-                : "Unknown"}
-            </dd>
-            <dt className="text-text-muted">License</dt>
-            <dd>{selectedEntry?.license ?? "Unknown"}</dd>
-            <dt className="text-text-muted">Checksum</dt>
-            <dd className="flex items-center gap-1">
-              {selectedEntry?.hasChecksum ? (
-                <>
-                  <CircleCheck aria-hidden="true" className="h-4 w-4 text-success" />
-                  Verified after download (SHA-256)
-                </>
-              ) : (
-                <>
-                  <TriangleAlert aria-hidden="true" className="h-4 w-4 text-warning" />
-                  No published checksum
-                </>
-              )}
-            </dd>
-          </dl>
-        </Dialog>
+          displayName={selected.model.displayName}
+          sizeBytes={selected.model.sizeBytes}
+          folder={root.data?.current ?? ""}
+          entry={selectedEntry}
+          onConfirm={() => download.start(selected.model.artifactId)}
+        />
       )}
     </OnboardingStep>
   );

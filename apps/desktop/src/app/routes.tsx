@@ -9,6 +9,7 @@ import { HistoryPage } from "@/pages/history/HistoryPage";
 import { TranscriptPage } from "@/pages/history/TranscriptPage";
 import { NoteEditorPage } from "@/pages/notes/NoteEditorPage";
 import { NotesPage } from "@/pages/notes/NotesPage";
+import { ModelsPage } from "@/pages/models/ModelsPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -40,10 +41,7 @@ export const routes: RouteObject[] = [
       { path: "history/:id", element: <TranscriptPage /> },
       { path: "notes", element: <NotesPage /> },
       { path: "notes/:id", element: <NoteEditorPage /> },
-      {
-        path: "models",
-        element: <Placeholder title="Models" description="Speech models on this computer." />,
-      },
+      { path: "models", element: <ModelsPage /> },
       { path: "settings", element: <Navigate to="/settings/general" replace /> },
       {
         path: "settings/general",
