@@ -46,3 +46,15 @@ export function statusLabel(m: InstalledModel): string {
 export function modelName(id: string, catalogue: CatalogueEntry[] | undefined): string {
   return catalogue?.find((e) => e.id === id)?.displayName ?? id;
 }
+
+/** "About 0.08× real time on Vulkan — a 10-second dictation takes about 0.8 s." (MODEL_STRATEGY §5) */
+export function describeSpeed(rtf: number, backend: string): string {
+  if (!Number.isFinite(rtf) || rtf < 0) return "Speed unknown.";
+  const factor = rtf < 1 ? rtf.toFixed(2) : rtf.toFixed(1);
+  const secs = rtf * 10;
+  const secsText = secs < 10 ? secs.toFixed(1) : secs.toFixed(0);
+  const on =
+    backend === "cpu" ? "the processor" : backend.charAt(0).toUpperCase() + backend.slice(1);
+  const slow = rtf >= 1 ? " That is slower than real time; a smaller model will feel faster." : "";
+  return `About ${factor}× real time on ${on} — a 10-second dictation takes about ${secsText} s.${slow}`;
+}

@@ -5,12 +5,14 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/queryClient";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
+import type { InstalledBenchmark } from "@/lib/ipc/generated/InstalledBenchmark";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
 import type { ModelDownloadProgress } from "@/lib/ipc/generated/ModelDownloadProgress";
 import type { ModelRootInfo } from "@/lib/ipc/generated/ModelRootInfo";
 import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
 import { ModelsPage } from "./ModelsPage";
-import { availableModels, modelName, rtfLabel, statusLabel } from "./modelsView";
+import { availableModels, describeSpeed, modelName, rtfLabel, statusLabel } from "./modelsView";
+import { useToasts } from "@/components/toast/toastStore";
 
 const cmd = vi.hoisted(() => ({
   getModelRecommendations: vi.fn<() => Promise<Recommendation>>(),
@@ -23,6 +25,7 @@ const cmd = vi.hoisted(() => ({
   openModelFolder: vi.fn<() => Promise<void>>(),
   downloadModel: vi.fn<(id: string) => Promise<string>>(),
   cancelModelDownload: vi.fn<(job?: string) => Promise<void>>(),
+  runBenchmark: vi.fn<(id: string) => Promise<InstalledBenchmark>>(),
 }));
 vi.mock("@/lib/ipc/commands", () => cmd);
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: () => Promise.resolve("E:\\models") }));
@@ -138,6 +141,13 @@ beforeEach(() => {
   cmd.openModelFolder.mockResolvedValue();
   cmd.downloadModel.mockResolvedValue("job-1");
   cmd.cancelModelDownload.mockResolvedValue();
+  cmd.runBenchmark.mockResolvedValue({
+    rtf: 0.12,
+    backend: "vulkan",
+    loadMs: 2000,
+    measuredAt: "2026-12-04T13:00:00Z",
+  });
+  useToasts.getState().clear();
 });
 
 describe("modelsView", () => {
@@ -149,6 +159,16 @@ describe("modelsView", () => {
     // A missing file can be downloaded again.
     const missing = [installedModel("small-en", { status: "missing" })];
     expect(ids(availableModels(CATALOGUE, missing, "english", "balanced"))).toEqual(["small-en"]);
+  });
+
+  it("describes speed like MODEL_STRATEGY §5", () => {
+    expect(describeSpeed(0.15, "vulkan")).toBe(
+      "About 0.15× real time on Vulkan — a 10-second dictation takes about 1.5 s.",
+    );
+    expect(describeSpeed(1.4, "cpu")).toMatch(
+      /^About 1.4× real time on the processor — .* about 14 s. That is slower than real time/,
+    );
+    expect(describeSpeed(Number.NaN, "cpu")).toBe("Speed unknown.");
   });
 
   it("labels", () => {
@@ -272,6 +292,36 @@ describe("ModelsPage (S11)", () => {
     expect(await within(folder).findByText("50 GB free")).toBeInTheDocument();
     await userEvent.click(within(folder).getByRole("button", { name: "Open in Explorer" }));
     expect(cmd.openModelFolder).toHaveBeenCalled();
+  });
+
+  it("Benchmark measures a model, reports its speed and refreshes the table", async () => {
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Test speed of Whisper Small" }),
+    );
+    expect(cmd.runBenchmark).toHaveBeenCalledWith("small");
+    await waitFor(() =>
+      expect(useToasts.getState().toasts.map((t) => t.message)).toContain(
+        "Whisper Small: About 0.12× real time on Vulkan — a 10-second dictation takes about 1.2 s.",
+      ),
+    );
+    await waitFor(() => expect(cmd.listInstalledModels).toHaveBeenCalledTimes(2));
+    expect(cmd.getModelRecommendations).toHaveBeenCalledTimes(2);
+  });
+
+  it("Benchmark failure is reported", async () => {
+    cmd.runBenchmark.mockRejectedValue(
+      new Error("Finish the current dictation before testing speed."),
+    );
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Test speed of Whisper Base (EN)" }),
+    );
+    await waitFor(() =>
+      expect(useToasts.getState().toasts.map((t) => t.message)).toContain(
+        "Speed test failed: Finish the current dictation before testing speed.",
+      ),
+    );
   });
 
   it("error loading models with retry", async () => {

@@ -12,7 +12,6 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Table, type TableColumn } from "@/components/ui/Table";
-import { Tooltip } from "@/components/ui/Tooltip";
 import { DownloadConfirmDialog } from "@/features/models/DownloadConfirmDialog";
 import { downloadPercent, progressText } from "@/features/models/downloadState";
 import { MODEL_KEYS } from "@/features/models/modelKeys";
@@ -26,6 +25,7 @@ import {
   getModelRoot,
   listInstalledModels,
   openModelFolder,
+  runBenchmark,
   setModelRoot,
 } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
@@ -35,6 +35,7 @@ import { formatWindowsSize } from "@/lib/format/bytes";
 import { languageTag, tierTag } from "@/pages/onboarding/modelChoice";
 import {
   availableModels,
+  describeSpeed,
   modelName,
   rtfLabel,
   statusLabel,
@@ -97,6 +98,15 @@ export function ModelsPage() {
       queryClient.setQueryData(MODEL_KEYS.root, info);
       toast.success("New downloads go to the new folder.");
     },
+  });
+  const bench = useMutation({
+    mutationFn: (id: string) => runBenchmark(id),
+    onSuccess: (b, id) => {
+      refreshInstalled();
+      void queryClient.invalidateQueries({ queryKey: MODEL_KEYS.recommendations });
+      toast.success(`${modelName(id, catalogue.data)}: ${describeSpeed(b.rtf, b.backend)}`);
+    },
+    onError: (e) => toast.error(`Speed test failed: ${errorMessage(e)}`),
   });
   const openFolder = useMutation({
     mutationFn: () => openModelFolder(),
@@ -172,16 +182,19 @@ export function ModelsPage() {
       header: "Actions",
       cell: (m) => (
         <span className="flex gap-1">
-          <Tooltip content="Speed test arrives in the next update.">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Gauge className="h-4 w-4" />}
-              aria-disabled="true"
-            >
-              Benchmark
-            </Button>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Gauge className="h-4 w-4" />}
+            disabled={
+              m.status !== "installed" || (bench.isPending && bench.variables !== m.artifactId)
+            }
+            loading={bench.isPending && bench.variables === m.artifactId}
+            aria-label={`Test speed of ${modelName(m.artifactId, catalogue.data)}`}
+            onClick={() => bench.mutate(m.artifactId)}
+          >
+            Benchmark
+          </Button>
           <Button
             variant="ghost"
             size="sm"

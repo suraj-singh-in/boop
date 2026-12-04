@@ -23,8 +23,7 @@ pub fn shipped_catalogue() -> Result<Catalogue, SayAIError> {
 }
 
 /// Pure recommendation for a profile. `benchmarks` are measured real-time factors of
-/// installed models; they come from the store once persistence exists, until then
-/// callers pass an empty slice.
+/// installed models (see [`stored_benchmarks`]).
 pub fn recommendations_for(
     profile: &HardwareProfile,
     catalogue: &Catalogue,
@@ -40,15 +39,42 @@ pub fn recommendations_for(
     )
 }
 
+/// Latest measured speed of each installed model (T-074), for the recommendation.
+pub fn stored_benchmarks(
+    conn: &sayai_store::Connection,
+) -> Result<Vec<BenchmarkResult>, SayAIError> {
+    use sayai_store::repo::models;
+    let mut out = Vec::new();
+    for row in models::list(conn)? {
+        if let Some(b) = models::latest_benchmark(conn, &row.artifact_id)? {
+            out.push(BenchmarkResult {
+                artifact_id: row.artifact_id,
+                rtf: b.rtf,
+            });
+        }
+    }
+    Ok(out)
+}
+
 #[tauri::command]
 pub async fn get_model_recommendations<R: Runtime>(
     app: AppHandle<R>,
     cache: State<'_, HardwareCache>,
+    db: State<'_, crate::app_db::Db>,
     request: RecommendationRequest,
 ) -> Result<Recommendation, SayAIError> {
     let profile = cached_profile(&app, &cache).await?;
     let catalogue = shipped_catalogue()?;
-    Ok(recommendations_for(&profile, &catalogue, &request, &[]))
+    let benchmarks = {
+        let conn = db.lock().unwrap_or_else(|p| p.into_inner());
+        stored_benchmarks(&conn)?
+    };
+    Ok(recommendations_for(
+        &profile,
+        &catalogue,
+        &request,
+        &benchmarks,
+    ))
 }
 
 /// The shipped catalogue as the UI shows it (names, sizes, source host, licence, checksum).

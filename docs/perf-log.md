@@ -74,3 +74,14 @@ Notes:
 | Teams | | | |
 | Windows Terminal | | | |
 | Notepad (Run as administrator) | | | expected: copy-only fallback |
+
+## Benchmark clip per backend (T-074)
+
+`tests/fixtures/bench_en_10s.wav` (11.58 s, the clip the in-app speed test uses), `whisper-base-en`, release build with Vulkan, this laptop (Ryzen 7 5800H, RTX 3050 Laptop 4 GB). Measured with `stt_bench <model> bench_en_10s.wav <runs> [auto|cpu]`; the app's `run_benchmark` uses the same two-pass method (first run = load + process, second = warm).
+
+| Date | Model | Backend | Cold (load + first) | Warm | RTF (warm) |
+|---|---|---|---|---|---|
+| 2026-12-04 | base.en | Vulkan (RTX 3050) | 2536 ms | 263 ms (p50 of 3) | 0.023 |
+| 2026-12-04 | base.en | CPU (8 threads) | 2711 ms | 1250 ms (p50 of 2) | 0.108 |
+
+Both are far below the 0.5 RTF dictation threshold; the GPU is ~4.7× faster warm.

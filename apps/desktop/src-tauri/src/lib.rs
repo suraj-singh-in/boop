@@ -1,6 +1,7 @@
 //! SayAI desktop shell: wires Tauri to the SayAI crates.
 
 pub mod app_db;
+pub mod benchmark;
 pub mod devices;
 pub mod hardware;
 pub mod history_commands;
@@ -77,6 +78,7 @@ pub fn run() {
             model_commands::delete_model,
             models::get_model_recommendations,
             models::get_model_catalogue,
+            benchmark::run_benchmark,
             history_commands::search_history,
             history_commands::get_usage_stats,
             history_commands::get_transcript,
@@ -201,6 +203,8 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     ));
 
     app.manage(models);
+    // The speed test reuses the warm local provider.
+    app.manage(providers);
     app.manage(hardware::HardwareCache::default());
     app.manage(policy);
     app.manage(registry);

@@ -79,6 +79,11 @@ impl<R: Runtime> AppProviders<R> {
 }
 
 impl<R: Runtime> AppProviders<R> {
+    /// The local whisper provider for a model file (cached and reused while warm).
+    pub fn local_provider(&self, path: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
+        self.local(path)
+    }
+
     /// Loads the active local model ahead of time (≈3 s for base.en on first use) so
     /// the first dictation is as fast as later ones. Errors (no model yet) are ignored:
     /// the user sees them when they actually dictate.

@@ -151,7 +151,7 @@ fn is_recording(status: CaptureStatus) -> bool {
     )
 }
 
-fn now_iso() -> String {
+pub(crate) fn now_iso() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -190,6 +190,13 @@ impl Coordinator {
             elapsed_ms: Some(s.machine.elapsed_ms(self.now_ms())),
             error: s.error.clone(),
         }
+    }
+
+    /// True while a capture is recording or transcribing.
+    pub fn is_busy(&self) -> bool {
+        self.lock()
+            .as_ref()
+            .is_some_and(|s| is_active(s.machine.status()))
     }
 
     pub fn state(&self) -> CaptureState {

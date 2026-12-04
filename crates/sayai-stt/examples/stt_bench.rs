@@ -1,6 +1,6 @@
 //! Cold vs warm latency of the local whisper provider (perf-log, T-058).
 //!
-//!     cargo run -p sayai-stt --features whisper --example stt_bench -- <model.bin> [wav] [runs]
+//!     cargo run -p sayai-stt --features whisper --example stt_bench -- <model.bin> [wav] [runs] [auto|cpu]
 //!     scripts\vulkan-env.bat cargo run -p sayai-stt --features vulkan --release --example stt_bench -- …
 //!
 //! The first run includes model load (and GPU init); later runs reuse the warm model,
@@ -29,6 +29,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .into()
     });
     let runs: usize = args.next().and_then(|r| r.parse().ok()).unwrap_or(5);
+    let backend = match args.next().as_deref() {
+        Some("cpu") => Backend::Cpu,
+        _ => Backend::Auto,
+    };
 
     let (rate, channels, samples) = sayai_core::wav::decode_wav_pcm16(&std::fs::read(&wav)?)?;
     let mono: Vec<f32> = samples
@@ -41,7 +45,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let p = WhisperLocalProvider::new(WhisperConfig {
         id: "whisper-local".into(),
         model_path: model.clone(),
-        backend: Backend::Auto,
+        backend,
         threads: None,
         unload_after: Duration::from_secs(600),
     })?;

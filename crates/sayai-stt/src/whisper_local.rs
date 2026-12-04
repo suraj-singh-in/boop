@@ -309,6 +309,10 @@ impl SpeechProvider for WhisperLocalProvider {
         &self.config.id
     }
 
+    fn runtime_backend(&self) -> Option<&'static str> {
+        self.loaded_backend()
+    }
+
     fn display_name(&self) -> &str {
         "On this computer (Whisper)"
     }

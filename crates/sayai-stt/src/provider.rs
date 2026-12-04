@@ -46,4 +46,9 @@ pub trait SpeechProvider: Send + Sync {
     ) -> Result<Vec<TranscriptSegment>, SayAIError>;
     /// Used by "Test connection".
     async fn health_check(&self) -> Result<(), SayAIError>;
+    /// Compute backend of a loaded local model (e.g. `vulkan`, `cpu`); `None` for
+    /// online providers or before the first transcription.
+    fn runtime_backend(&self) -> Option<&'static str> {
+        None
+    }
 }

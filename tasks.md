@@ -373,7 +373,7 @@ Accept: page tests.
 Sections per UI_SPEC §7 S11; activate/delete flows; folder change with explanation that existing models stay where they are.
 Accept: page tests + manual.
 
-### [ ] T-074 · CLAUDE · Benchmark command + UI
+### [x] T-074 · CLAUDE · Benchmark command + UI
 `run_benchmark(artifactId)` using `bench_en_10s.wav`, stores `model_benchmarks`, feeds recommendations; button + result text on Models page.
 Accept: manual on laptop; perf-log entry with RTF per backend.
 

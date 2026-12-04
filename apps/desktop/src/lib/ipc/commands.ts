@@ -4,6 +4,7 @@ import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
+import type { InstalledBenchmark } from "@/lib/ipc/generated/InstalledBenchmark";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { SecretStatus } from "@/lib/ipc/generated/SecretStatus";
@@ -122,6 +123,11 @@ export function cancelModelDownload(jobId?: string): Promise<void> {
 
 export function listInstalledModels(): Promise<InstalledModel[]> {
   return call("list_installed_models");
+}
+
+/** Times an installed model on the bundled 10 s clip and stores the result. */
+export function runBenchmark(artifactId: string): Promise<InstalledBenchmark> {
+  return call("run_benchmark", { artifactId });
 }
 
 /** Makes an installed model the one used for transcription. */
