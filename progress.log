@@ -121,3 +121,4 @@
 2026-12-04 16:00 | T-077 | done      | CLAUDE   | Privacy S16: Local-only switch with explanation (+ warning if default provider is online), retention select, shared DeleteAllHistory (extracted from History)
 2026-12-04 16:00 | —     | decision  | —        | "Keep audio" and "record app name" not shown: no backend behaviour yet (would be switches that do nothing); moved to Later in tasks.md
 2026-12-04 16:40 | T-078 | done      | CLAUDE   | lib/errors.ts: one table for all 34 ErrorCodes (pill short text, full what+what-to-do sentence, backend-message passthrough flag, fix route); errorMessage + overlay use it; test reads the generated binding so a new Rust code fails CI until it has copy
+2026-12-04 16:55 | —     | review    | —        | T-074..T-078: model download errors now go through the error table; shared query keys (history, usage-stats, speech-providers) replace literals in 6 files

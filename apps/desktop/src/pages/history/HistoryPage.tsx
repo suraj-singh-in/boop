@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Copy, ExternalLink, FileText, Search, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router";
-import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
+import { HISTORY_KEY, SETTINGS_QUERY_KEY, USAGE_STATS_KEY } from "@/app/queryKeys";
 import { PageHeader } from "@/components/PageHeader";
 import { DeleteAllHistory } from "@/features/history/DeleteAllHistory";
 import { toast } from "@/components/toast/toastStore";
@@ -70,15 +70,15 @@ export function HistoryPage() {
 
   const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
   const history = useInfiniteQuery({
-    queryKey: ["history", "search", debounced],
+    queryKey: [...HISTORY_KEY, "search", debounced],
     queryFn: ({ pageParam }) => searchHistory(debounced, { limit: PAGE, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (last, all) => (last.length < PAGE ? undefined : all.length * PAGE),
   });
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["history"] });
-    void queryClient.invalidateQueries({ queryKey: ["usage-stats"] });
+    void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
+    void queryClient.invalidateQueries({ queryKey: USAGE_STATS_KEY });
   };
   const remove = useMutation({
     mutationFn: (id: string) => deleteTranscript(id),

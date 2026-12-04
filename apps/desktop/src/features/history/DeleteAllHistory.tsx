@@ -1,3 +1,4 @@
+import { HISTORY_KEY, USAGE_STATS_KEY } from "@/app/queryKeys";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/toast/toastStore";
@@ -23,8 +24,8 @@ export function DeleteAllHistory() {
     mutationFn: () => deleteAllHistory(),
     onSuccess: (n) => {
       close();
-      void queryClient.invalidateQueries({ queryKey: ["history"] });
-      void queryClient.invalidateQueries({ queryKey: ["usage-stats"] });
+      void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
+      void queryClient.invalidateQueries({ queryKey: USAGE_STATS_KEY });
       toast.success(n === 1 ? "Deleted 1 item." : `Deleted ${n} items.`);
     },
   });

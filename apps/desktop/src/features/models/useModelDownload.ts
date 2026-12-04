@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { cancelModelDownload, downloadModel } from "@/lib/ipc/commands";
-import { SayAIErrorException } from "@/lib/ipc/errors";
+import { SayAIErrorException, errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
 import { downloadReducer, initialDownload, type DownloadView } from "./downloadState";
 
@@ -38,7 +38,7 @@ export function useModelDownload(): ModelDownload {
         dispatch({
           type: "start_failed",
           artifactId,
-          message: e instanceof Error ? e.message : "The download could not start.",
+          message: errorMessage(e),
           retryable: e instanceof SayAIErrorException ? e.retryable : true,
         }),
     );

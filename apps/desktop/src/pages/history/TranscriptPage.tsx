@@ -1,3 +1,4 @@
+import { HISTORY_KEY, USAGE_STATS_KEY } from "@/app/queryKeys";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { save } from "@tauri-apps/plugin-dialog";
@@ -57,7 +58,7 @@ export function TranscriptPage() {
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["transcript", id] });
-    void queryClient.invalidateQueries({ queryKey: ["history"] });
+    void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
   };
   const saveText = useMutation({
     mutationFn: (edited: string | null) => updateTranscriptText(id, edited),
@@ -69,8 +70,8 @@ export function TranscriptPage() {
   const remove = useMutation({
     mutationFn: () => deleteTranscript(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["history"] });
-      void queryClient.invalidateQueries({ queryKey: ["usage-stats"] });
+      void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
+      void queryClient.invalidateQueries({ queryKey: USAGE_STATS_KEY });
       toast.success("Deleted.");
       void navigate("/history");
     },

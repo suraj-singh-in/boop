@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Plus } from "lucide-react";
-import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
+import { SETTINGS_QUERY_KEY, SPEECH_PROVIDERS_KEY } from "@/app/queryKeys";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
@@ -38,12 +38,10 @@ import {
   type ProviderForm,
 } from "./speechView";
 
-const PROVIDERS_KEY = ["speech-providers"] as const;
-
 /** S14 — local Whisper and online providers: add, edit, test, confirm (D1), set default. */
 export function SpeechSettingsPage() {
   const queryClient = useQueryClient();
-  const providers = useQuery({ queryKey: PROVIDERS_KEY, queryFn: listSpeechProviders });
+  const providers = useQuery({ queryKey: SPEECH_PROVIDERS_KEY, queryFn: listSpeechProviders });
   const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
   const [form, setForm] = useState<ProviderForm | null>(null);
   const [showFormError, setShowFormError] = useState(false);
@@ -54,7 +52,7 @@ export function SpeechSettingsPage() {
   const [toDelete, setToDelete] = useState<SpeechProviderInfo | null>(null);
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: PROVIDERS_KEY });
+    void queryClient.invalidateQueries({ queryKey: SPEECH_PROVIDERS_KEY });
     void queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
   };
 

@@ -1,3 +1,4 @@
+import { HISTORY_KEY } from "@/app/queryKeys";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
@@ -112,7 +113,7 @@ function NoteEditor({ note }: { note: Note }) {
 
   const rec = useNoteRecording(note.id, () => {
     void queryClient.invalidateQueries({ queryKey: ["note", note.id] });
-    void queryClient.invalidateQueries({ queryKey: ["history"] });
+    void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
   });
 
   // The saved transcript of the last recording, when not recording now.

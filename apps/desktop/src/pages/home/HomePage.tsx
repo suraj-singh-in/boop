@@ -1,3 +1,4 @@
+import { HISTORY_KEY, SPEECH_PROVIDERS_KEY, USAGE_STATS_KEY } from "@/app/queryKeys";
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Clock, FileText, Mic, NotebookPen, Plus } from "lucide-react";
@@ -21,12 +22,15 @@ export function HomePage() {
   const now = useMemo(() => new Date(), []);
   const since = useMemo(() => startOfWeek(now).toISOString(), [now]);
 
-  const stats = useQuery({ queryKey: ["usage-stats", since], queryFn: () => getUsageStats(since) });
+  const stats = useQuery({
+    queryKey: [...USAGE_STATS_KEY, since],
+    queryFn: () => getUsageStats(since),
+  });
   const recent = useQuery({
-    queryKey: ["history", "", 0, 5],
+    queryKey: [...HISTORY_KEY, "", 0, 5],
     queryFn: () => searchHistory("", { limit: 5, offset: 0 }),
   });
-  const providers = useQuery({ queryKey: ["speech-providers"], queryFn: listSpeechProviders });
+  const providers = useQuery({ queryKey: SPEECH_PROVIDERS_KEY, queryFn: listSpeechProviders });
   const newNote = useMutation({
     mutationFn: () => createNote("", ""),
     onSuccess: (note) => void navigate(`/notes/${note.id}`),
@@ -35,8 +39,8 @@ export function HomePage() {
   // A finished dictation changes the totals and the recent list.
   useEffect(() => {
     const off = onEvent("transcript_completed", () => {
-      void queryClient.invalidateQueries({ queryKey: ["usage-stats"] });
-      void queryClient.invalidateQueries({ queryKey: ["history"] });
+      void queryClient.invalidateQueries({ queryKey: USAGE_STATS_KEY });
+      void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
     });
     return () => void off.then((f) => f()).catch(() => undefined);
   }, [queryClient]);
