@@ -361,7 +361,7 @@ Accept: `bash scripts/check.sh`; no `interface` mirroring a Rust struct remains 
 Search with debounce (200 ms), filters, virtualised list, row actions, empty state, delete all with typed confirmation.
 Accept: page tests.
 
-### [ ] T-071 · LOCAL · Transcript detail S8
+### [x] T-071 · LOCAL · Transcript detail S8
 Editable text with save, version toggle (raw/polished/edited), metadata, segments, export menu, delete.
 Accept: page tests.
 

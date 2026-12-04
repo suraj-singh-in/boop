@@ -6,6 +6,7 @@ import { TryPage } from "@/pages/onboarding/TryPage";
 import { OnboardingGate } from "@/app/OnboardingGate";
 import { HomePage } from "@/pages/home/HomePage";
 import { HistoryPage } from "@/pages/history/HistoryPage";
+import { TranscriptPage } from "@/pages/history/TranscriptPage";
 import { MicPage } from "@/pages/onboarding/MicPage";
 import { WelcomePage } from "@/pages/onboarding/WelcomePage";
 import { Placeholder } from "@/pages/Placeholder";
@@ -34,10 +35,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: "history", element: <HistoryPage /> },
-      {
-        path: "history/:id",
-        element: <Placeholder title="Transcript" description="Text, segments and actions." />,
-      },
+      { path: "history/:id", element: <TranscriptPage /> },
       {
         path: "notes",
         element: <Placeholder title="Notes" description="Longer recordings and typed notes." />,

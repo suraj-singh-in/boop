@@ -22,7 +22,6 @@ function renderAt(path: string) {
 describe("routes (UI_SPEC §2)", () => {
   it.each([
     ["/history", "History"],
-    ["/history/abc", "Transcript"],
     ["/notes", "Notes"],
     ["/notes/n1", "Note"],
     ["/models", "Models"],
@@ -46,6 +45,11 @@ describe("routes (UI_SPEC §2)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening)$/ }),
     ).toBeInTheDocument();
+  });
+
+  it("/history/:id opens the transcript page (loading)", () => {
+    renderAt("/history/abc");
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
 
   it("redirects /settings to General and unknown paths home", () => {
