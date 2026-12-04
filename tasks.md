@@ -449,7 +449,7 @@ Accept: `cargo test -p sayai-core export_note`.
 `tracing` with rolling files in app log dir, redaction layer (T-018), no transcript/prompt logging (enforced by a test that runs a dictation with a marker phrase and scans logs).
 Accept: `cargo test -p sayai-desktop logging_privacy`.
 
-### [ ] T-091 · LOCAL · Privacy test suite
+### [x] T-091 · LOCAL · Privacy test suite
 Automate PRIV-01..07 where possible in `src-tauri/tests/privacy.rs`.
 Accept: `cargo test -p sayai-desktop privacy`.
 
