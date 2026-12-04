@@ -5,12 +5,12 @@
 use std::path::Path;
 
 use sayai_core::error::{ErrorCode, SayAIError};
+pub use sayai_core::ipc::{NoteListItem, NotesPage};
 use sayai_core::settings::is_absolute_path;
 use sayai_store::repo::notes::{self, NoteRow};
 use sayai_store::repo::search::{self, Page, SearchFilters};
 use sayai_store::repo::search_index::IndexKind;
 use sayai_store::Connection;
-use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use crate::app_db::Db;
@@ -21,24 +21,6 @@ const PREVIEW_CHARS: usize = 160;
 const DEFAULT_LIMIT: u32 = 50;
 const MAX_LIMIT: u32 = 100;
 const UNTITLED: &str = "Untitled note";
-
-/// Paging for `list_notes`. `limit` is clamped to 1..=100 (default 50).
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NotesPage {
-    pub limit: Option<u32>,
-    pub offset: Option<u32>,
-}
-
-/// One row of the notes list.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NoteListItem {
-    pub id: String,
-    pub title: String,
-    pub preview: String,
-    pub updated_at: String,
-}
 
 fn item(n: &NoteRow) -> NoteListItem {
     NoteListItem {

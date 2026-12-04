@@ -7,13 +7,30 @@ import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { SecretStatus } from "@/lib/ipc/generated/SecretStatus";
-import type { ProcessingLocation } from "@/lib/ipc/generated/ProcessingLocation";
 import type { UsageStats } from "@/lib/ipc/generated/UsageStats";
 import type { TranscriptDocument } from "@/lib/ipc/generated/TranscriptDocument";
 import type { ModelRootInfo } from "@/lib/ipc/generated/ModelRootInfo";
 import type { Recommendation } from "@/lib/ipc/generated/Recommendation";
 import type { RecommendationRequest } from "@/lib/ipc/generated/RecommendationRequest";
+import type { HistoryEntry } from "@/lib/ipc/generated/HistoryEntry";
+import type { Note } from "@/lib/ipc/generated/Note";
+import type { NoteListItem } from "@/lib/ipc/generated/NoteListItem";
+import type { NotesPage } from "@/lib/ipc/generated/NotesPage";
+import type { PageArg } from "@/lib/ipc/generated/PageArg";
+import type { SpeechProviderInfo } from "@/lib/ipc/generated/SpeechProviderInfo";
+import type { SpeechProviderInput } from "@/lib/ipc/generated/SpeechProviderInput";
 import { SayAIErrorException, toSayAIError } from "@/lib/ipc/errors";
+
+// Generated from sayai-core (ts-rs); re-exported so pages import command types from one place.
+export type {
+  HistoryEntry,
+  Note,
+  NoteListItem,
+  NotesPage,
+  PageArg,
+  SpeechProviderInfo,
+  SpeechProviderInput,
+};
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   try {
@@ -111,31 +128,8 @@ export function deleteModel(artifactId: string): Promise<void> {
   return call("delete_model", { artifactId });
 }
 
-// Notes types are defined by hand: the desktop crate has no ts-rs export for them.
-/** A saved note (mirrors `NoteRow`). */
-export interface Note {
-  id: string;
-  sessionId: string | null;
-  title: string;
-  bodyMarkdown: string;
-  transcriptId: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/** One row of the notes list. */
-export interface NoteListItem {
-  id: string;
-  title: string;
-  preview: string;
-  updatedAt: string;
-}
-
 /** Notes, newest-updated first; a non-empty query searches and returns matches by rank. */
-export function listNotes(
-  query?: string,
-  page?: { limit?: number; offset?: number },
-): Promise<NoteListItem[]> {
+export function listNotes(query?: string, page?: NotesPage): Promise<NoteListItem[]> {
   return call("list_notes", { query: query ?? null, page: page ?? null });
 }
 
@@ -171,27 +165,10 @@ export function exportNote(id: string, format: "md" | "txt", path: string): Prom
   return call("export_note", { id, format, path });
 }
 
-/**
- * One history row or search hit. Hand-typed (the desktop crate has no ts-rs): mirrors
- * `HistoryEntry` in `history_commands.rs`. Search hits carry only `transcriptId` and `snippet`.
- */
-export interface HistoryEntry {
-  transcriptId: string;
-  sessionId?: string;
-  mode?: CaptureMode;
-  startedAt?: string;
-  durationMs?: number;
-  processingLocation?: ProcessingLocation;
-  snippet: string;
-}
-
 export type TranscriptExportFormat = "txt" | "md" | "json" | "srt" | "vtt";
 
 /** Empty query lists newest first; otherwise searches transcripts by word prefix. */
-export function searchHistory(
-  query: string,
-  page?: { limit: number; offset: number },
-): Promise<HistoryEntry[]> {
+export function searchHistory(query: string, page?: PageArg): Promise<HistoryEntry[]> {
   return call("search_history", { query, page: page ?? null });
 }
 
@@ -254,36 +231,6 @@ export function hasSecret(secretRef: string): Promise<SecretStatus> {
 
 export function deleteSecret(secretRef: string): Promise<void> {
   return call("delete_secret", { secretRef });
-}
-
-// Hand-typed mirrors of speech_providers.rs (these types are not ts-rs generated).
-export interface SpeechProviderInput {
-  /** Omit to create; the backend generates the id. */
-  id?: string;
-  preset: "openai" | "groq" | "custom";
-  displayName: string;
-  baseUrl?: string;
-  model: string;
-  responseFormat?: "verbose_json" | "json";
-  timeoutMs?: number;
-  /** Write-only. Omit or leave empty to keep the stored key. */
-  apiKey?: string;
-}
-
-export interface SpeechProviderInfo {
-  id: string;
-  kind: "whisper_local" | "openai_compatible";
-  displayName: string;
-  preset: string | null;
-  baseUrl: string | null;
-  model: string | null;
-  location: "local" | "cloud";
-  hasKey: boolean;
-  /** Masked key such as "sk-…a1b2"; never the key. */
-  keyMask: string | null;
-  isActive: boolean;
-  /** False for an online provider whose cloud disclosure (D1) is still unconfirmed. */
-  disclosureAccepted: boolean;
 }
 
 export function listSpeechProviders(): Promise<SpeechProviderInfo[]> {

@@ -11,18 +11,8 @@ use crate::repo::search_index::{self, IndexKind};
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 
-/// One row of `notes`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NoteRow {
-    pub id: String,
-    pub session_id: Option<String>,
-    pub title: String,
-    pub body_markdown: String,
-    pub transcript_id: Option<String>,
-    pub created_at: String,
-    pub updated_at: String,
-}
+/// One row of `notes` (the IPC `Note` type).
+pub use sayai_core::ipc::Note as NoteRow;
 
 const NOTE_COLS: &str =
     "id, session_id, title, body_markdown, transcript_id, created_at, updated_at";

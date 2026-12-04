@@ -10,6 +10,7 @@ pub mod export;
 pub mod hardware;
 pub mod hold_key;
 pub mod hotkey;
+pub mod ipc;
 pub mod model_root;
 pub mod models_api;
 pub mod models_preflight;

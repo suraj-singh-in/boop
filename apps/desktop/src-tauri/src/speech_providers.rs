@@ -3,6 +3,8 @@
 //! saved rows carry a `secret_ref`, and nothing returned to the UI contains a key.
 
 use std::fmt;
+
+pub use sayai_core::ipc::{SpeechProviderInfo, SpeechProviderInput};
 use std::sync::Arc;
 
 use sayai_core::domain::ProcessingLocation;
@@ -15,7 +17,6 @@ use sayai_stt::openai_compat::{
     OpenAiCompatConfig, OpenAiCompatProvider, ResponseFormat, DEFAULT_TIMEOUT_MS, PRESETS,
 };
 use sayai_stt::{ProviderRegistry, SpeechProvider, TranscribeRequest};
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::State;
 use tokio_util::sync::CancellationToken;
@@ -32,55 +33,6 @@ const MIN_TIMEOUT_MS: u64 = 100;
 const MAX_TIMEOUT_MS: u64 = 600_000;
 /// Connection test audio: 2 s of silence at 16 kHz.
 const TEST_SAMPLES: usize = 32_000;
-
-/// What the UI sends when saving a provider. `api_key` is write-only.
-#[derive(Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SpeechProviderInput {
-    pub id: Option<String>,
-    /// `openai`, `groq` or `custom`.
-    pub preset: String,
-    pub display_name: String,
-    pub base_url: Option<String>,
-    pub model: String,
-    /// `verbose_json` or `json`.
-    pub response_format: Option<String>,
-    pub timeout_ms: Option<u64>,
-    /// `None` or empty keeps the stored key.
-    pub api_key: Option<String>,
-}
-
-impl fmt::Debug for SpeechProviderInput {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("SpeechProviderInput")
-            .field("id", &self.id)
-            .field("preset", &self.preset)
-            .field("display_name", &self.display_name)
-            .field("base_url", &self.base_url)
-            .field("model", &self.model)
-            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
-            .finish_non_exhaustive()
-    }
-}
-
-/// What the UI gets back. Never the key.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SpeechProviderInfo {
-    pub id: String,
-    pub kind: String,
-    pub display_name: String,
-    pub preset: Option<String>,
-    pub base_url: Option<String>,
-    pub model: Option<String>,
-    /// `local` or `cloud`.
-    pub location: String,
-    pub has_key: bool,
-    pub key_mask: Option<String>,
-    pub is_active: bool,
-    /// True when no disclosure is needed (local) or the user accepted it (SECURITY_PRIVACY §6).
-    pub disclosure_accepted: bool,
-}
 
 fn invalid(msg: &str) -> SayAIError {
     SayAIError::new(ErrorCode::SettingsInvalid, msg)

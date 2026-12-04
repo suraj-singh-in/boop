@@ -5,46 +5,19 @@
 
 use std::path::Path;
 
-use sayai_core::domain::{CaptureMode, ProcessingLocation, TranscriptDocument, UsageStats};
+use sayai_core::domain::{TranscriptDocument, UsageStats};
 use sayai_core::error::{ErrorCode, SayAIError};
 use sayai_core::export::{self, ExportMeta};
+pub use sayai_core::ipc::{HistoryEntry, PageArg};
 use sayai_core::settings::is_absolute_path;
 use sayai_store::repo::history::{self, Page};
 use sayai_store::repo::search::{self, SearchFilters};
 use sayai_store::repo::search_index::IndexKind;
 use sayai_store::Connection;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use tauri::State;
 
 use crate::app_db::Db;
-
-/// Requested page. Hand-typed in `commands.ts` (this crate does not use ts-rs).
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PageArg {
-    pub limit: u32,
-    pub offset: u32,
-}
-
-/// One row of the history list or of search results. Hand-typed in `commands.ts`.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HistoryEntry {
-    pub transcript_id: String,
-    /// Absent for search hits (the index does not hold session data).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub session_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub mode: Option<CaptureMode>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub started_at: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub duration_ms: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub processing_location: Option<ProcessingLocation>,
-    /// Preview text for the list, or the snippet for a search hit.
-    pub snippet: String,
-}
 
 /// Export formats accepted by `export_transcript`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -359,6 +332,7 @@ pub async fn export_transcript(
 #[cfg(test)]
 mod history_cmd {
     use super::*;
+    use sayai_core::domain::{CaptureMode, ProcessingLocation};
 
     #[test]
     fn usage_stats_totals_dictations_since_and_counts_notes() {

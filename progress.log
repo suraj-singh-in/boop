@@ -107,3 +107,4 @@
 2026-12-04 09:00 | T-068 | done      | CLAUDE   | onboarding S5 try-it (transcript_completed result, hold/toggle switch, hotkey recorder), ui.onboardingCompleted flag (serde default) + OnboardingGate first-run redirect
 2026-12-04 09:40 | T-069 | done      | CLAUDE   | Home S6: get_usage_stats (store totals + UsageStats ts-rs), homeStats pure helper (Mon week start, 40 wpm estimate), recent 5, provider card, New note; refresh on transcript_completed
 2026-12-04 09:55 | —     | review    | —        | T-065..T-069: shared errorMessage + useReducedMotion (5 copies / 2 copies removed); added T-069a (hand-typed IPC types → sayai-core ts-rs)
+2026-12-04 10:20 | T-069a | done      | CLAUDE   | sayai_core::ipc (HistoryEntry, PageArg, Note, NoteListItem, NotesPage, SpeechProviderInput/Info) with ts-rs; store/desktop re-export; commands.ts hand copies removed; key never serialized/logged (tests)
