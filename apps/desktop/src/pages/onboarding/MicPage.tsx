@@ -14,7 +14,9 @@ import {
   startMicTest,
   stopMicTest,
 } from "@/lib/ipc/commands";
+import { errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
 import { micVerdict, MIC_TEST_MS, VERDICT_TEXT, type MicVerdict } from "./micCheck";
 import { OnboardingStep } from "./OnboardingStep";
@@ -22,22 +24,11 @@ import { OnboardingStep } from "./OnboardingStep";
 /** Select value for "follow the Windows default microphone". */
 const SYSTEM_DEFAULT = "";
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced] = useState(
-    () =>
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  return reduced;
-}
-
 /** S2 — pick a microphone, watch the live meter, run a 3 s check (P0-09). */
 export function MicPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useReducedMotion();
   const devices = useQuery({ queryKey: ["input-devices"], queryFn: listInputDevices });
   const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
 
@@ -58,7 +49,7 @@ export function MicPage() {
       const m = testMax.current;
       if (m) testMax.current = { rms: Math.max(m.rms, rms), peak: Math.max(m.peak, peak) };
     });
-    startMicTest().catch((e: unknown) => alive && setMeterError(errorText(e)));
+    startMicTest().catch((e: unknown) => alive && setMeterError(errorMessage(e)));
     return () => {
       alive = false;
       void off.then((f) => f()).catch(() => undefined);
@@ -91,7 +82,7 @@ export function MicPage() {
       await stopMicTest();
       await startMicTest();
     } catch (e) {
-      setSelectError(errorText(e));
+      setSelectError(errorMessage(e));
     }
   };
 
@@ -118,7 +109,7 @@ export function MicPage() {
       <EmptyState
         icon={<CircleAlert />}
         title="Couldn't list microphones"
-        description={errorText(devices.error)}
+        description={errorMessage(devices.error)}
         action={
           <Button variant="secondary" onClick={() => void devices.refetch()}>
             Try again

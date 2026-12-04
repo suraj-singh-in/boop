@@ -33,3 +33,8 @@ export function toSayAIError(e: unknown): SayAIError {
   else if (e instanceof Error && e.message.length > 0) message = e.message;
   return { code: "INTERNAL", message, retryable: false, details: {} };
 }
+
+/** Text to show for anything thrown by a command (SayAIError message or a fallback). */
+export function errorMessage(e: unknown): string {
+  return e instanceof Error && e.message.length > 0 ? e.message : "Something went wrong.";
+}

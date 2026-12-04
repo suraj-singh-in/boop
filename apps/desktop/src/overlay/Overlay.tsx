@@ -1,23 +1,12 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer } from "react";
 import { cancelCapture, pauseCapture, resumeCapture, stopCapture } from "@/lib/ipc/commands";
 import { onEvent } from "@/lib/ipc/events";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { OverlayView } from "./OverlayView";
 import { INSERTED_VISIBLE_MS, initialOverlayModel, overlayReducer } from "./overlayModel";
 import { openMainWindow } from "./openMain";
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const TICK_MS = 1000;
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(REDUCED_MOTION);
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
 
 /** Run a command and swallow failures: the pill reacts to backend events, not to errors here. */
 function quiet(run: () => Promise<void>): void {

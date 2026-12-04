@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { getHardwareProfile, rescanHardware } from "@/lib/ipc/commands";
+import { errorMessage } from "@/lib/ipc/errors";
 import {
   HARDWARE_QUERY_KEY,
   hardwareCards,
@@ -29,8 +30,6 @@ const ICONS: Record<HardwareCardView["id"], ReactNode> = {
   graphics: <MonitorCog />,
   storage: <HardDrive />,
 };
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 function FactLine({ row }: { row: FactRow }) {
   const known = row.value !== null;
@@ -100,7 +99,7 @@ export function HardwarePage() {
       <EmptyState
         icon={<CircleAlert />}
         title="Couldn't scan this computer"
-        description={`${errorText(profile.error)} You can continue; SayAI will suggest a small model.`}
+        description={`${errorMessage(profile.error)} You can continue; SayAI will suggest a small model.`}
         action={
           <Button variant="secondary" onClick={() => void profile.refetch()}>
             Try again
@@ -145,7 +144,7 @@ export function HardwarePage() {
       {body}
       {rescan.isError && (
         <p role="alert" className="mt-3 text-sm text-danger">
-          {errorText(rescan.error)}
+          {errorMessage(rescan.error)}
         </p>
       )}
     </OnboardingStep>

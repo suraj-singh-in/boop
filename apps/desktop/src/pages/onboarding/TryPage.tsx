@@ -7,13 +7,12 @@ import { HotkeyRecorder } from "@/components/ui/HotkeyRecorder";
 import { KeyCombo } from "@/components/ui/KeyCombo";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getSettings, updateSettings } from "@/lib/ipc/commands";
+import { errorMessage } from "@/lib/ipc/errors";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import { onEvent } from "@/lib/ipc/events";
 import { OnboardingStep } from "./OnboardingStep";
 import { hotkeyInstruction } from "./tryText";
 import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 /** S5 — try the hotkey; the text lands here because SayAI's own window has focus (P0-10). */
 export function TryPage() {
@@ -65,7 +64,7 @@ export function TryPage() {
       {!s ? (
         settings.isError ? (
           <p role="alert" className="text-sm text-danger">
-            {errorText(settings.error)}
+            {errorMessage(settings.error)}
           </p>
         ) : (
           <Skeleton height={120} />
@@ -129,7 +128,7 @@ export function TryPage() {
           </p>
           {save.isError && (
             <p role="alert" className="text-sm text-danger">
-              {errorText(save.error)}
+              {errorMessage(save.error)}
             </p>
           )}
         </div>

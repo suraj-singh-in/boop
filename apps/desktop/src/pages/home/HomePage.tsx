@@ -10,10 +10,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatTile } from "@/components/ui/StatTile";
 import { formatRelativeDate } from "@/lib/format/date";
 import { createNote, getUsageStats, listSpeechProviders, searchHistory } from "@/lib/ipc/commands";
+import { errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
 import { greeting, homeTiles, startOfWeek } from "./homeStats";
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 /** S6 — greeting, weekly stats, recent dictations and the active speech provider. */
 export function HomePage() {
@@ -62,7 +61,7 @@ export function HomePage() {
       />
       {newNote.isError && (
         <p role="alert" className="-mt-3 mb-4 text-sm text-danger">
-          {errorText(newNote.error)}
+          {errorMessage(newNote.error)}
         </p>
       )}
 
@@ -89,7 +88,7 @@ export function HomePage() {
       </section>
       {stats.isError && (
         <p role="alert" className="-mt-6 mb-6 text-sm text-danger">
-          Couldn't load this week's totals. {errorText(stats.error)}
+          Couldn't load this week's totals. {errorMessage(stats.error)}
         </p>
       )}
 
@@ -115,7 +114,7 @@ export function HomePage() {
           <EmptyState
             icon={<CircleAlert />}
             title="Couldn't load history"
-            description={errorText(recent.error)}
+            description={errorMessage(recent.error)}
             action={
               <Button variant="secondary" onClick={() => void recent.refetch()}>
                 Try again
@@ -162,7 +161,7 @@ export function HomePage() {
           {providers.isPending ? (
             <Skeleton width={180} height={20} />
           ) : providers.isError ? (
-            <p className="text-sm text-danger">{errorText(providers.error)}</p>
+            <p className="text-sm text-danger">{errorMessage(providers.error)}</p>
           ) : active ? (
             <p className="flex items-center gap-2 font-medium text-text">
               {active.displayName}

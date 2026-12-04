@@ -22,6 +22,7 @@ import {
   listInstalledModels,
   setModelRoot,
 } from "@/lib/ipc/commands";
+import { errorMessage } from "@/lib/ipc/errors";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { ModelRecommendation } from "@/lib/ipc/generated/ModelRecommendation";
 import { HARDWARE_QUERY_KEY, formatWindowsSize } from "./hardwareView";
@@ -35,8 +36,6 @@ import {
   type ModelChoice,
 } from "./modelChoice";
 import { OnboardingStep } from "./OnboardingStep";
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 const KEYS = {
   recommendations: ["model-recommendations", "balanced"],
@@ -197,7 +196,7 @@ export function ModelPage() {
       <EmptyState
         icon={<CircleAlert />}
         title="Couldn't load model suggestions"
-        description={errorText(loadError)}
+        description={errorMessage(loadError)}
         action={
           <Button
             variant="secondary"
@@ -306,7 +305,7 @@ export function ModelPage() {
               ? `${formatWindowsSize(root.data.freeBytes)} free`
               : undefined
           }
-          error={(changeRoot.error ? errorText(changeRoot.error) : null) ?? noSpace ?? undefined}
+          error={(changeRoot.error ? errorMessage(changeRoot.error) : null) ?? noSpace ?? undefined}
         />
 
         <DownloadArea
@@ -315,7 +314,7 @@ export function ModelPage() {
           ready={ready}
           blocked={Boolean(noSpace) || !root.data}
           download={download}
-          activateError={activate.error ? errorText(activate.error) : null}
+          activateError={activate.error ? errorMessage(activate.error) : null}
           activating={activate.isPending}
           onDownload={() => setConfirmOpen(true)}
           onUseInstalled={() => selectedId && activate.mutate(selectedId)}
