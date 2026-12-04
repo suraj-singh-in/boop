@@ -1,67 +1,169 @@
-import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
-import { overlayLabel } from "./overlayLabel";
+import type { ReactNode } from "react";
+import {
+  CircleAlert,
+  CircleCheck,
+  ClipboardCheck,
+  LoaderCircle,
+  Pause,
+  Play,
+  Square,
+  X,
+} from "lucide-react";
+import type { OverlayModel } from "./overlayModel";
 
 export interface OverlayViewProps {
-  state: CaptureState;
-  /** Latest linear RMS level 0..1 (from `audio_level`). */
-  level: number;
+  model: OverlayModel;
   reducedMotion?: boolean;
+  onCancel?: () => void;
+  onPause?: () => void;
+  onResume?: () => void;
+  onStop?: () => void;
+  onOpenMain?: () => void;
 }
 
-const BAR_WEIGHTS = [0.45, 0.75, 1, 0.7, 0.5];
+const BAR_COUNT = 24;
+const ICON = "h-4 w-4";
 
-/** Capture pill: status icon, label and provider badge. Never takes focus. */
-export function OverlayView({ state, level, reducedMotion = false }: OverlayViewProps) {
-  if (state.status === "idle") return null;
-  const recording = state.status === "starting" || state.status === "capturing";
-  const cloud = state.processingLocation === "cloud";
-  const label = overlayLabel(state);
+function ControlButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-overlay hover:bg-on-overlay/15 focus-visible:outline-2 focus-visible:outline-on-overlay"
+    >
+      {children}
+    </button>
+  );
+}
+
+function Waveform({ levels, reducedMotion }: { levels: number[]; reducedMotion: boolean }) {
+  const bars = Array.from(
+    { length: BAR_COUNT },
+    (_, i) => levels[levels.length - BAR_COUNT + i] ?? 0,
+  );
+  return (
+    <span aria-hidden="true" data-testid="waveform" className="flex h-6 w-16 items-center gap-px">
+      {bars.map((rms, i) => {
+        const h = reducedMotion ? 0.3 : Math.max(0.12, Math.min(1, rms * 4));
+        return (
+          <span
+            key={i}
+            className="w-0.5 rounded-full bg-on-overlay"
+            style={{ height: `${Math.round(h * 24)}px` }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+function StatusIcon({ model, reducedMotion }: { model: OverlayModel; reducedMotion: boolean }) {
+  const pulse = reducedMotion ? "" : "animate-pulse";
+  switch (model.phase) {
+    case "listening":
+    case "note":
+      return (
+        <span
+          data-testid="rec-dot"
+          className={`h-2.5 w-2.5 rounded-full bg-overlay-recording ${pulse}`}
+        />
+      );
+    case "paused":
+      return <span data-testid="paused-dot" className="h-2.5 w-2.5 rounded-full bg-text-muted" />;
+    case "processing":
+      return (
+        <LoaderCircle
+          data-testid="spinner"
+          className={`${ICON} ${reducedMotion ? "" : "animate-spin"}`}
+        />
+      );
+    case "inserted":
+      return <CircleCheck data-testid="icon-inserted" className={ICON} />;
+    case "copied":
+      return <ClipboardCheck data-testid="icon-copied" className={ICON} />;
+    case "error":
+      return <CircleAlert data-testid="icon-error" className={ICON} />;
+    case "hidden":
+      return null;
+  }
+}
+
+/** Capture pill (UI_SPEC §6). Icon + text + motion, never colour alone. Never takes focus. */
+export function OverlayView({
+  model,
+  reducedMotion = false,
+  onCancel,
+  onPause,
+  onResume,
+  onStop,
+  onOpenMain,
+}: OverlayViewProps) {
+  const { phase } = model;
+  if (phase === "hidden") return null;
+  const cloud = model.providerBadge.startsWith("Cloud");
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex h-14 w-[280px] items-center gap-3 rounded-full bg-overlay px-4 text-sm text-on-overlay shadow-overlay"
+      data-phase={phase}
+      className="flex h-14 w-[280px] items-center gap-2 rounded-full bg-overlay px-4 text-sm text-on-overlay shadow-overlay"
     >
-      <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center">
-        {recording && (
-          <span
-            data-testid="rec-dot"
-            className={`h-2.5 w-2.5 rounded-full bg-overlay-recording ${reducedMotion ? "" : "animate-pulse"}`}
-          />
-        )}
-        {state.status === "paused" && <span className="h-2.5 w-2.5 rounded-full bg-text-muted" />}
-        {(state.status === "processing" || state.status === "finalizing") && (
-          <span
-            className={`h-4 w-4 rounded-full border-2 border-on-overlay/30 border-t-on-overlay ${reducedMotion ? "" : "animate-spin"}`}
-          />
-        )}
-        {(state.status === "inserting" || state.status === "completed") && <span>✓</span>}
-        {state.status === "failed" && <span>⚠</span>}
+      <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center">
+        <StatusIcon model={model} reducedMotion={reducedMotion} />
       </span>
 
-      {recording && (
-        <span aria-hidden="true" data-testid="waveform" className="flex h-6 items-center gap-0.5">
-          {BAR_WEIGHTS.map((w, i) => {
-            const h = reducedMotion ? 0.4 : Math.max(0.15, Math.min(1, level * 4 * w));
-            return (
-              <span
-                key={i}
-                className="w-1 rounded-full bg-on-overlay"
-                style={{ height: `${Math.round(h * 24)}px` }}
-              />
-            );
-          })}
-        </span>
+      {phase === "listening" && <Waveform levels={model.levels} reducedMotion={reducedMotion} />}
+
+      <span className="min-w-0 flex-1 truncate">{model.label}</span>
+
+      {phase === "error" && (
+        <button
+          type="button"
+          onClick={onOpenMain}
+          className="shrink-0 rounded-full px-2 py-0.5 text-xs underline hover:bg-on-overlay/15"
+        >
+          Open SayAI
+        </button>
       )}
 
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-
       <span
-        className={`rounded-full px-2 py-0.5 text-xs ${cloud ? "bg-cloud text-white" : "bg-on-overlay/15"}`}
+        data-testid="provider-badge"
+        className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${cloud ? "bg-cloud text-white" : "bg-on-overlay/15"}`}
       >
-        {cloud ? `Cloud · ${state.providerId ?? "online"}` : "Local"}
+        {model.providerBadge}
       </span>
+
+      {(phase === "listening" || phase === "processing") && (
+        <ControlButton label="Cancel" onClick={onCancel}>
+          <X aria-hidden="true" className={ICON} />
+        </ControlButton>
+      )}
+      {phase === "note" && (
+        <ControlButton label="Pause" onClick={onPause}>
+          <Pause aria-hidden="true" className={ICON} />
+        </ControlButton>
+      )}
+      {phase === "paused" && (
+        <ControlButton label="Resume" onClick={onResume}>
+          <Play aria-hidden="true" className={ICON} />
+        </ControlButton>
+      )}
+      {(phase === "note" || phase === "paused") && (
+        <ControlButton label="Stop" onClick={onStop}>
+          <Square aria-hidden="true" className={ICON} />
+        </ControlButton>
+      )}
     </div>
   );
 }

@@ -1,26 +1,27 @@
-import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import { formatDuration } from "@/lib/format/duration";
 
-/** Label shown in the pill for each status (UI_SPEC §6). */
-export function overlayLabel(state: CaptureState): string {
-  const elapsed = formatDuration(state.elapsedMs ?? 0);
-  switch (state.status) {
-    case "starting":
-    case "capturing":
-      return state.mode === "note" ? `Note · ${elapsed}` : `Listening · ${elapsed}`;
+export type OverlayPhase =
+  "hidden" | "listening" | "note" | "paused" | "processing" | "inserted" | "copied" | "error";
+
+/** Pill text per phase (UI_SPEC §6). Error text comes from the error itself. */
+export function phaseLabel(phase: OverlayPhase, elapsedMs: number, error?: string): string {
+  const elapsed = formatDuration(elapsedMs);
+  switch (phase) {
+    case "listening":
+      return `Listening · ${elapsed}`;
+    case "note":
+      return `Note · ${elapsed}`;
     case "paused":
       return `Paused · ${elapsed}`;
-    case "finalizing":
     case "processing":
       return "Transcribing…";
-    case "inserting":
-    case "completed":
+    case "inserted":
       return "Inserted";
-    case "cancelled":
-      return "Cancelled";
-    case "failed":
-      return state.error?.message ?? "Something went wrong";
-    case "idle":
+    case "copied":
+      return "Copied — press Ctrl+V";
+    case "error":
+      return error ?? "Something went wrong";
+    case "hidden":
       return "";
   }
 }

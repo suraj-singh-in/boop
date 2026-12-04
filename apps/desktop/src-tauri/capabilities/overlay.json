@@ -1,7 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "overlay",
-  "description": "Overlay window: only listens to capture events.",
+  "description": "Overlay window: listens to capture events; its error state can bring the main window forward.",
   "windows": ["overlay"],
-  "permissions": ["core:event:default"]
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-show",
+    "core:window:allow-set-focus"
+  ]
 }

@@ -329,7 +329,7 @@ Accept: same as T-061.
 KeyCap, HotkeyRecorder (captures a combo, shows conflicts), Waveform, Table (sortable, virtualised via `@tanstack/react-virtual`), PathField (shows path in mono + Change button calling dialog plugin), StatTile.
 Accept: same as T-061.
 
-### [ ] T-064 · LOCAL · Overlay UI
+### [x] T-064 · LOCAL · Overlay UI
 `src/overlay/Overlay.tsx` implementing UI_SPEC §6 states from `capture_state_changed`, `audio_level`, `insertion_result`; provider badge; Esc cancels.
 Accept: component tests for every state.
 
