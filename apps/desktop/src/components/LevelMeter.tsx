@@ -33,7 +33,7 @@ export function LevelMeter({
   const peakIndex =
     Array.from({ length: count }, (_, i) => peakLevel >= (i + 1) / count).filter(Boolean).length -
     1;
-  const transition = reducedMotion ? "" : "transition-[height,background-color] duration-100";
+  const transition = reducedMotion ? "" : "transition-colors duration-100";
 
   return (
     <div

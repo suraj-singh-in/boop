@@ -52,12 +52,13 @@ export function Waveform({
           <span
             key={i}
             data-bar="true"
-            style={{ height: `${Math.round(level * 100)}%` }}
+            style={{ transform: `scaleY(${Math.round(level * 100) / 100})` }}
             className={cx(
+              "h-full",
               thin ? "w-0.5" : "w-1",
               "rounded-pill",
               COLOR[color],
-              !reducedMotion && "transition-[height] duration-75",
+              !reducedMotion && "transition-transform duration-75 ease-linear",
             )}
           />
         );

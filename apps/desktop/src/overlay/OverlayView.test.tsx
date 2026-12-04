@@ -15,6 +15,9 @@ const bars = () => [...document.querySelectorAll<HTMLElement>("[data-bar]")];
 const controls = () =>
   ["Cancel", "Pause", "Resume", "Stop"].filter((n) => screen.queryByRole("button", { name: n }));
 
+const scaleOf = (b: HTMLElement | undefined) =>
+  `${Math.round(Number(/scaleY\(([\d.]+)\)/.exec(b?.style.transform ?? "")?.[1] ?? NaN) * 100)}%`;
+
 describe("phaseLabel", () => {
   it("covers every phase", () => {
     expect(phaseLabel("listening", 4000)).toBe("Listening · 0:04");
@@ -46,8 +49,8 @@ describe("OverlayView", () => {
   it("waveform bars follow levels", () => {
     render(<OverlayView model={model({ phase: "listening", levels: [0.25] })} />);
     const b = bars();
-    expect(b[23]?.style.height).toBe("100%");
-    expect(b[0]?.style.height).toBe("8%");
+    expect(scaleOf(b[23])).toBe("100%");
+    expect(scaleOf(b[0])).toBe("8%");
   });
 
   it("note: Pause and Stop, no waveform", () => {

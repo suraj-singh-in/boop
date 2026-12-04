@@ -52,7 +52,7 @@ export function Tooltip({ content, children, delayMs = 300 }: TooltipProps) {
         <span
           role="tooltip"
           id={id}
-          className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 rounded-sm bg-strong px-2 py-1 text-xs whitespace-nowrap text-on-strong shadow-overlay"
+          className="tooltip-pop pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 rounded-sm bg-strong px-2 py-1 text-xs whitespace-nowrap text-on-strong shadow-overlay"
         >
           {content}
         </span>

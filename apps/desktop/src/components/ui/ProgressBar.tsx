@@ -22,7 +22,7 @@ export function ProgressBar({ value, label, reducedMotion = false, className }: 
       {value === undefined ? (
         <div
           data-indeterminate="true"
-          className={cx("h-full w-1/3 rounded-pill bg-primary", !reducedMotion && "animate-pulse")}
+          className={cx("h-full w-1/3 rounded-pill bg-primary", !reducedMotion && "progress-slide")}
         />
       ) : (
         <div className="h-full rounded-pill bg-primary" style={{ width: `${pct}%` }} />

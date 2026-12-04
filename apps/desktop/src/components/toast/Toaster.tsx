@@ -28,7 +28,7 @@ function ToastItem({ toast }: { toast: Toast }) {
   return (
     <li
       role={toast.kind === "error" ? "alert" : "status"}
-      className="flex w-80 items-start gap-3 rounded-card border border-border bg-surface p-3 text-sm shadow-card"
+      className="toast-in flex w-80 items-start gap-3 rounded-card border border-border bg-surface p-3 text-sm shadow-card"
     >
       <Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${TONE[toast.kind]}`} />
       <p className="min-w-0 flex-1 text-text">{toast.message}</p>

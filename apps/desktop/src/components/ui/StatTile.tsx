@@ -33,7 +33,7 @@ export function StatTile({
           </span>
         )}
       </div>
-      <dd className="mt-1 font-display text-3xl text-text">
+      <dd className="mt-1 font-display text-3xl text-text tabular-nums">
         {loading ? <Skeleton width={96} height={32} /> : value}
       </dd>
       {sublabel && !loading && <dd className="mt-0.5 text-sm text-text-muted">{sublabel}</dd>}

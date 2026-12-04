@@ -69,7 +69,7 @@ export function ModalPanel({
   return (
     <div
       className={cx(
-        "fixed inset-0 z-40 flex bg-strong/40",
+        "dialog-backdrop fixed inset-0 z-40 flex bg-strong/40",
         right ? "justify-end" : "items-center justify-center p-6",
       )}
       onKeyDown={onKeyDown}
@@ -87,8 +87,8 @@ export function ModalPanel({
         className={cx(
           "flex flex-col gap-4 border border-border bg-surface p-6 shadow-overlay outline-none",
           right
-            ? "fixed top-0 right-0 h-full w-[420px] max-w-full overflow-y-auto"
-            : "max-h-full w-full max-w-md overflow-y-auto rounded-card",
+            ? "drawer-panel fixed top-0 right-0 h-full w-[420px] max-w-full overflow-y-auto"
+            : "dialog-panel max-h-full w-full max-w-md overflow-y-auto rounded-card",
         )}
       >
         <div className="flex items-start justify-between gap-4">

@@ -256,7 +256,10 @@ function NoteEditor({ note }: { note: Note }) {
         )}
         {rec.phase === "finishing" && <Button loading>Finishing…</Button>}
         {rec.phase !== "idle" && (
-          <span className="font-mono text-sm text-text-secondary" data-testid="elapsed">
+          <span
+            className="font-mono text-sm text-text-secondary tabular-nums"
+            data-testid="elapsed"
+          >
             {rec.phase === "paused" ? "Paused · " : ""}
             {formatDuration(rec.elapsedMs)}
           </span>

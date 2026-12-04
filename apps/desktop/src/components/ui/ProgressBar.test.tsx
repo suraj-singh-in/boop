@@ -22,8 +22,10 @@ describe("ProgressBar", () => {
     const { container, rerender } = render(<ProgressBar label="Working" />);
     expect(screen.getByRole("progressbar")).not.toHaveAttribute("aria-valuenow");
     const stripe = container.querySelector('[data-indeterminate="true"]');
-    expect(stripe).toHaveClass("animate-pulse");
+    expect(stripe).toHaveClass("progress-slide");
     rerender(<ProgressBar label="Working" reducedMotion />);
-    expect(container.querySelector('[data-indeterminate="true"]')).not.toHaveClass("animate-pulse");
+    expect(container.querySelector('[data-indeterminate="true"]')).not.toHaveClass(
+      "progress-slide",
+    );
   });
 });

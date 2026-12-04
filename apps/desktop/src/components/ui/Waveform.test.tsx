@@ -2,8 +2,10 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Waveform } from "./Waveform";
 
+const scaleOf = (b: HTMLElement | undefined) =>
+  `${Math.round(Number(/scaleY\(([\d.]+)\)/.exec(b?.style.transform ?? "")?.[1] ?? NaN) * 100)}%`;
 function heights(container: HTMLElement) {
-  return [...container.querySelectorAll<HTMLElement>("[data-bar]")].map((b) => b.style.height);
+  return [...container.querySelectorAll<HTMLElement>("[data-bar]")].map((b) => scaleOf(b));
 }
 
 describe("Waveform", () => {
