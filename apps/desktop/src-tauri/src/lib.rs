@@ -43,6 +43,8 @@ pub fn run() {
     let result = tauri::Builder::default()
         // Shortcuts are registered from Rust (hotkeys.rs); the webview gets no permission.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // Native "choose folder" dialog for the model folder (PathField).
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             setup(app.handle())?;
             Ok(())
