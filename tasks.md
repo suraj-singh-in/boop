@@ -610,8 +610,8 @@ List every Windows-only path (hotkey hook, insertion, hardware probe, credential
 
 ### [x] T-150 · CLAUDE · Command mode: select text, hold the command hotkey (default Ctrl+Alt+Space), speak an instruction, release → AI result replaces the selection
 ### [ ] T-151 · HUMAN · Try Command mode in real apps (Notepad, browser text box, Word, Slack): shorten, translate to Hindi, bullets, reply
-### [ ] T-160 · CLAUDE · Command key = hold Ctrl (0.5 s, cancelled by any other key, even after it qualifies); selection → edit, nothing selected → voice control (ADR-020)
-### [ ] T-161 · SUBAGENT · Voice-control parser: phrase → ComputerAction (sayai-core::voice_control), offline, tested
-### [ ] T-162 · SUBAGENT · Voice-control executor: keys, typing, scroll, clicks, named shortcuts, app launch from Start menu / Applications (Windows + macOS)
-### [ ] T-163 · CLAUDE · AI fallback: unknown phrase → one ComputerAction (validated JSON) via the selected provider
+### [x] T-160 · CLAUDE · Command key = hold Ctrl (0.5 s, cancelled by any other key, even after it qualifies); selection → edit, nothing selected → voice control (ADR-020)
+### [x] T-161 · SUBAGENT · Voice-control parser: phrase → ComputerAction (sayai-core::voice_control), offline, tested
+### [x] T-162 · SUBAGENT · Voice-control executor: keys, typing, scroll, clicks, named shortcuts, app launch from Start menu / Applications (Windows + macOS)
+### [x] T-163 · CLAUDE · AI fallback: unknown phrase → one ComputerAction (validated JSON) via the selected provider
 ### [ ] T-164 · LATER · "click <name>" via UI Automation / AX API
