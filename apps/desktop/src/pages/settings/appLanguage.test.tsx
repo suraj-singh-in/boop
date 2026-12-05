@@ -84,7 +84,6 @@ describe("App language setting", () => {
     expect(document.documentElement.lang).toBe("hi");
     expect(await screen.findByRole("link", { name: "होम" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Home" })).not.toBeInTheDocument();
-    // Keys without a Hindi translation yet fall back to English.
-    expect(screen.getByRole("link", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "इतिहास" })).toBeInTheDocument();
   });
 });

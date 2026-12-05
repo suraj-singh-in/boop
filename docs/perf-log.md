@@ -123,3 +123,33 @@ Findings:
 - Start-up warm-up (T-058) already keeps the first dictation fast; the model stays loaded for `unloadAfterIdleMinutes` (10).
 - IPC event rates are bounded: audio levels 15/s, capture clock 1/s, AI deltas per token.
 - 30-minute note (accelerated): chunks never exceed ~32 s of audio; memory stays flat (T-088 test).
+
+## Handy parity check (T-120, 2026-12-05)
+
+Compared with Handy v0.10.2 (handy.computer, github.com/cjpais/handy).
+
+| # | Handy feature | SayAI | Where |
+|---|---|---|---|
+| 1 | Automatic updates (signed) | ✓ built; turns on when the signing key and release URL are set (HUMAN T-H08) | T-117, docs/RELEASING.md |
+| 2 | macOS / Linux | ✗ deferred — Phase 10 (T-130…T-137) | tasks.md |
+| 3 | Neural VAD (Silero) + "mic sends only silence" | ✓ Earshot neural gate (≈ Silero accuracy, 100× faster) + notices | T-102, T-103, ADR-018 |
+| 4 | Start/stop sounds, custom sounds | ✓ original cues, volume, preview; custom WAV paths in settings (picker UI later) | T-104 |
+| 5 | Custom words | ✓ up to 200, passed as Whisper prompt | T-101 |
+| 6 | Filler-word removal | ✓ local, on by default | T-100 |
+| 7 | Parakeet / Moonshine engines | ✗ deferred — needs an ONNX engine spike (T-108) | tasks.md |
+| 8 | Custom model files | ✓ any ggml .bin in the model folder, "Unverified" | T-107 |
+| 9 | GPU selection | ✓ Automatic / CPU / each GPU (ggml device order) | T-109 |
+| 10 | Keep audio + playback | ✓ opt-in, deleted with history | T-105 |
+| 11 | Transcribe audio files | ✓ WAV/MP3/M4A/AAC/OGG/FLAC (no Opus yet) → new note | T-106 |
+| 12 | Paste method/delays | ✓ Ctrl+V / Shift+Insert / type, delays, clipboard restore | T-110 |
+| 13 | Overlay position / off | ✓ 6 positions + hidden | T-111 |
+| 14 | Tray language/model switch | ✓ | T-112 |
+| 15 | Command line control | ✓ --toggle/--start/--stop/--cancel/--note/--start-hidden | T-113 |
+| 16 | Post-processing hook | ✓ opt-in program, 10 s, falls back | T-114 |
+| 17 | Translated interface | ✓ English + Hindi (Hindi text by local model, review pending) | T-115, T-116 |
+| 18 | winget / Homebrew | ✓ winget manifests (submission HUMAN); Homebrew needs macOS | T-119 |
+| + | Debug mode | ✓ Ctrl+Shift+D diagnostics | T-118 |
+
+SayAI-only: notes with live transcript, AI actions (Ollama/Claude), History search/edit/versions/
+export, model recommendations + speed test, Hinglish (Roman script), Local-only policy gate with
+privacy test suite, cloud disclosure.

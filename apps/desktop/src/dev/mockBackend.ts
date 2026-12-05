@@ -123,6 +123,8 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
   preview_cue: () => null,
   get_session_audio: () => new ArrayBuffer(0),
   import_audio: () => "n1",
+  check_for_update: () => null,
+  install_update: () => null,
   cancel_import: () => null,
   get_usage_stats: () => ({
     wordsDictated: 2468,

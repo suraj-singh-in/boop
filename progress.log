@@ -181,3 +181,6 @@
 2026-12-05 19:30 | T-119 | done      | LOCAL x1 | gemma4:12b wrote winget 1.6.0 manifests (my accept check expected a tag the spec omitted; added); RELEASING.md checksum + winget steps; submission is HUMAN
 2026-12-05 21:00 | T-103 | done      | CLAUDE   | Earshot 2 neural VAD (new dep, ADR-018) + energy gate; noise/hum rejected, short words pass; tests switched from sine to recorded speech
 2026-12-05 21:00 | T-115 | done      | SUBAGENT | sonnet: typed dictionary i18n (en/hi, DottedKey, fallback), App language setting, ADR-017; remaining unmigrated pages listed for T-116
+2026-12-05 23:30 | T-117 | done      | CLAUDE   | tauri-plugin-updater 2 (new dep) registered only when release config has a real pubkey + https endpoint; start-up check (20 s) → toast; Settings › General › Updates (check, notes, install & restart); signing key + endpoint are HUMAN T-H08; RELEASING.md
+2026-12-05 23:30 | T-116 | partial   | LOCAL x1 | Hindi part 1/5 (common/nav/home/overlay) by gemma4:12b, 57/57 strings; parts 2-5 pending — background loop stopped by the system for low memory (an Ollama runner held 8 GB); my first accept script had a broken regex (fixed)
+2026-12-05 23:30 | T-120 | partial   | CLAUDE   | Handy parity table in perf-log (16/18 + debug; macOS/Linux and Parakeet deferred); user docs for all new features

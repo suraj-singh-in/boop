@@ -30,6 +30,8 @@ export interface EventMap {
   model_download_state: ModelDownloadProgress;
   /** Pieces transcribed while importing an audio file (T-106). */
   import_progress: { done: number; total: number };
+  /** A newer signed release exists (start-up check, T-117). */
+  update_available: { version: string; currentVersion: string; notes?: string | null };
 }
 
 /** Subscribe to a backend event; resolves to the unlisten function. */

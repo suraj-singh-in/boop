@@ -28,6 +28,7 @@ pub mod settings_commands;
 pub mod sounds;
 pub mod speech_providers;
 pub mod tray;
+pub mod updates;
 
 use std::sync::{Arc, Mutex};
 
@@ -87,6 +88,10 @@ pub fn run() {
         })
         .setup(|app| {
             setup(app.handle())?;
+            // T-117: signed auto-updates, only in builds configured with a real key.
+            if updates::init(app.handle()) {
+                updates::check_in_background(app.handle().clone());
+            }
             // T-113: --start-hidden (e.g. from a start-up shortcut) stays in the tray.
             let args: Vec<String> = std::env::args().collect();
             if cli::parse_startup(&args).start_hidden {
@@ -119,6 +124,8 @@ pub fn run() {
             audio_files::get_session_audio,
             import_audio::import_audio,
             import_audio::cancel_import,
+            updates::check_for_update,
+            updates::install_update,
             settings_commands::get_settings,
             settings_commands::update_settings,
             settings_commands::set_secret,

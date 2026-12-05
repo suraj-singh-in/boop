@@ -29,6 +29,7 @@ import {
 } from "./generalSettings";
 import { HookSettings } from "./HookSettings";
 import { SettingsTabs } from "./SettingsTabs";
+import { UpdatesSection } from "./UpdatesSection";
 import { useSettings } from "./useSettings";
 
 function Row({
@@ -361,6 +362,7 @@ export function GeneralSettingsPage() {
           disabled={save.isPending}
           onChange={(hook) => update((x) => ({ ...x, hook }), t("settings.general.hookSaved"))}
         />
+        <UpdatesSection />
       </div>
     );
   }

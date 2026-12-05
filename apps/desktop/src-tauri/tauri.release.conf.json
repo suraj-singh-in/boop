@@ -9,5 +9,16 @@
       "redist/vcruntime140_1.dll": "vcruntime140_1.dll",
       "redist/vulkan-1.dll": "vulkan-1.dll"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_WITH_PUBLIC_KEY",
+      "endpoints": [
+        "https://REPLACE_WITH_RELEASE_URL/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

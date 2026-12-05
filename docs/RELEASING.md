@@ -50,3 +50,21 @@ Unsigned installers trigger a SmartScreen warning. To sign:
    `REPLACE_WITH_SHA256_UPPERCASE` with the setup.exe hash (uppercase). Bump `PackageVersion` in all three files.
 3. `winget validate packaging/winget` then `winget install --manifest packaging/winget` on a test account.
 4. Submit to https://github.com/microsoft/winget-pkgs (HUMAN: needs a GitHub account and the public URL).
+
+## Automatic updates (T-117)
+
+SayAI's updater turns itself on only when `tauri.release.conf.json` has a real key and an
+`https://` endpoint (placeholders keep it off; dev builds never check).
+
+1. HUMAN (T-H08): `pnpm -C apps/desktop tauri signer generate -w %USERPROFILE%\.tauri\sayai.key`.
+   Keep the private key and its password in a password manager — never in the repo.
+2. Put the public key in `plugins.updater.pubkey` and the URL of `latest.json` in
+   `plugins.updater.endpoints` (`tauri.release.conf.json`). Add `"createUpdaterArtifacts": true`
+   under `bundle`.
+3. Build with the key in the environment: `set TAURI_SIGNING_PRIVATE_KEY=...` and
+   `set TAURI_SIGNING_PRIVATE_KEY_PASSWORD=...`, then `scripts\build-installer.bat`. The bundle
+   folder gains `.sig` files.
+4. Publish the installer, its `.sig` and a `latest.json`:
+   `{ "version": "0.2.0", "notes": "…", "pub_date": "2026-12-20T00:00:00Z", "platforms": { "windows-x86_64": { "signature": "<contents of .sig>", "url": "https://…/SayAI_0.2.0_x64-setup.exe" } } }`.
+5. Installed apps check 20 s after start and show "SayAI 0.2.0 is available"; users install from
+   Settings › General › Updates. The signature is verified before anything runs.

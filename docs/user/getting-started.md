@@ -82,3 +82,48 @@ Advanced, off by default. In Settings › General › Post-processing program yo
 - It runs on your computer, even in Local-only mode, so make sure the program itself does not send your text anywhere you do not want.
 - Only choose programs you trust: it sees everything you dictate. Scripts such as `.bat` files do not work directly, because SayAI starts the program without a shell.
 - SayAI logs only whether the program worked and how long it took, never your text.
+
+## Custom words and filler words
+- Settings › Speech › **Custom words**: add names and terms (product names, colleagues) so SayAI
+  spells them right. Paste many at once, separated by commas or new lines.
+- "Um", "uh" and similar fillers are removed automatically.
+
+## Sounds and the overlay
+- A soft chime plays when recording starts and stops. Turn it off or change the volume in
+  Settings › Audio › Sounds.
+- Settings › General › Overlay: move the recording pill to another corner, or hide it.
+
+## Import audio files
+On the Notes page, click **Import audio…** and choose a WAV, MP3, M4A, OGG or FLAC file. SayAI
+transcribes it on your computer and opens it as a new note. Long recordings work too (up to 2 hours).
+
+## Keep recordings
+Settings › Privacy › **Keep audio recordings** saves the audio with each dictation and note so you
+can play it back on its History page. Recordings stay on this computer and are deleted with their
+history item.
+
+## Pasting options
+Settings › General › Pasting: choose Ctrl+V (default), Shift+Insert (terminals, older apps) or
+typing the text, and add a short wait before pasting for apps that need it.
+
+## Quick switches in the tray
+Right-click the tray icon to change the spoken language or the speech model without opening SayAI.
+
+## Command line
+`sayai-desktop.exe --toggle` starts or stops dictation in the running SayAI (also `--start`,
+`--stop`, `--cancel`, `--note`). Use it from shortcuts, AutoHotkey or a Stream Deck.
+`--start-hidden` starts SayAI in the tray.
+
+## Graphics card
+Settings › Speech › Processor: Automatic (recommended), CPU only, or a specific graphics card.
+
+## Interface language
+Settings › General › App language: English or हिन्दी (Hindi).
+
+## Updates
+Settings › General › Updates › Check for updates. SayAI also tells you when a new version is
+available. Updates are signed and verified before installing.
+
+## Diagnostics
+Press Ctrl+Shift+D for versions, folders and recent timing logs. "Copy diagnostics" copies a
+report you can send when asking for help — it never contains what you said.

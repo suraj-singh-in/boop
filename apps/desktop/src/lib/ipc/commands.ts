@@ -134,6 +134,23 @@ export function cancelImport(): Promise<void> {
   return call("cancel_import");
 }
 
+/** A newer signed release (T-117). */
+export interface UpdateInfo {
+  version: string;
+  currentVersion: string;
+  notes?: string | null;
+}
+
+/** null when SayAI is up to date; rejects when updates aren't set up in this build. */
+export function checkForUpdate(): Promise<UpdateInfo | null> {
+  return call<UpdateInfo | null>("check_for_update");
+}
+
+/** Downloads, verifies, installs and restarts. */
+export function installUpdate(): Promise<void> {
+  return call("install_update");
+}
+
 /** Plays a cue sound with the saved volume (Settings › Audio, T-104). */
 export function previewCue(cue: "start" | "stop" | "error"): Promise<void> {
   return call("preview_cue", { cue });
