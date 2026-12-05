@@ -51,6 +51,8 @@ Host classification uses the parsed URL host after DNS-independent checks (liter
 - No recording at launch, ever. No background capture outside a session.
 - Notes and long captures require an explicit start and show elapsed time.
 - Audio retention requires explicit opt-in and shows the storage folder.
+- Command mode reads the selected text by copying it (Ctrl+C / Cmd+C) and then restores the user's clipboard. Windows clipboard history (Win+V) and cloud clipboard sync, when the user has them on, may still record that copy and the probe text, because the OS records every clipboard change. Paste-based insertion has the same property.
+- Voice control (ADR-020): actions come from a fixed list. Apps open only from the OS app list. Win+R (Run) and Win+X (power menu) are refused, so a spoken phrase can't start an arbitrary program.
 
 ## 6. Network disclosure
 

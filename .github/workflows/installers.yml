@@ -108,7 +108,9 @@ jobs:
           foreach ($f in "msvcp140.dll","msvcp140_1.dll","msvcp140_2.dll","vcruntime140.dll","vcruntime140_1.dll") {
             Copy-Item (Join-Path $crt.FullName $f) $redist
           }
-          $vk = Get-ChildItem "$env:VULKAN_SDK" -Recurse -Filter vulkan-1.dll -ErrorAction SilentlyContinue |
+          # The SDK keeps the 64-bit loader in Bin; search the SDK only if that moved.
+          $vk = Get-Item (Join-Path $env:VULKAN_SDK "Binulkan-1.dll") -ErrorAction SilentlyContinue
+          if (-not $vk) { $vk = Get-ChildItem "$env:VULKAN_SDK" -Recurse -Filter vulkan-1.dll -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -match 'x64' -or $_.FullName -match 'Bin\\' } | Select-Object -First 1
           if (-not $vk) { $vk = Get-Item "$env:SystemRoot\System32\vulkan-1.dll" }
           Copy-Item $vk.FullName $redist
