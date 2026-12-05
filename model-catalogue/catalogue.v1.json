@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalogue_version": "2026.12.1",
+  "catalogue_version": "2026.12.2",
   "_comment": "size_bytes and sha256 are filled by scripts/fill-catalogue-hashes.mjs (task T-031). Artifacts with sha256=null cannot be downloaded. Memory estimates are conservative placeholders refined by benchmarks.",
   "artifacts": [
     {
@@ -268,6 +268,85 @@
       "notes": [
         "Slowest. For accuracy-first users with a strong GPU."
       ]
+    },
+    {
+      "id": "parakeet-tdt-0.6b-v3-int8",
+      "model_family": "parakeet",
+      "display_name": "Parakeet TDT 0.6B v3 (CPU, 25 languages)",
+      "runtime_id": "sherpa-onnx",
+      "format": "onnx",
+      "quantization": "int8",
+      "file_name": "encoder.int8.onnx",
+      "download_url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/encoder.int8.onnx",
+      "size_bytes": 652282294,
+      "sha256": "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479",
+      "sha1_upstream": null,
+      "license": "CC-BY-4.0",
+      "source_name": "NVIDIA Parakeet TDT 0.6B v3 via sherpa-onnx (csukuangfj) on Hugging Face",
+      "source_url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+      "languages": [
+        "bg",
+        "hr",
+        "cs",
+        "da",
+        "nl",
+        "en",
+        "et",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "hu",
+        "it",
+        "lv",
+        "lt",
+        "mt",
+        "pl",
+        "pt",
+        "ro",
+        "sk",
+        "sl",
+        "es",
+        "sv",
+        "ru",
+        "uk"
+      ],
+      "task": "transcription",
+      "tier": "balanced",
+      "quality_prior": 0.7,
+      "speed_prior": 0.9,
+      "est_working_memory_bytes": 1200000000,
+      "min_ram_bytes": 4000000000,
+      "gpu_recommended": false,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": [
+        "Runs on the CPU: fast and accurate on computers without a good graphics card. English and 24 European languages; not Hindi."
+      ],
+      "extra_files": [
+        {
+          "file_name": "decoder.int8.onnx",
+          "download_url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/decoder.int8.onnx",
+          "size_bytes": 11845274,
+          "sha256": "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"
+        },
+        {
+          "file_name": "joiner.int8.onnx",
+          "download_url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/joiner.int8.onnx",
+          "size_bytes": 6355277,
+          "sha256": "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"
+        },
+        {
+          "file_name": "tokens.txt",
+          "download_url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/tokens.txt",
+          "size_bytes": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+        }
+      ],
+      "folder": "parakeet-tdt-0.6b-v3-int8"
     }
   ]
 }

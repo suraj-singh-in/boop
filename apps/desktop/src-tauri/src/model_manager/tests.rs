@@ -75,6 +75,8 @@ fn artifact(id: &str, url: String, data: &[u8]) -> Artifact {
         gpu_recommended: false,
         supported_platforms: vec![],
         notes: vec![],
+        extra_files: vec![],
+        folder: None,
     }
 }
 
@@ -297,4 +299,143 @@ async fn stt_01_and_02_active_model_errors() {
         m.active_model_file().unwrap_err().code,
         ErrorCode::ModelFileMissing
     );
+}
+
+const MAIN: &[u8] = b"encoder bytes of the model";
+const DEC: &[u8] = b"decoder";
+const TOK: &[u8] = b"<blk> 0\nhello 1\n";
+
+fn hex(data: &[u8]) -> String {
+    Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// A folder model: `enc.onnx` (main) + `dec.onnx` + `tokens.txt` in `<root>/whisper/fm`.
+fn folder_artifact(base: &str) -> Artifact {
+    let mut a = artifact("fm", format!("{base}/enc"), MAIN);
+    a.file_name = "enc.onnx".into();
+    a.runtime_id = "sherpa-onnx".into();
+    a.folder = Some("fm".into());
+    a.extra_files = [("dec.onnx", DEC), ("tokens.txt", TOK)]
+        .iter()
+        .map(|(n, d)| sayai_core::catalogue::ArtifactFile {
+            file_name: (*n).into(),
+            download_url: format!("{base}/{n}"),
+            size_bytes: d.len() as u64,
+            sha256: hex(d),
+        })
+        .collect();
+    a
+}
+
+async fn serve_files(files: &[(&str, &[u8])]) -> MockServer {
+    use wiremock::matchers::path;
+    let server = MockServer::start().await;
+    for (p, d) in files {
+        Mock::given(method("GET"))
+            .and(path(*p))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(d.to_vec()))
+            .mount(&server)
+            .await;
+    }
+    server
+}
+
+async fn serve_folder() -> MockServer {
+    serve_files(&[("/enc", MAIN), ("/dec.onnx", DEC), ("/tokens.txt", TOK)]).await
+}
+
+#[tokio::test]
+async fn folder_model_downloads_every_file_with_total_progress() {
+    let server = serve_folder().await;
+    let root = TempRoot::new();
+    let (m, rec) = manager();
+    let a = folder_artifact(&server.uri());
+    let total = (MAIN.len() + DEC.len() + TOK.len()) as u64;
+
+    let path = install(&m, &a, &root.0).await.unwrap();
+    assert!(path.ends_with("whisper/fm") || path.ends_with(r"whisper\fm"));
+    assert_eq!(std::fs::read(path.join("enc.onnx")).unwrap(), MAIN);
+    assert_eq!(std::fs::read(path.join("dec.onnx")).unwrap(), DEC);
+    assert_eq!(std::fs::read(path.join("tokens.txt")).unwrap(), TOK);
+
+    let events = rec.0.lock().unwrap();
+    assert!(events.iter().all(|e| e.total_bytes == total));
+    let last = events.last().unwrap();
+    assert_eq!(
+        (last.state, last.bytes_downloaded),
+        (ModelInstallState::Ready, total)
+    );
+    drop(events);
+    let list = m.list().unwrap();
+    assert_eq!(list[0].size_bytes, total);
+    assert_eq!(list[0].file_path, path.to_string_lossy());
+
+    m.activate("fm").unwrap();
+    assert_eq!(m.active_model_file().unwrap().1, path);
+}
+
+#[tokio::test]
+async fn folder_model_is_not_installed_when_one_file_fails_verification() {
+    let server = serve_folder().await;
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    let mut a = folder_artifact(&server.uri());
+    a.extra_files[1].sha256 = hex(b"something else");
+    let e = install(&m, &a, &root.0).await.unwrap_err();
+    assert_eq!(e.code, ErrorCode::ModelChecksumMismatch);
+    assert!(m.list().unwrap().is_empty(), "never registered early");
+}
+
+#[tokio::test]
+async fn folder_model_delete_removes_the_folder_and_reverify_notices_gaps() {
+    let server = serve_folder().await;
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    let a = folder_artifact(&server.uri());
+    let path = install(&m, &a, &root.0).await.unwrap();
+    assert_eq!(m.reverify().unwrap(), 0);
+    std::fs::remove_file(path.join("tokens.txt")).unwrap();
+    assert_eq!(m.reverify().unwrap(), 1, "an incomplete folder is missing");
+    m.delete("fm").unwrap();
+    assert!(!path.exists(), "folder removed");
+    assert!(m.list().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn folder_model_skips_files_that_already_verify() {
+    // The server no longer has the main file: a retry must reuse the one on disk.
+    let server = serve_files(&[("/dec.onnx", DEC), ("/tokens.txt", TOK)]).await;
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    let a = folder_artifact(&server.uri());
+    let dir = root.0.join("whisper").join("fm");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("enc.onnx"), MAIN).unwrap();
+    install(&m, &a, &root.0).await.unwrap();
+    assert_eq!(m.list().unwrap().len(), 1);
+}
+
+#[test]
+fn adopts_a_complete_folder_but_not_a_damaged_one() {
+    let root = TempRoot::new();
+    let (m, _) = manager();
+    let a = folder_artifact("https://example.com");
+    let dir = root.0.join("whisper").join("fm");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("enc.onnx"), MAIN).unwrap();
+    std::fs::write(dir.join("dec.onnx"), DEC).unwrap();
+    std::fs::write(dir.join("tokens.txt"), b"<blk> 0\nhello 2\n").unwrap(); // same size, wrong bytes
+    let catalogue = Catalogue {
+        schema_version: 1,
+        catalogue_version: "t".into(),
+        artifacts: vec![a],
+    };
+    assert!(m.adopt_existing(&catalogue, &root.0).unwrap().is_empty());
+    std::fs::write(dir.join("tokens.txt"), TOK).unwrap();
+    assert_eq!(m.adopt_existing(&catalogue, &root.0).unwrap(), ["fm"]);
+    let row = &m.list().unwrap()[0];
+    assert_eq!(row.file_path, dir.to_string_lossy());
 }

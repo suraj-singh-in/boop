@@ -67,6 +67,7 @@ const entry = (id: string, languages = ["en"]): CatalogueEntry => ({
   sourceUrl: "https://huggingface.co/ggerganov/whisper.cpp",
   downloadHost: "huggingface.co",
   hasChecksum: true,
+  cpuOnly: false,
   notes: [],
 });
 

@@ -12,4 +12,8 @@ downloadHost: string,
 /**
  * True when the file is checked against a pinned SHA-256 after download.
  */
-hasChecksum: boolean, notes: Array<string>, };
+hasChecksum: boolean, 
+/**
+ * True for engines that only run on the CPU (Parakeet): the UI shows "Runs on: CPU".
+ */
+cpuOnly: boolean, notes: Array<string>, };

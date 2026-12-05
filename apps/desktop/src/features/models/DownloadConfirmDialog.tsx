@@ -58,6 +58,12 @@ export function DownloadConfirmDialog({
         <dd>
           {entry ? `${entry.sourceName} (${entry.downloadHost})` : t("downloadConfirm.unknown")}
         </dd>
+        {entry?.cpuOnly && (
+          <>
+            <dt className="text-text-muted">{t("downloadConfirm.runsOn")}</dt>
+            <dd>{t("downloadConfirm.runsOnCpu")}</dd>
+          </>
+        )}
         <dt className="text-text-muted">{t("downloadConfirm.license")}</dt>
         <dd>{entry?.license ?? t("downloadConfirm.unknown")}</dd>
         <dt className="text-text-muted">{t("downloadConfirm.checksum")}</dt>

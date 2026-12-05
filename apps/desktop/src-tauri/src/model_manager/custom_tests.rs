@@ -69,6 +69,8 @@ fn catalogue_with(file_name: &str) -> Catalogue {
         gpu_recommended: false,
         supported_platforms: vec![],
         notes: vec![],
+        extra_files: vec![],
+        folder: None,
     };
     Catalogue {
         schema_version: 1,

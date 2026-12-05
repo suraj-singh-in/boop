@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, Cloud, Download, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useLanguage, useT } from "@/i18n";
+import { translate, useLanguage, useT } from "@/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -44,6 +44,11 @@ function Tags({ model, entry }: { model: ModelRecommendation; entry?: CatalogueE
   const lang = useLanguage();
   return (
     <span className="flex flex-wrap gap-1 text-xs text-text-secondary">
+      {entry?.cpuOnly && (
+        <span className="rounded-pill border border-border px-2 py-0.5">
+          {translate(lang, "models.runsOnCpu")}
+        </span>
+      )}
       <span className="rounded-pill border border-border px-2 py-0.5">
         {languageTag(entry, lang)}
       </span>

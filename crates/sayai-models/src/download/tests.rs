@@ -48,6 +48,7 @@ fn request(server: &MockServer, root: &Path, data: &[u8]) -> DownloadRequest {
         size_bytes: data.len() as u64,
         sha256: sha_hex(data),
         root: root.to_path_buf(),
+        subdir: None,
     }
 }
 
@@ -281,6 +282,7 @@ async fn refuses_unsafe_requests_before_any_network() {
         size_bytes: 10,
         sha256: "a".repeat(64),
         root: root.0.clone(),
+        subdir: None,
     };
     let client = download_client().unwrap();
     let go = |r: DownloadRequest| {
@@ -325,4 +327,34 @@ fn url_policy() {
     assert!(!url_allowed("http://huggingface.co/x"));
     assert!(!url_allowed(r"http://evil.com\@127.0.0.1/x"));
     assert!(!url_allowed("ftp://x"));
+}
+
+#[tokio::test]
+async fn installs_into_a_validated_subfolder() {
+    let server = MockServer::start().await;
+    let data = body(5_000);
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(data.clone()))
+        .mount(&server)
+        .await;
+    let root = TempRoot::new();
+    let req = DownloadRequest {
+        subdir: Some("parakeet".into()),
+        ..request(&server, &root.0, &data)
+    };
+    let path = run(&req).await.0.unwrap();
+    assert_eq!(path, root.0.join("whisper/parakeet/ggml-test.bin"));
+    assert_eq!(std::fs::read(path).unwrap(), data);
+
+    for bad in ["..", "a/b", "a\\b", ""] {
+        let req = DownloadRequest {
+            subdir: Some(bad.into()),
+            ..request(&server, &root.0, &data)
+        };
+        assert_eq!(
+            run(&req).await.0.unwrap_err().code,
+            ErrorCode::InvalidPath,
+            "{bad:?}"
+        );
+    }
 }

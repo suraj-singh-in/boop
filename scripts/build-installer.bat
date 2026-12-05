@@ -26,5 +26,16 @@ for %%F in (msvcp140.dll msvcp140_1.dll msvcp140_2.dll vcruntime140.dll vcruntim
 )
 copy /y "%SystemRoot%\System32\vulkan-1.dll" "%REDIST%\" >nul || (echo vulkan-1.dll not found & exit /b 1)
 
+rem Parakeet (sherpa-onnx, T-108): its build script downloads the prebuilt engine DLLs into
+rem the target folder, and the build needs the deps folder to exist. Build the engine crate
+rem first, then ship the DLLs next to the exe (the exe fails to start without them).
+rem (This first call only sets SAYAI_VULKAN_TARGET to its default.)
+call scripts\vulkan-env.bat echo. >nul
+if not exist "%SAYAI_VULKAN_TARGET%\release\deps" mkdir "%SAYAI_VULKAN_TARGET%\release\deps"
+call scripts\vulkan-env.bat cargo build --release -p sayai-stt --features parakeet || (echo Parakeet engine build failed & exit /b 1)
+for %%F in (onnxruntime.dll onnxruntime_providers_shared.dll sherpa-onnx-c-api.dll sherpa-onnx-cxx-api.dll cargs.dll) do (
+  copy /y "%SAYAI_VULKAN_TARGET%\release\%%F" "%REDIST%\" >nul || (echo Missing %%F in the build folder & exit /b 1)
+)
+
 call scripts\vulkan-env.bat pnpm -C apps/desktop tauri build --features vulkan --config src-tauri/tauri.release.conf.json
 exit /b %ERRORLEVEL%

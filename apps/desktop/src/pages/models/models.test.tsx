@@ -58,6 +58,7 @@ const entry = (
   sourceUrl: "https://huggingface.co/ggerganov/whisper.cpp",
   downloadHost: "huggingface.co",
   hasChecksum: true,
+  cpuOnly: false,
   notes: [],
 });
 
@@ -67,6 +68,12 @@ const CATALOGUE = [
   entry("small", "Whisper Small", 466, ["en", "de"]),
   entry("turbo", "Whisper Large v3 Turbo", 547, ["en", "de"], "quality"),
 ];
+
+const PARAKEET: CatalogueEntry = {
+  ...entry("parakeet", "Parakeet TDT 0.6B v3", 640, ["en", "de", "fr"], "balanced"),
+  license: "CC-BY-4.0",
+  cpuOnly: true,
+};
 
 const installedModel = (id: string, extra: Partial<InstalledModel> = {}): InstalledModel => ({
   artifactId: id,
@@ -355,6 +362,31 @@ describe("ModelsPage (S11)", () => {
         "Speed test failed: Finish the current dictation before testing speed.",
       ),
     );
+  });
+
+  it("offers the CPU-only Parakeet model as running on the CPU, with its licence", async () => {
+    cmd.getModelCatalogue.mockResolvedValue([...CATALOGUE, PARAKEET]);
+    renderPage();
+    const available = region("Available");
+    expect(await within(available).findByText("Runs on: CPU")).toBeInTheDocument();
+    await userEvent.click(
+      within(available).getByRole("button", { name: "Download Parakeet TDT 0.6B v3" }),
+    );
+    expect(await screen.findByText("CPU only (no graphics card needed)")).toBeInTheDocument();
+    expect(screen.getByText("CC-BY-4.0")).toBeInTheDocument();
+  });
+
+  it("an installed Parakeet model says it runs on the processor before any speed test", async () => {
+    cmd.getModelCatalogue.mockResolvedValue([...CATALOGUE, PARAKEET]);
+    cmd.listInstalledModels.mockResolvedValue([
+      installedModel("parakeet", { sizeBytes: 640 * MiB }),
+    ]);
+    renderPage();
+    const row = (await within(region("Installed")).findByText("Parakeet TDT 0.6B v3")).closest(
+      "tr",
+    );
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText("Processor")).toBeInTheDocument();
   });
 
   it("error loading models with retry", async () => {

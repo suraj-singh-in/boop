@@ -27,6 +27,8 @@ pub struct AppProviders<R: Runtime> {
     /// The loaded whisper provider and the model file it was built for; reused while
     /// the model and processor stay the same so it stays warm between dictations.
     whisper: Mutex<Option<WarmWhisper>>,
+    /// The Parakeet provider and the model folder it was built for (same idea).
+    parakeet: Mutex<Option<(PathBuf, Arc<dyn SpeechProvider>)>>,
 }
 
 /// Model file and processor choice the cached provider was built for, plus the provider.
@@ -49,7 +51,48 @@ impl<R: Runtime> AppProviders<R> {
             models,
             db,
             whisper: Mutex::new(None),
+            parakeet: Mutex::new(None),
         }
+    }
+
+    /// Parakeet runs on the CPU from a model *folder*; Whisper from a single file.
+    #[cfg(feature = "parakeet")]
+    fn parakeet(&self, dir: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
+        use sayai_stt::parakeet::{ParakeetConfig, ParakeetProvider};
+        let mut slot = self.parakeet.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((d, provider)) = slot.as_ref() {
+            if *d == dir {
+                return Ok(Arc::clone(provider));
+            }
+        }
+        let settings = self.app.state::<SettingsState>().get();
+        let provider: Arc<dyn SpeechProvider> = Arc::new(ParakeetProvider::new(ParakeetConfig {
+            id: WHISPER_PROVIDER_ID.into(),
+            model_dir: dir.clone(),
+            threads: settings.whisper.threads,
+            unload_after: std::time::Duration::from_secs(
+                u64::from(settings.whisper.unload_after_idle_minutes) * 60,
+            ),
+        })?);
+        *slot = Some((dir, Arc::clone(&provider)));
+        Ok(provider)
+    }
+
+    /// A build without the Parakeet engine cannot run a Parakeet model. The plain dev
+    /// build (no engines at all) uses the mock transcriber like it does for Whisper.
+    #[cfg(not(feature = "parakeet"))]
+    fn parakeet(&self, dir: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
+        let _ = (&self.parakeet, dir);
+        if cfg!(feature = "whisper") {
+            return Err(SayAIError::new(
+                ErrorCode::ModelIncompatible,
+                "This build of SayAI cannot run Parakeet models. Choose a Whisper model.",
+            )
+            .with_action(ErrorAction::InstallModel));
+        }
+        Ok(Arc::new(sayai_stt::MockSttProvider::new(
+            "This is a SayAI test transcript.",
+        )))
     }
 
     #[cfg(feature = "whisper")]
@@ -92,6 +135,9 @@ impl<R: Runtime> AppProviders<R> {
 impl<R: Runtime> AppProviders<R> {
     /// The local whisper provider for a model file (cached and reused while warm).
     pub fn local_provider(&self, path: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
+        if path.is_dir() {
+            return self.parakeet(path);
+        }
         self.local(path)
     }
 
@@ -136,8 +182,11 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
             .flatten();
         if settings.active_speech_provider_id == WHISPER_PROVIDER_ID {
             let (artifact, path) = self.models.active_model_file()?;
+            if path.is_dir() {
+                check_parakeet_language(language.as_deref())?;
+            }
             return Ok(ActiveProvider {
-                provider: self.local(path)?,
+                provider: self.local_provider(path)?,
                 language,
                 model_id: Some(artifact),
                 text: settings.text.clone(),
@@ -158,6 +207,22 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
             hook,
         })
     }
+}
+
+/// Parakeet has no Hindi: say so plainly instead of returning garbage text.
+pub fn check_parakeet_language(language: Option<&str>) -> Result<(), SayAIError> {
+    let hindi = language.is_some_and(|l| {
+        let l = l.to_ascii_lowercase();
+        l == "hinglish" || l == "hi" || l.starts_with("hi-")
+    });
+    if !hindi {
+        return Ok(());
+    }
+    Err(SayAIError::new(
+        ErrorCode::SettingsInvalid,
+        "Parakeet doesn't understand Hindi. Choose a Whisper model for Hindi.",
+    )
+    .with_action(ErrorAction::InstallModel))
 }
 
 /// Refuses an online provider whose cloud disclosure was not accepted (SECURITY_PRIVACY §6).
@@ -369,6 +434,19 @@ mod wiring_tests {
             text: Default::default(),
             keep_audio_in: None,
             hook: None,
+        }
+    }
+
+    #[test]
+    fn parakeet_refuses_hindi_and_hinglish_only() {
+        for l in ["hi", "hinglish", "HI", "hi-IN"] {
+            let e = check_parakeet_language(Some(l)).unwrap_err();
+            assert_eq!(e.code, ErrorCode::SettingsInvalid, "{l}");
+            assert!(e.message.contains("Hindi") && e.message.contains("Whisper"));
+            assert_eq!(e.action, Some(ErrorAction::InstallModel));
+        }
+        for l in [None, Some("en"), Some("de"), Some("hr")] {
+            assert!(check_parakeet_language(l).is_ok(), "{l:?}");
         }
     }
 

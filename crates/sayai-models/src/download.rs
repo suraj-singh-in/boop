@@ -39,6 +39,8 @@ pub struct DownloadRequest {
     pub sha256: String,
     /// Absolute model root.
     pub root: PathBuf,
+    /// Folder inside `<root>/whisper/` for one file of a multi-file model.
+    pub subdir: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -104,7 +106,13 @@ fn paths(req: &DownloadRequest) -> Result<Paths, SayAIError> {
         return Err(err(ErrorCode::InvalidPath, "invalid artifact id"));
     }
     let partial_dir = safe_join(&req.root, PARTIAL_DIR)?;
-    let final_dir = safe_join(&req.root, MODELS_DIR)?;
+    let mut final_dir = safe_join(&req.root, MODELS_DIR)?;
+    if let Some(sub) = &req.subdir {
+        if !is_valid_file_name(sub) {
+            return Err(err(ErrorCode::InvalidPath, "invalid model folder"));
+        }
+        final_dir = safe_join(&final_dir, sub)?;
+    }
     Ok(Paths {
         partial: safe_join(&partial_dir, &format!("{}.partial", req.artifact_id))?,
         meta: safe_join(&partial_dir, &format!("{}.json", req.artifact_id))?,

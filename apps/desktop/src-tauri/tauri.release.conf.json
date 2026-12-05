@@ -7,7 +7,12 @@
       "redist/msvcp140_2.dll": "msvcp140_2.dll",
       "redist/vcruntime140.dll": "vcruntime140.dll",
       "redist/vcruntime140_1.dll": "vcruntime140_1.dll",
-      "redist/vulkan-1.dll": "vulkan-1.dll"
+      "redist/vulkan-1.dll": "vulkan-1.dll",
+      "redist/onnxruntime.dll": "onnxruntime.dll",
+      "redist/onnxruntime_providers_shared.dll": "onnxruntime_providers_shared.dll",
+      "redist/sherpa-onnx-c-api.dll": "sherpa-onnx-c-api.dll",
+      "redist/sherpa-onnx-cxx-api.dll": "sherpa-onnx-cxx-api.dll",
+      "redist/cargs.dll": "cargs.dll"
     }
   },
   "plugins": {

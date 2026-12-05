@@ -46,12 +46,55 @@ fn failed(msg: &str) -> SayAIError {
     SayAIError::new(ErrorCode::ModelDownloadFailed, msg)
 }
 
-/// Downloads only artifacts with a verified hash and a size (SECURITY_PRIVACY §7).
-fn downloadable(artifact: &Artifact) -> Result<String, SayAIError> {
-    match &artifact.sha256 {
-        Some(h) if artifact.size_bytes > 0 => Ok(h.clone()),
-        _ => Err(failed("this model has no verified checksum yet")),
+/// One file of a model to fetch: the catalogue's main file, then its extra files.
+struct FileJob {
+    name: String,
+    url: String,
+    size_bytes: u64,
+    sha256: String,
+}
+
+/// Downloads only artifacts with a verified hash and a size on every file
+/// (SECURITY_PRIVACY §7). Returns the files in download order.
+fn downloadable(artifact: &Artifact) -> Result<Vec<FileJob>, SayAIError> {
+    let Some(sha) = artifact.sha256.clone().filter(|_| artifact.size_bytes > 0) else {
+        return Err(failed("this model has no verified checksum yet"));
+    };
+    let mut files = vec![FileJob {
+        name: artifact.file_name.clone(),
+        url: artifact.download_url.clone(),
+        size_bytes: artifact.size_bytes,
+        sha256: sha,
+    }];
+    files.extend(artifact.extra_files.iter().map(|f| FileJob {
+        name: f.file_name.clone(),
+        url: f.download_url.clone(),
+        size_bytes: f.size_bytes,
+        sha256: f.sha256.clone(),
+    }));
+    Ok(files)
+}
+
+/// Where a model lives: `<root>/whisper/<file>`, or `<root>/whisper/<folder>` for a
+/// multi-file model (the folder is what the engine loads).
+fn install_path(artifact: &Artifact, root: &Path) -> Result<PathBuf, SayAIError> {
+    let dir = sayai_core::paths::safe_join(root, "whisper")?;
+    match &artifact.folder {
+        Some(folder) => sayai_core::paths::safe_join(&dir, folder),
+        None => sayai_core::paths::safe_join(&dir, &artifact.file_name),
     }
+}
+
+/// Total bytes of the regular files directly inside `dir`.
+fn folder_bytes(dir: &Path) -> u64 {
+    std::fs::read_dir(dir).map_or(0, |entries| {
+        entries
+            .filter_map(Result::ok)
+            .filter_map(|e| e.metadata().ok())
+            .filter(|m| m.is_file())
+            .map(|m| m.len())
+            .sum()
+    })
 }
 
 impl ModelManager {
@@ -92,7 +135,7 @@ impl ModelManager {
             artifact_id: artifact.id.clone(),
             state,
             bytes_downloaded: p.map_or(0, |p| p.bytes_downloaded),
-            total_bytes: artifact.size_bytes,
+            total_bytes: artifact.total_size_bytes(),
             bytes_per_second: p.and_then(|p| p.bytes_per_second),
             eta_seconds: p.and_then(|p| p.eta_seconds),
             error,
@@ -119,7 +162,7 @@ impl ModelManager {
             &job_id,
             &artifact.id,
             &root.to_string_lossy(),
-            artifact.size_bytes as i64,
+            artifact.total_size_bytes() as i64,
             None,
         )?;
         let cancel = CancellationToken::new();
@@ -158,8 +201,8 @@ impl ModelManager {
             Err(e) => (ModelInstallState::Failed, Some(e.clone())),
         };
         let last = result.as_ref().ok().map(|_| Progress {
-            bytes_downloaded: artifact.size_bytes,
-            total_bytes: artifact.size_bytes,
+            bytes_downloaded: artifact.total_size_bytes(),
+            total_bytes: artifact.total_size_bytes(),
             bytes_per_second: None,
             eta_seconds: None,
         });
@@ -177,7 +220,8 @@ impl ModelManager {
         free_bytes: Option<u64>,
         cancel: &CancellationToken,
     ) -> Result<PathBuf, SayAIError> {
-        let sha256 = downloadable(artifact)?;
+        let files = downloadable(artifact)?;
+        let total = artifact.total_size_bytes();
         self.emit(
             job_id,
             artifact,
@@ -185,31 +229,22 @@ impl ModelManager {
             None,
             None,
         );
-        let (check_root, size) = (root.to_path_buf(), artifact.size_bytes);
+        let check_root = root.to_path_buf();
         tokio::task::spawn_blocking(move || {
-            sayai_models::preflight::preflight_download(&check_root, size, free_bytes)
+            sayai_models::preflight::preflight_download(&check_root, total, free_bytes)
         })
         .await
         .map_err(|e| SayAIError::new(ErrorCode::Internal, e.to_string()))??;
 
-        let request = DownloadRequest {
-            artifact_id: artifact.id.clone(),
-            url: artifact.download_url.clone(),
-            file_name: artifact.file_name.clone(),
-            size_bytes: artifact.size_bytes,
-            sha256: sha256.clone(),
-            root: root.to_path_buf(),
-        };
         self.emit(job_id, artifact, ModelInstallState::Downloading, None, None);
-        let path = download(&self.client, &request, cancel, |p| {
-            let state = if p.bytes_downloaded >= p.total_bytes {
-                ModelInstallState::Verifying
-            } else {
-                ModelInstallState::Downloading
-            };
-            self.emit(job_id, artifact, state, Some(p), None);
-        })
-        .await?;
+        let target = install_path(artifact, root)?;
+        let mut done = 0_u64;
+        for file in &files {
+            self.fetch_file(job_id, artifact, file, root, done, total, cancel)
+                .await?;
+            done += file.size_bytes;
+        }
+        let path = target;
 
         // Verified and in place: only now does it count as installed.
         self.emit(job_id, artifact, ModelInstallState::Installing, None, None);
@@ -220,14 +255,73 @@ impl ModelManager {
                 catalogue_version: catalogue_version.to_string(),
                 runtime_id: artifact.runtime_id.clone(),
                 file_path: path.to_string_lossy().into_owned(),
-                size_bytes: artifact.size_bytes as i64,
-                sha256,
+                size_bytes: total as i64,
+                sha256: files[0].sha256.clone(),
                 status: "installed".into(),
                 installed_at: String::new(),
                 last_verified_at: None,
             },
         )?;
         Ok(path)
+    }
+
+    /// Downloads one file of a model (skipped when an earlier attempt already installed
+    /// it and it still verifies). `done` bytes of `total` came before it.
+    #[allow(clippy::too_many_arguments)] // private helper of run_inner
+    async fn fetch_file(
+        &self,
+        job_id: &str,
+        artifact: &Artifact,
+        file: &FileJob,
+        root: &Path,
+        done: u64,
+        total: u64,
+        cancel: &CancellationToken,
+    ) -> Result<(), SayAIError> {
+        let request = DownloadRequest {
+            // A folder model has several files, each with its own resumable partial.
+            artifact_id: match artifact.folder {
+                Some(_) => format!("{}.{}", artifact.id, file.name),
+                None => artifact.id.clone(),
+            },
+            url: file.url.clone(),
+            file_name: file.name.clone(),
+            size_bytes: file.size_bytes,
+            sha256: file.sha256.clone(),
+            root: root.to_path_buf(),
+            subdir: artifact.folder.clone(),
+        };
+        if artifact.folder.is_some() {
+            let existing = install_path(artifact, root)?.join(&file.name);
+            let (want, size) = (file.sha256.clone(), file.size_bytes);
+            let ok = tokio::task::spawn_blocking(move || {
+                std::fs::metadata(&existing).is_ok_and(|m| m.len() == size)
+                    && sha256_file(&existing).as_deref() == Some(want.as_str())
+            })
+            .await
+            .unwrap_or(false);
+            if ok {
+                return Ok(());
+            }
+        }
+        download(&self.client, &request, cancel, |p| {
+            let overall = done + p.bytes_downloaded;
+            let state = if overall >= total {
+                ModelInstallState::Verifying
+            } else {
+                ModelInstallState::Downloading
+            };
+            let bps = p.bytes_per_second;
+            let progress = Progress {
+                bytes_downloaded: overall,
+                total_bytes: total,
+                bytes_per_second: bps,
+                eta_seconds: bps.map(|b| total.saturating_sub(overall) as f64 / b),
+            };
+            self.emit(job_id, artifact, state, Some(progress), None);
+        })
+        .await
+        .map(|_| ())
     }
 
     /// Cancels the running download (no-op if none, or a different job).
@@ -262,7 +356,7 @@ impl ModelManager {
         let artifact = self.active_artifact()?.ok_or_else(not_installed)?;
         let row = models::get(&lock(&self.db), &artifact)?.ok_or_else(not_installed)?;
         let path = PathBuf::from(&row.file_path);
-        if row.status != "installed" || !path.is_file() {
+        if row.status != "installed" || !(path.is_file() || path.is_dir()) {
             return Err(SayAIError::new(
                 ErrorCode::ModelFileMissing,
                 "The model file is missing. Download it again in Models.",
@@ -350,6 +444,7 @@ impl ModelManager {
         // Defence in depth: only delete a catalogue-style file in a `whisper` folder we
         // created. Installs keep their path when the model folder changes (MOD-04), so
         // this does not require the *current* root.
+        let is_folder = file.is_dir();
         let ours = file
             .file_name()
             .and_then(|n| n.to_str())
@@ -359,7 +454,12 @@ impl ModelManager {
                 .and_then(|p| p.file_name())
                 .is_some_and(|n| n == "whisper");
         if ours {
-            match std::fs::remove_file(&file) {
+            let removed = if is_folder {
+                std::fs::remove_dir_all(&file)
+            } else {
+                std::fs::remove_file(&file)
+            };
+            match removed {
                 Ok(()) => {}
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => {
@@ -392,14 +492,24 @@ impl ModelManager {
             if models::get(&lock(&self.db), &a.id)?.is_some() {
                 continue;
             }
-            let Ok(file) = sayai_core::paths::safe_join(&dir, &a.file_name) else {
+            let Ok(file) = install_path(a, root) else {
                 continue;
             };
-            if !std::fs::metadata(&file).is_ok_and(|m| m.is_file() && m.len() == a.size_bytes) {
+            // Every file of the model must match size and hash; a damaged or different
+            // file with the same name is left alone.
+            let Ok(files) = downloadable(a) else { continue };
+            let base = if a.is_folder() {
+                file.clone()
+            } else {
+                dir.clone()
+            };
+            let complete = files.iter().all(|f| {
+                let p = base.join(&f.name);
+                std::fs::metadata(&p).is_ok_and(|m| m.is_file() && m.len() == f.size_bytes)
+                    && sha256_file(&p).as_deref() == Some(f.sha256.as_str())
+            });
+            if !complete {
                 continue;
-            }
-            if sha256_file(&file).as_deref() != Some(sha.as_str()) {
-                continue; // damaged or a different file with the same name: leave it alone
             }
             models::insert(
                 &lock(&self.db),
@@ -408,7 +518,7 @@ impl ModelManager {
                     catalogue_version: catalogue.catalogue_version.clone(),
                     runtime_id: a.runtime_id.clone(),
                     file_path: file.to_string_lossy().into_owned(),
-                    size_bytes: a.size_bytes as i64,
+                    size_bytes: a.total_size_bytes() as i64,
                     sha256: sha.clone(),
                     status: "installed".into(),
                     installed_at: String::new(),
@@ -441,8 +551,12 @@ impl ModelManager {
         let conn = lock(&self.db);
         let mut changed = 0;
         for row in models::list(&conn)? {
-            let ok =
-                std::fs::metadata(&row.file_path).is_ok_and(|m| m.len() as i64 == row.size_bytes);
+            let path = Path::new(&row.file_path);
+            let ok = if path.is_dir() {
+                folder_bytes(path) as i64 >= row.size_bytes
+            } else {
+                std::fs::metadata(path).is_ok_and(|m| m.len() as i64 == row.size_bytes)
+            };
             let status = if ok { "installed" } else { "missing" };
             if status != row.status {
                 models::set_status(&conn, &row.artifact_id, status)?;

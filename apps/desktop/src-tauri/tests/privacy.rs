@@ -447,6 +447,7 @@ async fn priv_05_downloads_refuse_traversal_plain_http_and_missing_hashes() {
         size_bytes: 10,
         sha256: "a".repeat(64),
         root: std::env::temp_dir().join("sayai-priv05"),
+        subdir: None,
     };
     let cancel = CancellationToken::new();
     let traversal = sayai_models::download::download(&client, &base, &cancel, |_| {}).await;

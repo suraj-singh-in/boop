@@ -15,6 +15,11 @@ The script copies the Visual C++ runtime DLLs and the Vulkan loader into
 `sayai-desktop.exe`, so the app starts on a clean Windows without the VC++ redistributable or a
 GPU driver (it then transcribes on the CPU). The WebView2 bootstrapper is embedded.
 
+The Parakeet engine (ADR-019) needs five more DLLs next to the exe: `onnxruntime.dll`,
+`onnxruntime_providers_shared.dll`, `sherpa-onnx-c-api.dll`, `sherpa-onnx-cxx-api.dll` and
+`cargs.dll`. The script builds `sayai-stt --features parakeet` first (the build downloads them into
+the target folder), copies them into `redist/`, and `tauri.release.conf.json` installs them.
+
 On first run, Tauri downloads its packaging tools (NSIS 3.13, nsis_tauri_utils 0.6.1,
 WiX 3.14) from GitHub into `%LOCALAPPDATA%\tauri`. If that download times out
 (`failed to bundle project: timeout: global`), retry on another network.
