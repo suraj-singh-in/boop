@@ -515,7 +515,7 @@ Accept: decode tests per format fixture (short generated files); end-to-end test
 Any `ggml-*.bin` in the model folder that is not in the catalogue is listed under Installed as "Custom" (name from file, size, "Unverified"), usable and deletable.
 Accept: models-crate tests with temp folder; Models page test.
 
-### [ ] T-108 · CLAUDE · Parakeet / Moonshine CPU engine
+### [x] T-108 · CLAUDE · Parakeet / Moonshine CPU engine
 Second local engine for PCs without a good GPU (Parakeet TDT 0.6B v3, Moonshine base), via sherpa-onnx or transcribe.cpp (spike first, record ADR). Catalogue entries with hashes; recommendation prefers it on CPU-only machines.
 Accept: ADR + engine contract tests + perf-log CPU numbers better than Whisper base on CPU.
 
@@ -574,19 +574,19 @@ Run `pnpm -C apps/desktop tauri signer generate`, keep the private key in a pass
 
 ### [x] T-121 · SUBAGENT · AI setup step: Ollama check/install, suggested model for this PC, API keys (onboarding + Settings › AI)
 ### [x] T-122 · CLAUDE · Developer feedback: sidebar without engine chip/hotkey hint; note times; audible sound cues
-### [ ] T-123 · CLAUDE · Rename the product to Boop (user-visible everywhere; storage names kept — see progress.log)
+### [x] T-123 · CLAUDE · Rename the product to Boop (user-visible everywhere; storage names kept — see progress.log)
 ### [ ] T-124 · CLAUDE · Installers: Windows NSIS/MSI built locally; macOS dmg via CI/build-mac.sh
 
 ---
 
 ## Phase 10 — macOS and Linux (T-130 – T-149)
 
-### [ ] T-130 · CLAUDE · Platform abstraction audit
+### [x] T-130 · CLAUDE · Platform abstraction audit
 List every Windows-only path (hotkey hook, insertion, hardware probe, credential store, autostart, tray icon format, overlay focus); define traits in sayai-platform with Windows impls unchanged.
 
-### [ ] T-131 · CLAUDE · macOS hotkeys (CGEventTap) + Accessibility permission onboarding step
-### [ ] T-132 · CLAUDE · macOS text insertion (CGEvent paste, clipboard restore)
-### [ ] T-133 · CLAUDE · macOS Metal Whisper build + hardware probe (sysctl, Metal devices)
+### [x] T-131 · CLAUDE · macOS hotkeys (CGEventTap) + Accessibility permission onboarding step
+### [x] T-132 · CLAUDE · macOS text insertion (CGEvent paste, clipboard restore)
+### [x] T-133 · CLAUDE · macOS Metal Whisper build + hardware probe (sysctl, Metal devices)
 ### [x] T-134 · CLAUDE · macOS bundle (dmg, notarization documented — HUMAN Apple ID)
 ### [ ] T-135 · CLAUDE · Linux X11 (xdotool/enigo) + Wayland (wtype/ydotool) insertion, global hotkeys via evdev/portal
 ### [ ] T-136 · CLAUDE · Linux packages (deb, rpm, AppImage) + Vulkan/CPU
