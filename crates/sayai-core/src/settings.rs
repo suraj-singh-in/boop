@@ -132,7 +132,7 @@ pub struct UiSettings {
     /// Interface language (T-115): "en" or "hi".
     #[serde(default = "default_app_language")]
     pub app_language: String,
-    /// When a note finishes transcribing, bring SayAI forward with the note open.
+    /// When a note finishes transcribing, bring Boop forward with the note open.
     #[serde(default = "yes")]
     pub open_note_when_done: bool,
 }
@@ -550,7 +550,7 @@ mod tests {
         assert_eq!(old.ui.app_language, "en");
 
         let mut s = ok();
-        s.text.vocabulary = vec!["SayAI".into(), "Kubernetes".into()];
+        s.text.vocabulary = vec!["Boop".into(), "Kubernetes".into()];
         assert!(s.validate().is_ok());
         s.text.vocabulary = vec!["  ".into()];
         assert!(s.validate().is_err());

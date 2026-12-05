@@ -52,7 +52,7 @@ export const hi2: DeepPartial<Pick<Messages, "history" | "notes">> = {
     noMatches: "कोई मैच नहीं मिला",
     noMatchesBody: 'किसी भी नोट में "{query}" का ज़िक्र नहीं है।',
     emptyTitle: "अभी कोई नोट्स नहीं हैं",
-    emptyBody: "एक मीटिंग या कोई लंबा विचार रिकॉर्ड करें। आप बात करते समय SayAI इसे लिख लेगा।",
+    emptyBody: "एक मीटिंग या कोई लंबा विचार रिकॉर्ड करें। आप बात करते समय Boop इसे लिख लेगा।",
     emptyPreview: "खाली नोट",
   },
 };

@@ -12,7 +12,7 @@ export const hi10 = {
   },
   downloadConfirm: {
     title: "{name} डाउनलोड करें?",
-    description: "SayAI मॉडल एक बार डाउनलोड करता है; उसके बाद यह बिना इंटरनेट के चलता है।",
+    description: "Boop मॉडल एक बार डाउनलोड करता है; उसके बाद यह बिना इंटरनेट के चलता है।",
     size: "आकार",
     folder: "फ़ोल्डर",
     source: "स्रोत",
@@ -78,7 +78,7 @@ export const hi10 = {
     },
     MODEL_ROOT_NOT_WRITABLE: {
       short: "फ़ोल्डर में लिख नहीं सकते",
-      text: "SayAI उस फ़ोल्डर में नहीं लिख सकता। कोई दूसरा फ़ोल्डर चुनें।",
+      text: "Boop उस फ़ोल्डर में नहीं लिख सकता। कोई दूसरा फ़ोल्डर चुनें।",
     },
     INVALID_PATH: {
       short: "यह जगह इस्तेमाल नहीं हो सकती",
@@ -94,7 +94,7 @@ export const hi10 = {
     },
     CATALOGUE_INVALID: {
       short: "मॉडल सूची खराब है",
-      text: "SayAI के इस वर्ज़न की मॉडल सूची खराब है। SayAI को दोबारा इंस्टॉल करें।",
+      text: "Boop के इस वर्ज़न की मॉडल सूची खराब है। Boop को दोबारा इंस्टॉल करें।",
     },
   },
 } satisfies DeepPartial<Messages>;

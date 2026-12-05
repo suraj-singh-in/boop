@@ -9,7 +9,7 @@ export type ModelRootInfo = {
  */
 current: string, 
 /**
- * What SayAI would pick on this computer.
+ * What Boop would pick on this computer.
  */
 suggested: string, 
 /**

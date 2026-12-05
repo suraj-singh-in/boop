@@ -42,7 +42,7 @@ pub fn validate_model_root(root: &str, check: &RootCheck) -> Result<(), SayAIErr
     if !check.writable {
         return Err(SayAIError::new(
             ErrorCode::ModelRootNotWritable,
-            "SayAI cannot write to the model folder.",
+            "Boop cannot write to the model folder.",
         )
         .with_action(ErrorAction::ChooseFolder));
     }

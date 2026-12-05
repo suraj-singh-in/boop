@@ -33,7 +33,7 @@ describe("NoticeToasts", () => {
     render(<NoticeToasts />);
     act(() => handlers.get("update_available")?.({ version: "0.2.0", currentVersion: "0.1.0" }));
     expect(useToasts.getState().toasts.map((t) => t.message)).toEqual([
-      "SayAI 0.2.0 is available. Install it in Settings › General.",
+      "Boop 0.2.0 is available. Install it in Settings › General.",
     ]);
   });
 });

@@ -29,7 +29,7 @@ function row<T>(label: string, fact: Fact<T>, show: (v: T) => string): FactRow {
 
 const BACKEND_NAME: Record<GpuBackend, string> = { vulkan: "Vulkan", cuda: "CUDA", metal: "Metal" };
 
-/** Backends SayAI can use on this GPU; CPU always works. */
+/** Backends Boop can use on this GPU; CPU always works. */
 export function backendsLabel(backends: GpuBackend[]): string {
   return ["CPU", ...backends.map((b) => BACKEND_NAME[b])].join(", ");
 }

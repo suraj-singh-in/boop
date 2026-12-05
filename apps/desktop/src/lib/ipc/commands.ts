@@ -145,7 +145,7 @@ export interface UpdateInfo {
   notes?: string | null;
 }
 
-/** null when SayAI is up to date; rejects when updates aren't set up in this build. */
+/** null when Boop is up to date; rejects when updates aren't set up in this build. */
 export function checkForUpdate(): Promise<UpdateInfo | null> {
   return call<UpdateInfo | null>("check_for_update");
 }
@@ -167,7 +167,7 @@ export function getDiagnostics(): Promise<Diagnostics> {
 
 export type DiagnosticsFolder = "data" | "logs" | "models";
 
-/** Opens one of SayAI's own folders in File Explorer. */
+/** Opens one of Boop's own folders in File Explorer. */
 export function openFolder(kind: DiagnosticsFolder): Promise<void> {
   return call("open_folder", { kind });
 }

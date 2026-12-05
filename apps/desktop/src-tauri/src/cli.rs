@@ -1,5 +1,5 @@
 //! Command-line control (T-113). A second `sayai-desktop.exe --toggle` (from a script, a
-//! Stream Deck, AutoHotkey…) forwards its arguments to the running SayAI.
+//! Stream Deck, AutoHotkey…) forwards its arguments to the running Boop.
 
 /// What a command line asks the running app to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,7 +22,7 @@ pub struct StartupFlags {
     pub start_hidden: bool,
 }
 
-pub const USAGE: &str = "SayAI command line:
+pub const USAGE: &str = "Boop command line:
   --toggle         start or stop dictation
   --start          start dictation
   --stop           stop dictation and insert the text

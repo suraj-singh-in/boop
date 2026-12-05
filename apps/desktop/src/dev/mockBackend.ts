@@ -35,7 +35,7 @@ const settings: AppSettings = {
     openNoteWhenDone: true,
   },
   whisper: { unloadAfterIdleMinutes: 10, device: { kind: "auto" } },
-  text: { removeFillers: true, vocabulary: ["SayAI"] },
+  text: { removeFillers: true, vocabulary: ["Boop"] },
   sounds: { enabled: true, volume: 60 },
   hook: { enabled: false },
 };
@@ -280,7 +280,7 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
     computeDevice: "auto",
     language: "en",
     localOnly: false,
-    dataFolder: "C:\\Users\\you\\AppData\\Roaming\\SayAI",
+    dataFolder: "C:\\Users\\you\\AppData\\Roaming\\Boop",
     logFolder: "C:\\Users\\you\\AppData\\Local\\SayAI\\logs",
     modelFolder: "D:\\SayAI\\models",
     logLines: ["2026-12-05T10:00:00Z DEBUG perf: stream closed"],

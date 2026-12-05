@@ -90,7 +90,7 @@ describe("OverlayView", () => {
     expect(screen.getByTestId("icon-copied")).toBeInTheDocument();
   });
 
-  it("error: warning icon, message and Open SayAI", async () => {
+  it("error: warning icon, message and Open Boop", async () => {
     const onOpenMain = vi.fn();
     render(
       <OverlayView
@@ -100,7 +100,7 @@ describe("OverlayView", () => {
     );
     expect(screen.getByRole("status")).toHaveTextContent("Microphone disconnected");
     expect(screen.getByTestId("icon-error")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Open SayAI" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open Boop" }));
     expect(onOpenMain).toHaveBeenCalledTimes(1);
   });
 

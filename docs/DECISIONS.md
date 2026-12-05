@@ -71,7 +71,7 @@ Status values: **Accepted**, **Proposed** (to confirm during a spike), **Superse
 **Consequence:** `UI_SPEC.md` records which Figma frames map to which screens, and the design tokens actually used.
 
 ## ADR-016: Model folder — suggested on the roomiest non-system drive, user-configurable — Accepted (2026-12-04)
-**Decision:** Models are stored in a user-chosen folder (`settings.modelRoot`, `set_model_root`). The suggested default is `X:\Boop\models` on the local fixed, non-Windows drive with the most free space (at least 10 GB); if there is none, `%LOCALAPPDATA%\Boop\models`. On the developer's laptop this is `D:\Boop\models` (D: 120 GB free vs C: 13.5 GB).
+**Decision:** Models are stored in a user-chosen folder (`settings.modelRoot`, `set_model_root`). The suggested default is `X:\SayAI\models` on the local fixed, non-Windows drive with the most free space (at least 10 GB); if there is none, `%LOCALAPPDATA%\SayAI\models`. On the developer's laptop this is `D:\SayAI\models` (D: 120 GB free vs C: 13.5 GB).
 **Reason:** Product owner asked for models on D: with a configurable path. Picking by free space instead of hard-coding D: gives the same result here and a sensible default on other PCs (single-drive laptops, D: as a DVD drive, etc.).
 **Consequence:** A new folder is checked (absolute, a folder, writable; created if missing) before it is accepted; free space is checked per download (T-035). Changing the folder affects future downloads only — installed models keep their absolute paths (MOD-04); moving them is an explicit action (P1).
 

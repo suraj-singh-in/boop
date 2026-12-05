@@ -7,7 +7,7 @@ export const hi16 = {
     general: {
       openNoteWhenDone: "तैयार होने पर नोट खोलें",
       openNoteWhenDoneHint:
-        "नोट का ट्रांसक्रिप्शन पूरा होने पर SayAI उसे खोल देगा। बंद करने पर नोट सिर्फ़ सहेजा जाएगा।",
+        "नोट का ट्रांसक्रिप्शन पूरा होने पर Boop उसे खोल देगा। बंद करने पर नोट सिर्फ़ सहेजा जाएगा।",
     },
   },
 } satisfies DeepPartial<Messages>;

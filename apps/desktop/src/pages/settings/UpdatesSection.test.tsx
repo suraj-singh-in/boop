@@ -22,11 +22,11 @@ function renderIt() {
 describe("UpdatesSection", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("says when SayAI is up to date", async () => {
+  it("says when Boop is up to date", async () => {
     cmd.checkForUpdate.mockResolvedValue(null);
     renderIt();
     await userEvent.click(screen.getByRole("button", { name: "Check for updates" }));
-    expect(await screen.findByText("SayAI is up to date.")).toBeInTheDocument();
+    expect(await screen.findByText("Boop is up to date.")).toBeInTheDocument();
   });
 
   it("offers a newer version with notes and installs it", async () => {
@@ -37,7 +37,7 @@ describe("UpdatesSection", () => {
     });
     renderIt();
     await userEvent.click(screen.getByRole("button", { name: "Check for updates" }));
-    expect(await screen.findByText(/SayAI 0.2.0 is available/)).toBeInTheDocument();
+    expect(await screen.findByText(/Boop 0.2.0 is available/)).toBeInTheDocument();
     expect(screen.getByText("Hinglish and sound cues.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Install and restart" }));
     expect(cmd.installUpdate).toHaveBeenCalled();

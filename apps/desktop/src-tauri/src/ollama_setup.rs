@@ -224,7 +224,7 @@ pub async fn install_ollama<R: Runtime>(
     if status().await.installed {
         return Ok(status().await);
     }
-    let path = std::env::temp_dir().join("SayAI-OllamaSetup.exe");
+    let path = std::env::temp_dir().join("Boop-OllamaSetup.exe");
     let got = download_installer(&app, &path).await;
     let _ = app.emit(INSTALL_PROGRESS, progress("Installing", 0, None));
     let installed = match got {

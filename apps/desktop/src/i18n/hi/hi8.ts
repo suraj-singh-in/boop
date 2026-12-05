@@ -36,7 +36,7 @@ export const hi8 = {
       editOllama: "Ollama एडिट करें",
       claudeDescription:
         "आपकी key Windows Credential Manager में सुरक्षित रहती है। Claude का उपयोग Anthropic द्वारा बिल किया जाता है।",
-      ollamaDescription: "SayAI इस कंप्यूटर पर Ollama से बात करता है। पहले Ollama में मॉडल डाउनलोड करें।",
+      ollamaDescription: "Boop इस कंप्यूटर पर Ollama से बात करता है। पहले Ollama में मॉडल डाउनलोड करें।",
       save: "सहेजें",
       address: "पता",
       cleanupModel: "क्लीन-अप के लिए मॉडल",
@@ -47,7 +47,7 @@ export const hi8 = {
       listModelsError: "Ollama के मॉडल्स की सूची नहीं मिल सकी; मॉडल के नाम खुद लिखें।",
       discloseTitle: "{name} को टेक्स्ट भेजें?",
       thisProvider: "इस प्रोवाइडर",
-      discloseDescription: "SayAI हर ऑनलाइन AI प्रोवाइडर के लिए एक बार पूछता है।",
+      discloseDescription: "Boop हर ऑनलाइन AI प्रोवाइडर के लिए एक बार पूछता है।",
       notNow: "अभी नहीं",
       understand: "समझ गया",
       sentTo: "भेजा गया",

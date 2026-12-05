@@ -301,7 +301,7 @@ describe("SpeechSettingsPage (S14)", () => {
   it("custom words: add several at once (deduped), then remove one", async () => {
     renderPage();
     const input = await screen.findByLabelText("Add custom words");
-    expect(screen.getByText(/Names and terms SayAI should spell right/)).toBeInTheDocument();
+    expect(screen.getByText(/Names and terms Boop should spell right/)).toBeInTheDocument();
     await userEvent.type(input, "Kubernetes, sayai, Priya{Enter}");
     await waitFor(() =>
       expect(cmd.updateSettings).toHaveBeenCalledWith(

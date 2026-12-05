@@ -29,7 +29,7 @@ describe("routes (UI_SPEC §2)", () => {
     ["/settings/speech", "Speech providers"],
     ["/settings/ai", "AI"],
     ["/settings/privacy", "Privacy"],
-    ["/onboarding/welcome", "Welcome to SayAI"],
+    ["/onboarding/welcome", "Welcome to Boop"],
     ["/onboarding/mic", "Microphone"],
     ["/onboarding/hardware", "Your computer"],
     ["/onboarding/model", "Choose a model"],

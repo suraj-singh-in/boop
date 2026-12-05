@@ -32,7 +32,7 @@ export function gpuLines(hw: HardwareProfile): string[] {
 
 /** Plain-text report for "Copy diagnostics". Holds no transcript text, prompts or keys. */
 export function diagnosticsText(d: Diagnostics, hw?: HardwareProfile): string {
-  const lines = ["SayAI diagnostics", `App version: ${d.appVersion}`];
+  const lines = ["Boop diagnostics", `App version: ${d.appVersion}`];
   if (hw) {
     lines.push(`OS: ${osLine(hw)}`, `CPU: ${cpuLine(hw)}`, `RAM: ${ramLine(hw)}`);
     const gpus = gpuLines(hw);

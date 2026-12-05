@@ -56,7 +56,7 @@ pub fn check(local_only: bool, op: NetworkOp<'_>) -> Result<(), SayAIError> {
     let blocked = |provider_id: &str| {
         SayAIError::new(
             ErrorCode::LocalOnlyPolicyBlocked,
-            "Local-only mode is on, so SayAI won't send this to an online service.",
+            "Local-only mode is on, so Boop won't send this to an online service.",
         )
         .with_action(ErrorAction::UseLocal)
         .with_detail("providerId", provider_id)

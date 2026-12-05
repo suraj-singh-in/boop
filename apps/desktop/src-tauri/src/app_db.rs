@@ -22,7 +22,7 @@ fn lock(db: &Db) -> std::sync::MutexGuard<'_, Connection> {
 }
 
 /// Opens (or creates) `<dir>/sayai.db` and applies migrations. A database written by
-/// a newer SayAI is refused untouched (the caller shows the error and exits).
+/// a newer Boop is refused untouched (the caller shows the error and exits).
 pub fn open(dir: &Path) -> Result<Db, SayAIError> {
     std::fs::create_dir_all(dir).map_err(|e| {
         SayAIError::new(

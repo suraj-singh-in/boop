@@ -227,7 +227,7 @@ fn parse_response(
     let parsed: ApiResponse = serde_json::from_str(body).map_err(|_| {
         SayAIError::new(
             ErrorCode::SttProviderRejected,
-            "The provider returned a response SayAI could not read.",
+            "The provider returned a response Boop could not read.",
         )
     })?;
     let make =
@@ -435,7 +435,7 @@ mod openai_compat_tests {
             audio: vec![0.0; 16_000],
             sample_rate_hz: 16_000,
             language: Some("en".into()),
-            prompt: Some("SayAI".into()),
+            prompt: Some("Boop".into()),
             offset_ms,
         }
     }

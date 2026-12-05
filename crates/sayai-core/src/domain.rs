@@ -56,7 +56,7 @@ pub enum InsertOutcome {
     Typed,
     /// Left on the clipboard for the user to paste (blocked or failed input).
     CopiedOnly,
-    /// SayAI itself was focused; the UI shows the text instead.
+    /// Boop itself was focused; the UI shows the text instead.
     SkippedSelfFocused,
     Failed,
 }
@@ -135,7 +135,7 @@ pub struct TranscriptDocument {
 }
 
 impl TranscriptDocument {
-    /// The text SayAI shows and inserts: edited > polished > normalized.
+    /// The text Boop shows and inserts: edited > polished > normalized.
     pub fn display_text(&self) -> &str {
         self.edited_text
             .as_deref()

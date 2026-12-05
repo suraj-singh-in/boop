@@ -148,7 +148,7 @@ export function ModelPage() {
     (m) => m.artifactId === selectedId && m.status === "installed",
   );
 
-  // A finished download becomes the model SayAI uses.
+  // A finished download becomes the model Boop uses.
   const { view } = download;
   const { mutate: activateNow } = activate;
   useEffect(() => {

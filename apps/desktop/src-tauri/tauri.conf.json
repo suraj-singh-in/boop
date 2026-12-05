@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "SayAI",
+  "productName": "Boop",
   "version": "0.1.0",
   "identifier": "app.sayai.desktop",
   "build": {
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "SayAI",
+        "title": "Boop",
         "width": 1100,
         "height": 720,
         "minWidth": 800,
@@ -22,7 +22,7 @@
       },
       {
         "label": "overlay",
-        "title": "SayAI overlay",
+        "title": "Boop overlay",
         "url": "overlay.html",
         "width": 280,
         "height": 104,
@@ -53,11 +53,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "publisher": "SayAI",
-    "copyright": "Copyright © 2026 SayAI",
+    "publisher": "Boop",
+    "copyright": "Copyright © 2026 Boop",
     "category": "Productivity",
     "shortDescription": "Speak and it types — private, on-device dictation for Windows.",
-    "longDescription": "SayAI turns your speech into text in any Windows app. Hold a hotkey, speak, release. Speech recognition runs on your computer; online providers are optional.",
+    "longDescription": "Boop turns your speech into text in any Windows app. Hold a hotkey, speak, release. Speech recognition runs on your computer; online providers are optional.",
     "windows": {
       "webviewInstallMode": {
         "type": "embedBootstrapper"

@@ -8,7 +8,7 @@ export function NoticeToasts() {
     const off = onEvent("notice", (n) => toast.info(n.message));
     // T-117: a newer signed release was found at start-up.
     const offUpdate = onEvent("update_available", (u) =>
-      toast.info(`SayAI ${u.version} is available. Install it in Settings › General.`),
+      toast.info(`Boop ${u.version} is available. Install it in Settings › General.`),
     );
     return () => {
       void off.then((f) => f()).catch(() => undefined);

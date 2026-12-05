@@ -130,7 +130,7 @@ Boop stands out through:
 3. Screen 2: microphone permission and selection, with a live level meter and 3-second test.
 4. Screen 3: Boop scans hardware (locally, nothing uploaded) and shows a summary: CPU, RAM, GPU + VRAM, free disk, with "unknown" where detection failed.
 5. Screen 4: recommendation card: one recommended model plus alternatives labelled **Faster**, **More accurate**, **Smaller**, **English-only**. Each shows size, resource class, "why recommended" and warnings. A secondary option, "Use an online provider instead", is always available.
-6. User picks a destination folder (suggested default: `X:\Boop\models` on the roomiest non-system drive, e.g. `D:\Boop\models`, else `%LOCALAPPDATA%\Boop\models` — ADR-016; changeable any time in Settings). Boop checks that it is writable and has enough space.
+6. User picks a destination folder (suggested default: `X:\SayAI\models` on the roomiest non-system drive, e.g. `D:\SayAI\models`, else `%LOCALAPPDATA%\SayAI\models` — ADR-016; changeable any time in Settings). Boop checks that it is writable and has enough space.
 7. User reviews size, source host, license and checksum status, then starts the download.
 8. Progress shows percentage, speed, remaining size, cancel. Interrupted downloads resume when the server supports it.
 9. After verification, the model is activated and a test dictation is offered ("Hold Caps Lock and say: 'Boop is ready'").
@@ -297,7 +297,7 @@ Mic capture, global hotkeys, accessibility permissions and insertion differ per 
 
 - [x] Fresh install and onboarding work without an account. _(onboarding T-065..T-068, no account anywhere; installer run on a clean profile is HUMAN (T-095))_
 - [x] Hardware scan completes or degrades with clear unknowns. _(T-032/T-033/T-066)_
-- [x] Custom model folder works (including a different drive such as `D:`). _(in daily use at D:\Boop\models)_
+- [x] Custom model folder works (including a different drive such as `D:`). _(in daily use at D:\SayAI\models)_
 - [x] Download is verified and survives interruption. _(T-036 resume + SHA-256 tests; PRIV-05)_
 - [x] Local transcription works with the network disabled. _(PRIV-01 suite; Wi-Fi-off manual run is T-H04)_
 - [~] Push-to-talk inserts into Notepad, VS Code, Chrome (Gmail/Docs text areas), Word, Slack/Teams desktop. _(deferred to HUMAN T-H04: Notepad/Chrome used by the developer; Word and Slack/Teams not yet checked)_

@@ -1,7 +1,7 @@
 //! Logging (T-090): `tracing` to daily rolling files in the app's log folder, through a
 //! redaction layer that masks API keys and bearer tokens (SECURITY_PRIVACY §4).
 //!
-//! Rules for log calls anywhere in SayAI: log ids, statuses, error codes and timings —
+//! Rules for log calls anywhere in Boop: log ids, statuses, error codes and timings —
 //! never transcript text, prompts, note bodies, audio or keys. The redaction layer is
 //! defence in depth, not a licence to log secrets.
 

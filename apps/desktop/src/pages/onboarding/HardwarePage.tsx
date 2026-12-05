@@ -81,7 +81,7 @@ function HardwareCard({ card }: { card: HardwareCardView }) {
   );
 }
 
-/** S3 — what SayAI found on this PC, scanned locally (P0-02). */
+/** S3 — what Boop found on this PC, scanned locally (P0-02). */
 export function HardwarePage() {
   const navigate = useNavigate();
   const t = useT();

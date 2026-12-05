@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::error::{ErrorCode, SayAIError};
 
-/// Credential-vault service name (Windows Credential Manager "SayAI").
+/// Credential-vault service name (Windows Credential Manager "SayAI": kept after the rename to Boop so saved keys still work).
 pub const SERVICE: &str = "SayAI";
 
 /// Known key prefixes kept in the mask so users can tell keys apart.

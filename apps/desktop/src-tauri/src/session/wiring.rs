@@ -84,7 +84,7 @@ impl<R: Runtime> AppProviders<R> {
     fn local(&self, path: PathBuf) -> Result<Arc<dyn SpeechProvider>, SayAIError> {
         let _ = (&self.whisper, path);
         Ok(Arc::new(sayai_stt::MockSttProvider::new(
-            "This is a SayAI test transcript.",
+            "This is a Boop test transcript.",
         )))
     }
 }
@@ -246,7 +246,7 @@ impl<R: Runtime> HistorySink for DbHistory<R> {
     fn save(&self, s: &FinishedSession<'_>) -> Result<(), SayAIError> {
         let settings = self.app.state::<SettingsState>().get();
         save_finished(&self.db, settings.retention.history, s)?;
-        // A finished note opens in SayAI (setting, on by default).
+        // A finished note opens in Boop (setting, on by default).
         if s.mode == CaptureMode::Note && settings.ui.open_note_when_done {
             let note_id: Option<String> = {
                 let conn = self.db.lock().unwrap_or_else(|p| p.into_inner());

@@ -63,10 +63,10 @@ beforeEach(() => {
 describe("hotkeyInstruction", () => {
   it("describes hold and toggle modes with readable key names", () => {
     expect(hotkeyInstruction({ dictate: "CapsLock", mode: "hold" })).toBe(
-      'Hold Caps Lock and say: "SayAI is ready". Let go when you\'re done.',
+      'Hold Caps Lock and say: "Boop is ready". Let go when you\'re done.',
     );
     expect(hotkeyInstruction({ dictate: "Ctrl+Shift+Space", mode: "toggle" })).toBe(
-      'Press Ctrl + Shift + Space, say: "SayAI is ready", then press Ctrl + Shift + Space again.',
+      'Press Ctrl + Shift + Space, say: "Boop is ready", then press Ctrl + Shift + Space again.',
     );
   });
 });
@@ -82,8 +82,8 @@ describe("TryPage (S5)", () => {
   it("fills the result box from transcript_completed and shows success", async () => {
     renderAt("/onboarding/try");
     await screen.findByText(/Hold Caps Lock and say/);
-    act(() => emitTranscript?.({ sessionId: "s1", displayText: "SayAI is ready." }));
-    expect(screen.getByLabelText("What SayAI heard")).toHaveValue("SayAI is ready.");
+    act(() => emitTranscript?.({ sessionId: "s1", displayText: "Boop is ready." }));
+    expect(screen.getByLabelText("What Boop heard")).toHaveValue("Boop is ready.");
     expect(screen.getByRole("status")).toHaveTextContent("You're set.");
     expect(screen.getByRole("button", { name: "Finish" })).toBeInTheDocument();
   });

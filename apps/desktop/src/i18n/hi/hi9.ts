@@ -4,9 +4,9 @@ import type { DeepPartial, Messages } from "../en";
 export const hi9 = {
   onboarding: {
     try: {
-      holdInstruction: '{keys} दबाकर रखें और बोलें: "SayAI is ready"। पूरा होने पर छोड़ दें।',
-      toggleInstruction: 'दबाएं {keys}, बोलें: "SayAI is ready", फिर {keys} दोबारा दबाएं।',
-      heard: "SayAI ने जो सुना",
+      holdInstruction: '{keys} दबाकर रखें और बोलें: "Boop is ready"। पूरा होने पर छोड़ दें।',
+      toggleInstruction: 'दबाएं {keys}, बोलें: "Boop is ready", फिर {keys} दोबारा दबाएं।',
+      heard: "Boop ने जो सुना",
       placeholder: "आपके शब्द यहाँ दिखेंगे।",
       allSet: "सब तैयार है। किसी भी ऐप में इस्तेमाल करें।",
       notesConflict: "यह पहले से नोट्स के लिए इस्तेमाल हो रहा है। कोई दूसरा शॉर्टकट चुनें।",

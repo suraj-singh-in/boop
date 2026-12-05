@@ -192,7 +192,7 @@ fn parse_action(s: &str) -> Option<TextAction> {
 }
 
 /// Saved results for a transcript or note, newest first. Rows with an unknown action
-/// (from a newer SayAI) are skipped.
+/// (from a newer Boop) are skipped.
 pub fn results_for(
     conn: &Connection,
     source_type: &str,

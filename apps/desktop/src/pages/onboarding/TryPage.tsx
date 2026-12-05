@@ -15,7 +15,7 @@ import { OnboardingStep } from "./OnboardingStep";
 import { hotkeyInstruction } from "./tryText";
 import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
 
-/** S5 — try the hotkey; the text lands here because SayAI's own window has focus (P0-10). */
+/** S5 — try the hotkey; the text lands here because Boop's own window has focus (P0-10). */
 export function TryPage() {
   const navigate = useNavigate();
   const t = useT();

@@ -1,6 +1,6 @@
 /**
  * English interface text (source of truth). Other languages must have exactly the same
- * keys; `i18n.test.ts` checks it. Placeholders look like `{name}`. Keep "SayAI",
+ * keys; `i18n.test.ts` checks it. Placeholders look like `{name}`. Keep "Boop",
  * "Whisper" and key names in English in every language.
  */
 export const en = {
@@ -41,7 +41,7 @@ export const en = {
     savedSr: "(estimate vs typing at 40 wpm)",
     statsError: "Couldn't load this week's totals.",
     captureTitle: "Capture a meeting or a long thought",
-    captureBody: "Start a note and talk. SayAI writes it down while you speak, on this computer.",
+    captureBody: "Start a note and talk. Boop writes it down while you speak, on this computer.",
     newNote: "New note",
     recent: "Recent",
     loadErrorTitle: "Couldn't load history",
@@ -105,7 +105,7 @@ export const en = {
     noMatches: "No matches",
     noMatchesBody: 'No note mentions "{query}".',
     emptyTitle: "No notes yet",
-    emptyBody: "Record a meeting or a longer thought. SayAI writes it down while you talk.",
+    emptyBody: "Record a meeting or a longer thought. Boop writes it down while you talk.",
     emptyPreview: "Empty note",
   },
   models: {
@@ -215,17 +215,17 @@ export const en = {
       languageHint: "The language you speak. English-only models ignore this.",
       spokenLanguage: "Spoken language",
       appLanguage: "App language",
-      appLanguageHint: "The language of SayAI's menus and messages.",
+      appLanguageHint: "The language of Boop's menus and messages.",
       appLanguageEnglish: "English",
       appLanguageHindi: "हिन्दी (Hindi)",
       launchAtLogin: "Launch at login",
-      launchAtLoginHint: "Start SayAI in the tray when you sign in to Windows.",
+      launchAtLoginHint: "Start Boop in the tray when you sign in to Windows.",
       openNoteWhenDone: "Open notes when ready",
       openNoteWhenDoneHint:
-        "When a note finishes transcribing, SayAI opens it. Turn off to just save it.",
+        "When a note finishes transcribing, Boop opens it. Turn off to just save it.",
       closeToTray: "Close to tray",
       closeToTrayHint:
-        "Closing the window keeps SayAI running so the hotkey still works. Turn off to quit instead.",
+        "Closing the window keeps Boop running so the hotkey still works. Turn off to quit instead.",
       theme: "Theme",
       themeSystem: "Same as Windows",
       themeLight: "Light",
@@ -237,7 +237,7 @@ export const en = {
       pasting: "Pasting",
       pastingNote: "Advanced. Change these only if text doesn't appear in some app.",
       pasteMethod: "Paste method",
-      pasteMethodHint: "How SayAI puts the text into the app.",
+      pasteMethodHint: "How Boop puts the text into the app.",
       pasteDelay: "Wait before pasting (ms)",
       pasteDelayHint: "For apps that need a moment after the hotkey. 0 to 500.",
       restoreDelay: "Restore clipboard after (ms)",
@@ -312,7 +312,7 @@ export const en = {
     hook: {
       title: "Post-processing program",
       description:
-        "Advanced. SayAI runs this program with your text after every dictation. Only use a program you trust.",
+        "Advanced. Boop runs this program with your text after every dictation. Only use a program you trust.",
       runLabel: "Run my post-processing program",
       chooseFirst: "Choose a program first.",
       program: "Program",
@@ -326,8 +326,8 @@ export const en = {
     updates: {
       title: "Updates",
       check: "Check for updates",
-      upToDate: "SayAI is up to date.",
-      available: "SayAI {version} is available (you have {current}).",
+      upToDate: "Boop is up to date.",
+      available: "Boop {version} is available (you have {current}).",
       install: "Install and restart",
     },
     speech: {
@@ -365,7 +365,7 @@ export const en = {
       customPreset: "Custom (OpenAI-compatible)",
       discloseTitle: "Send audio to {name}?",
       thisProvider: "this provider",
-      discloseDescription: "SayAI asks once per online provider.",
+      discloseDescription: "Boop asks once per online provider.",
       notNow: "Not now",
       understand: "I understand",
       sentTo: "Sent to",
@@ -385,8 +385,8 @@ export const en = {
       customWordsTitle: "Custom words",
       customWordsLabel: "Add custom words",
       customWordsHint:
-        "Names and terms SayAI should spell right, like product names or colleagues. Works with local Whisper models.",
-      customWordsPlaceholder: "SayAI, Kubernetes, Priya",
+        "Names and terms Boop should spell right, like product names or colleagues. Works with local Whisper models.",
+      customWordsPlaceholder: "Boop, Kubernetes, Priya",
       customWordsAdd: "Add",
       removeWord: "Remove {word}",
       wordsTooLong: "Words can be at most {max} characters. {skipped}",
@@ -433,7 +433,7 @@ export const en = {
       editOllama: "Edit Ollama",
       claudeDescription:
         "Your key is stored in Windows Credential Manager. Claude use is billed by Anthropic.",
-      ollamaDescription: "SayAI talks to Ollama on this computer. Pull models with Ollama first.",
+      ollamaDescription: "Boop talks to Ollama on this computer. Pull models with Ollama first.",
       save: "Save",
       address: "Address",
       cleanupModel: "Model for clean-up",
@@ -444,7 +444,7 @@ export const en = {
       listModelsError: "Couldn't list Ollama's models; type the model names instead.",
       discloseTitle: "Send text to {name}?",
       thisProvider: "this provider",
-      discloseDescription: "SayAI asks once per online AI provider.",
+      discloseDescription: "Boop asks once per online AI provider.",
       notNow: "Not now",
       understand: "I understand",
       sentTo: "Sent to",
@@ -507,7 +507,7 @@ export const en = {
       skip: "Skip for now",
     },
     welcome: {
-      title: "Welcome to SayAI",
+      title: "Welcome to Boop",
       description: "Hold a key, speak, and your words appear wherever you are typing.",
       intro: "Your voice stays on this computer unless you choose an online provider.",
       localTitle: "On this computer (default)",
@@ -515,19 +515,19 @@ export const en = {
         "Speech is turned into text by a model on this PC. Works offline. No account needed.",
       onlineTitle: "Online provider (optional)",
       onlineBody:
-        "You can add your own key for a service such as Groq or OpenAI later. Audio is then sent to that service, and SayAI always shows when that happens.",
+        "You can add your own key for a service such as Groq or OpenAI later. Audio is then sent to that service, and Boop always shows when that happens.",
       getStarted: "Get started",
     },
     mic: {
       title: "Microphone",
-      description: "Pick the microphone SayAI should listen to.",
+      description: "Pick the microphone Boop should listen to.",
     },
     hardware: {
       title: "Your computer",
-      description: "SayAI checked this PC to suggest a model. Nothing was uploaded.",
+      description: "Boop checked this PC to suggest a model. Nothing was uploaded.",
       scanAgain: "Scan again",
       loadErrorTitle: "Couldn't scan this computer",
-      loadErrorBody: "{error} You can continue; SayAI will suggest a small model.",
+      loadErrorBody: "{error} You can continue; Boop will suggest a small model.",
     },
     model: {
       title: "Choose a model",
@@ -564,9 +564,9 @@ export const en = {
       description: "Your words go wherever you are typing. Here, they appear below.",
       finish: "Finish",
       finishWithout: "Finish without trying",
-      holdInstruction: 'Hold {keys} and say: "SayAI is ready". Let go when you\'re done.',
-      toggleInstruction: 'Press {keys}, say: "SayAI is ready", then press {keys} again.',
-      heard: "What SayAI heard",
+      holdInstruction: 'Hold {keys} and say: "Boop is ready". Let go when you\'re done.',
+      toggleInstruction: 'Press {keys}, say: "Boop is ready", then press {keys} again.',
+      heard: "What Boop heard",
       placeholder: "Your words will appear here.",
       allSet: "You're set. Use it in any app.",
       notesConflict: "Already used for notes. Pick another shortcut.",
@@ -607,7 +607,7 @@ export const en = {
     inserted: "Inserted",
     copied: "Copied — press Ctrl+V",
     error: "Something went wrong",
-    openSayAI: "Open SayAI",
+    openSayAI: "Open Boop",
     cancel: "Cancel",
     pause: "Pause",
     resume: "Resume",
@@ -690,7 +690,7 @@ export const en = {
   },
   downloadConfirm: {
     title: "Download {name}?",
-    description: "SayAI downloads the model once; after that it works offline.",
+    description: "Boop downloads the model once; after that it works offline.",
     size: "Size",
     folder: "Folder",
     source: "Source",
@@ -756,7 +756,7 @@ export const en = {
     },
     MODEL_ROOT_NOT_WRITABLE: {
       short: "Folder not writable",
-      text: "SayAI can't write to that folder. Choose another folder.",
+      text: "Boop can't write to that folder. Choose another folder.",
     },
     INVALID_PATH: {
       short: "Can't use that location",
@@ -772,7 +772,7 @@ export const en = {
     },
     CATALOGUE_INVALID: {
       short: "Model list damaged",
-      text: "The model list in this version of SayAI is damaged. Reinstall SayAI.",
+      text: "The model list in this version of Boop is damaged. Reinstall Boop.",
     },
     SETTINGS_INVALID: {
       short: "Setting not saved",
@@ -812,7 +812,7 @@ export const en = {
     },
     TEXT_INSERTION_SELF_FOCUSED: {
       short: "Saved to History",
-      text: "SayAI was in front, so the text wasn't pasted. It's in History.",
+      text: "Boop was in front, so the text wasn't pasted. It's in History.",
     },
     CLOUD_PROVIDER_AUTH_FAILED: {
       short: "API key rejected",
@@ -840,11 +840,11 @@ export const en = {
     },
     DB_ERROR: {
       short: "Couldn't save",
-      text: "SayAI couldn't read or save its data. Try again; if it keeps happening, restart SayAI.",
+      text: "Boop couldn't read or save its data. Try again; if it keeps happening, restart Boop.",
     },
     INTERNAL: {
       short: "Something went wrong",
-      text: "Something went wrong. Try again; if it keeps happening, restart SayAI.",
+      text: "Something went wrong. Try again; if it keeps happening, restart Boop.",
     },
   },
   micCheck: {

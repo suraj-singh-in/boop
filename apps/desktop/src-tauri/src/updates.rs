@@ -47,7 +47,7 @@ pub fn is_configured(plugins: &serde_json::Value) -> bool {
 fn not_set_up() -> SayAIError {
     SayAIError::new(
         ErrorCode::Internal,
-        "Updates aren't set up in this build. Download new versions from the SayAI website.",
+        "Updates aren't set up in this build. Download new versions from the Boop website.",
     )
 }
 
@@ -91,12 +91,12 @@ pub async fn check_for_update<R: Runtime>(
     Ok(find(&app).await?.as_ref().map(info))
 }
 
-/// Downloads, verifies the signature, installs and restarts SayAI.
+/// Downloads, verifies the signature, installs and restarts Boop.
 #[tauri::command]
 pub async fn install_update<R: Runtime>(app: AppHandle<R>) -> Result<(), SayAIError> {
     let update = find(&app)
         .await?
-        .ok_or_else(|| SayAIError::new(ErrorCode::Internal, "SayAI is already up to date."))?;
+        .ok_or_else(|| SayAIError::new(ErrorCode::Internal, "Boop is already up to date."))?;
     tracing::info!(target: "update", version = %update.version, "installing update");
     update
         .download_and_install(|_, _| {}, || {})

@@ -1,5 +1,5 @@
-/* SayAI design tokens (T-002). Neutrals, type scale, spacing and radii follow the Figma
-   reference (values read from the file, see UI_SPEC §4); the primary colour is SayAI's own
+/* Boop design tokens (T-002). Neutrals, type scale, spacing and radii follow the Figma
+   reference (values read from the file, see UI_SPEC §4); the primary colour is Boop's own
    (teal, ADR-014). Tailwind utilities read these (bg-surface, text-text-muted, rounded-card…);
    dark mode overrides the same variables at runtime. */
 @theme {
@@ -19,7 +19,7 @@
   /* highlight card (reference) */
   --color-highlight: #ffffe8;
   --color-highlight-border: #e0e0ca;
-  /* SayAI brand (own) */
+  /* Boop brand (own) */
   --color-primary: #0f766e;
   --color-on-primary: #ffffff;
   --color-strong: #2b2830; /* dark neutral buttons ("Start now") */

@@ -95,7 +95,7 @@ pub fn migrate(conn: &mut Connection, migrations: &[Migration]) -> Result<u32, S
     if db_version > app_version {
         return Err(SayAIError::new(
             ErrorCode::DbError,
-            "This database was created by a newer SayAI. Update SayAI to open it.",
+            "This database was created by a newer Boop. Update Boop to open it.",
         )
         .with_detail("dbVersion", db_version)
         .with_detail("appVersion", app_version));
@@ -234,7 +234,7 @@ mod tests {
         migrate(&mut conn, &[M1, M2]).unwrap();
         let err = migrate(&mut conn, &[M1]).unwrap_err();
         assert_eq!(err.code, ErrorCode::DbError);
-        assert!(err.message.contains("newer SayAI"));
+        assert!(err.message.contains("newer Boop"));
         assert_eq!(err.details.get("dbVersion"), Some(&2.into()));
         assert_eq!(err.details.get("appVersion"), Some(&1.into()));
         assert_eq!(current_version(&conn).unwrap(), 2);

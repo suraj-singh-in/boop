@@ -138,10 +138,10 @@ pub fn tray_state_for(status: CaptureStatus) -> TrayState {
 /// Tooltip text for a tray state.
 pub fn tooltip(state: TrayState) -> &'static str {
     match state {
-        TrayState::Idle => "SayAI",
-        TrayState::Recording => "SayAI — listening",
-        TrayState::Processing => "SayAI — transcribing",
-        TrayState::Error => "SayAI — needs attention",
+        TrayState::Idle => "Boop",
+        TrayState::Recording => "Boop — listening",
+        TrayState::Processing => "Boop — transcribing",
+        TrayState::Error => "Boop — needs attention",
     }
 }
 
@@ -207,7 +207,7 @@ pub fn build_tray<R: Runtime>(
 }
 
 fn build_menu<R: Runtime>(app: &AppHandle<R>, local_only: bool) -> tauri::Result<Menu<R>> {
-    let open = MenuItem::with_id(app, menu_id::OPEN, "Open SayAI", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, menu_id::OPEN, "Open Boop", true, None::<&str>)?;
     let new_note = MenuItem::with_id(app, menu_id::NEW_NOTE, "New note", true, None::<&str>)?;
     let local = CheckMenuItem::with_id(
         app,
@@ -356,10 +356,10 @@ mod tests {
 
     #[test]
     fn tooltips() {
-        assert_eq!(tooltip(TrayState::Idle), "SayAI");
-        assert_eq!(tooltip(TrayState::Recording), "SayAI — listening");
-        assert_eq!(tooltip(TrayState::Processing), "SayAI — transcribing");
-        assert_eq!(tooltip(TrayState::Error), "SayAI — needs attention");
+        assert_eq!(tooltip(TrayState::Idle), "Boop");
+        assert_eq!(tooltip(TrayState::Recording), "Boop — listening");
+        assert_eq!(tooltip(TrayState::Processing), "Boop — transcribing");
+        assert_eq!(tooltip(TrayState::Error), "Boop — needs attention");
     }
 
     #[test]

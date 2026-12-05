@@ -4,7 +4,7 @@ import { useT } from "@/i18n";
 import { Button } from "@/components/ui/Button";
 import { OnboardingStep } from "./OnboardingStep";
 
-/** S1 — what SayAI does and where your voice goes (P0-01). */
+/** S1 — what Boop does and where your voice goes (P0-01). */
 export function WelcomePage() {
   const t = useT();
   const navigate = useNavigate();

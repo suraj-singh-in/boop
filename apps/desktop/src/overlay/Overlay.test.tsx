@@ -120,7 +120,7 @@ describe("Overlay", () => {
     expect(screen.getByTestId("idle-bar")).toBeInTheDocument();
   });
 
-  it("error stays visible and exposes Open SayAI", () => {
+  it("error stays visible and exposes Open Boop", () => {
     vi.useFakeTimers();
     render(<Overlay />);
     fire("insertion_result", {
@@ -135,7 +135,7 @@ describe("Overlay", () => {
     });
     act(() => void vi.advanceTimersByTime(5000));
     expect(screen.getByRole("status")).toHaveTextContent("Couldn't paste here");
-    expect(screen.getByRole("button", { name: "Open SayAI" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Boop" })).toBeInTheDocument();
   });
 
   it("clock ticks once a second while listening", () => {

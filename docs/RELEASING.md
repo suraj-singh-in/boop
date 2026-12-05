@@ -23,7 +23,7 @@ WiX 3.14) from GitHub into `%LOCALAPPDATA%\tauri`. If that download times out
 
 - Installs to `%LOCALAPPDATA%\Programs\Boop` (NSIS) with Start-menu entry and uninstaller.
 - "Launch at login" is a switch in Settings › General (off by default).
-- Uninstall removes the program. Models stay in the model folder (default `D:\Boop\models`,
+- Uninstall removes the program. Models stay in the model folder (default `D:\SayAI\models`,
   outside the install folder). The NSIS uninstaller offers "Delete the application data"
   (unticked by default), which removes settings and history from `%APPDATA%\app.sayai.desktop`.
 

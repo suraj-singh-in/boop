@@ -22,7 +22,7 @@ import { hi19 } from "./hi/hi19";
 /**
  * Hindi interface text, split by screen so each part can be translated on its own (T-116).
  * Same keys as `en.ts`; parts may share a top-level group, so they are merged deeply.
- * Keep "SayAI", "Whisper" and key names in English.
+ * Keep "Boop", "Whisper" and key names in English.
  */
 export const hi = mergeDeep(
   hi1,

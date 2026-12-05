@@ -1,4 +1,4 @@
-/** Interface languages SayAI ships (T-115). Stored as `ui.appLanguage`. */
+/** Interface languages Boop ships (T-115). Stored as `ui.appLanguage`. */
 export type Language = "en" | "hi";
 
 export const LANGUAGE_CODES: readonly Language[] = ["en", "hi"];

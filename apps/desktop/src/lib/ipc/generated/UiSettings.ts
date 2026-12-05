@@ -12,6 +12,6 @@ onboardingCompleted: boolean,
  */
 appLanguage: string, 
 /**
- * When a note finishes transcribing, bring SayAI forward with the note open.
+ * When a note finishes transcribing, bring Boop forward with the note open.
  */
 openNoteWhenDone: boolean, };

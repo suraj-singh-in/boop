@@ -79,7 +79,7 @@ pub fn update_settings(
     Ok(next)
 }
 
-/// Adds or removes SayAI from the apps Windows starts at sign-in.
+/// Adds or removes Boop from the apps Windows starts at sign-in.
 pub fn apply_launch_at_login(app: &AppHandle, enabled: bool) -> Result<(), SayAIError> {
     use tauri_plugin_autostart::ManagerExt;
     let launcher = app.autolaunch();

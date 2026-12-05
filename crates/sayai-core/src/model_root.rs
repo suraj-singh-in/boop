@@ -30,7 +30,7 @@ pub struct DriveInfo {
 pub struct ModelRootInfo {
     /// Folder models are downloaded to now.
     pub current: String,
-    /// What SayAI would pick on this computer.
+    /// What Boop would pick on this computer.
     pub suggested: String,
     /// Free space where `current` lives, if known.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -6,7 +6,7 @@ const SRC = resolve(__dirname, "..");
 
 /** Words that are the same in every language (brand and product names, units). */
 const ALLOWED = new Set([
-  "SayAI",
+  "Boop",
   "Whisper",
   "Ollama",
   "Claude",
@@ -103,7 +103,7 @@ describe("no hard-coded UI text in pages and features", () => {
 
   it("flags text and attributes (sanity check of the scanner)", () => {
     expect(isUserText("Save")).toBe(true);
-    expect(isUserText("SayAI")).toBe(false);
+    expect(isUserText("Boop")).toBe(false);
     expect(isUserText("Whisper · GPU")).toBe(false);
     expect(isUserText("×")).toBe(false);
     expect(isUserText("https://example.com/v1")).toBe(false);
