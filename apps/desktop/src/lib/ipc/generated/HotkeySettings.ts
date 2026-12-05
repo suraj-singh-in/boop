@@ -3,8 +3,9 @@ import type { HotkeyMode } from "./HotkeyMode";
 
 export type HotkeySettings = { dictate: string, note?: string, 
 /**
- * Command mode: hold this key combination and say what to do with the selected
- * text ("make this shorter"). `None` turns it off. Missing in older settings means
- * the default, so existing installs get the feature too.
+ * Command mode: hold this key (default Ctrl alone) and speak. With text selected
+ * the instruction edits it ("make this shorter"); with nothing selected it controls
+ * the computer ("open Chrome", ADR-020). `None` turns it off. Missing in older
+ * settings means the default, so existing installs get the feature too.
  */
 command: string | null, mode: HotkeyMode, holdMs?: number, };
