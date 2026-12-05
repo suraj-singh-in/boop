@@ -4,6 +4,7 @@
  * and compared with Figma. Never part of the desktop app: main.tsx loads this module
  * only in dev builds without `__TAURI_INTERNALS__`.
  */
+import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 
@@ -11,6 +12,9 @@ const now = Date.now();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
 const GiB = 1024 ** 3;
 const MiB = 1024 ** 2;
+
+/** Preview state for the Ollama set-up card: starts uninstalled so the install flow shows. */
+const ollama = { installed: false, running: false, models: [] as string[] };
 
 const settings: AppSettings = {
   localOnly: false,
@@ -282,6 +286,37 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
     logLines: ["2026-12-05T10:00:00Z DEBUG perf: stream closed"],
   }),
   open_folder: () => null,
+  ollama_status: () => ({ ...ollama }),
+  suggest_ai_model: () => ({
+    model: "gemma3:4b",
+    sizeMb: 3300,
+    reason: "Good quality for summaries and clean-up, and your graphics card can run it.",
+  }),
+  install_ollama: async () => {
+    for (let i = 1; i <= 4; i++) {
+      await emit("ollama_install_progress", {
+        status: "Downloading",
+        completed: i * 200 * MiB,
+        total: 800 * MiB,
+      });
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    ollama.installed = true;
+    ollama.running = true;
+    return { ...ollama };
+  },
+  pull_ollama_model: async (a) => {
+    for (let i = 1; i <= 4; i++) {
+      await emit("ollama_pull_progress", {
+        status: "pulling",
+        completed: i * 800 * MiB,
+        total: 3200 * MiB,
+      });
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    ollama.models.push(String(a.name));
+    return null;
+  },
   get_hardware_profile: () => ({
     scannedAt: ago(5),
     os: { family: "windows", version: known("11", "Windows"), arch: "x86_64" },

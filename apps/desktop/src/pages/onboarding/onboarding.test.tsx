@@ -76,7 +76,7 @@ describe("WelcomePage (S1)", () => {
   it("explains local vs online and goes to the mic step", async () => {
     const { router } = renderAt("/onboarding/welcome", <WelcomePage />);
     expect(screen.getByRole("heading", { level: 1, name: "Welcome to SayAI" })).toBeInTheDocument();
-    expect(screen.getByText("Step 1 of 5")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
     expect(
       screen.getByText("Your voice stays on this computer unless you choose an online provider."),
     ).toBeInTheDocument();

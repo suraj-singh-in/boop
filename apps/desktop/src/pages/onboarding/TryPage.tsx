@@ -50,12 +50,12 @@ export function TryPage() {
 
   return (
     <OnboardingStep
-      step={5}
+      step={6}
       title={t("onboarding.try.title")}
       description={t("onboarding.try.description")}
       footer={
         <>
-          <Button variant="ghost" onClick={() => void navigate("/onboarding/model")}>
+          <Button variant="ghost" onClick={() => void navigate("/onboarding/ai")}>
             {t("onboarding.back")}
           </Button>
           <Button loading={save.isPending} onClick={finish}>

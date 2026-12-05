@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { useT } from "@/i18n";
 
-export const ONBOARDING_STEPS = 5;
+export const ONBOARDING_STEPS = 6;
 
 export interface OnboardingStepProps {
   /** 1-based step number. */
@@ -14,7 +14,7 @@ export interface OnboardingStepProps {
   footer: ReactNode;
 }
 
-/** Shared layout for the five onboarding cards: step counter, title, body, footer. */
+/** Shared layout for the six onboarding cards: step counter, title, body, footer. */
 export function OnboardingStep({
   step,
   title,

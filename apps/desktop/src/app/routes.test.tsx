@@ -33,6 +33,7 @@ describe("routes (UI_SPEC §2)", () => {
     ["/onboarding/mic", "Microphone"],
     ["/onboarding/hardware", "Your computer"],
     ["/onboarding/model", "Choose a model"],
+    ["/onboarding/ai", "AI features"],
     ["/onboarding/try", "Try it"],
   ])("%s shows %s", (path, title) => {
     renderAt(path);

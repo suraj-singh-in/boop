@@ -26,12 +26,16 @@ import type { AiModelInfo } from "@/lib/ipc/generated/AiModelInfo";
 import type { AiProviderInfo } from "@/lib/ipc/generated/AiProviderInfo";
 import type { AiProviderInput } from "@/lib/ipc/generated/AiProviderInput";
 import type { AiResult } from "@/lib/ipc/generated/AiResult";
+import type { AiModelSuggestion } from "@/lib/ipc/generated/AiModelSuggestion";
+import type { OllamaStatus } from "@/lib/ipc/generated/OllamaStatus";
 import type { RunTextActionArgs } from "@/lib/ipc/generated/RunTextActionArgs";
 import { SayAIErrorException, toSayAIError } from "@/lib/ipc/errors";
 
 // Generated from sayai-core (ts-rs); re-exported so pages import command types from one place.
 export type {
   AiModelInfo,
+  AiModelSuggestion,
+  OllamaStatus,
   AiProviderInfo,
   AiProviderInput,
   AiResult,
@@ -379,6 +383,24 @@ export function testAiProvider(id: string): Promise<void> {
 
 export function listAiModels(id: string): Promise<AiModelInfo[]> {
   return call("list_ai_models", { id });
+}
+
+// Ollama set-up (installer download and model pull report ollama_*_progress events).
+export function ollamaStatus(): Promise<OllamaStatus> {
+  return call("ollama_status");
+}
+
+export function installOllama(): Promise<OllamaStatus> {
+  return call("install_ollama");
+}
+
+export function pullOllamaModel(name: string): Promise<void> {
+  return call("pull_ollama_model", { name });
+}
+
+/** A small model that fits this computer's memory and graphics card. */
+export function suggestAiModel(): Promise<AiModelSuggestion> {
+  return call("suggest_ai_model");
 }
 
 /** Starts an action; output arrives as ai_delta, then ai_completed or ai_failed. */

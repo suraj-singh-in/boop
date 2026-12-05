@@ -21,6 +21,7 @@ pub mod model_manager;
 pub mod model_root;
 pub mod models;
 pub mod notes_commands;
+pub mod ollama_setup;
 pub mod overlay;
 pub mod policy;
 pub mod session;
@@ -125,6 +126,10 @@ pub fn run() {
             hardware::get_hardware_profile,
             hardware::rescan_hardware,
             hardware::list_gpus,
+            ollama_setup::ollama_status,
+            ollama_setup::install_ollama,
+            ollama_setup::pull_ollama_model,
+            ollama_setup::suggest_ai_model,
             model_root::get_model_root,
             model_root::set_model_root,
             model_root::open_model_folder,

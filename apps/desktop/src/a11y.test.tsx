@@ -28,6 +28,7 @@ const PAGES = [
   "/onboarding/mic",
   "/onboarding/hardware",
   "/onboarding/model",
+  "/onboarding/ai",
   "/onboarding/try",
 ];
 

@@ -8,58 +8,24 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/Input";
-import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import {
   acceptAiDisclosure,
   deleteAiProvider,
-  listAiModels,
   listAiProviders,
-  saveAiProvider,
   selectAiProvider,
   testAiProvider,
   type AiProviderInfo,
 } from "@/lib/ipc/commands";
 import { useLanguage, useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
-import {
-  aiFormError,
-  aiFormFrom,
-  claudeForm,
-  polishWarning,
-  toAiInput,
-  type AiForm,
-} from "./aiSettings";
+import { aiFormFrom, claudeForm, polishWarning, type AiForm } from "./aiSettings";
+import { OllamaSetupCard } from "@/features/ai/OllamaSetupCard";
+import { AiProviderDialog } from "./AiProviderDialog";
 import { SettingsTabs } from "./SettingsTabs";
 import { useSettings } from "./useSettings";
-
-function ModelField({
-  label,
-  value,
-  onChange,
-  models,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  models: string[] | undefined;
-}) {
-  if (models && models.length > 0) {
-    const options = models.includes(value) || !value ? models : [value, ...models];
-    return (
-      <Select
-        label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        options={options.map((m) => ({ value: m, label: m }))}
-      />
-    );
-  }
-  return <Input label={label} mono value={value} onChange={(e) => onChange(e.target.value)} />;
-}
 
 /** S15 — AI providers (Ollama, Claude), default provider and Auto-polish. */
 export function AiSettingsPage() {
@@ -69,27 +35,11 @@ export function AiSettingsPage() {
   const { query: settings, save: saveSettings } = useSettings();
   const providers = useQuery({ queryKey: AI_PROVIDERS_KEY, queryFn: listAiProviders });
   const [form, setForm] = useState<AiForm | null>(null);
-  const [showErr, setShowErr] = useState(false);
   const [disclose, setDisclose] = useState<{ p: AiProviderInfo; then: () => void } | null>(null);
   const [status, setStatus] = useState<Record<string, "ok" | string>>({});
   const [toRemove, setToRemove] = useState<AiProviderInfo | null>(null);
 
-  const formModels = useQuery({
-    queryKey: ["ai-models", form?.id ?? ""],
-    queryFn: () => listAiModels(form?.id ?? ""),
-    enabled: Boolean(form?.id) && form?.kind === "openai_compatible_chat",
-    retry: false,
-  });
-
   const refresh = () => void queryClient.invalidateQueries({ queryKey: AI_PROVIDERS_KEY });
-  const save = useMutation({
-    mutationFn: (f: AiForm) => saveAiProvider(toAiInput(f)),
-    onSuccess: () => {
-      setForm(null);
-      refresh();
-      toast.success(t("settings.ai.saved"));
-    },
-  });
   const test = useMutation({
     mutationFn: (id: string) => testAiProvider(id),
     onSuccess: (_r, id) => setStatus((s) => ({ ...s, [id]: "ok" })),
@@ -147,7 +97,6 @@ export function AiSettingsPage() {
     else apply();
   };
 
-  const fe = form ? aiFormError(form, lang) : null;
   let body;
   if (providers.isPending || settings.isPending) {
     body = <Skeleton height={200} />;
@@ -233,7 +182,6 @@ export function AiSettingsPage() {
                     size="sm"
                     aria-label={t("settings.ai.editLabel", { name: p.displayName })}
                     onClick={() => {
-                      setShowErr(false);
                       setForm(aiFormFrom(p));
                     }}
                   >
@@ -306,7 +254,6 @@ export function AiSettingsPage() {
             <Button
               icon={<Plus className="h-4 w-4" />}
               onClick={() => {
-                setShowErr(false);
                 setForm(claudeForm());
               }}
             >
@@ -320,86 +267,19 @@ export function AiSettingsPage() {
           {t("settings.ai.localOnlyNotice")}
         </p>
       )}
+      <OllamaSetupCard className="mb-6" />
       {body}
 
-      <Dialog
-        open={form !== null}
-        onOpenChange={(o) => !o && setForm(null)}
-        title={
-          form?.kind === "anthropic"
-            ? form.id
-              ? t("settings.ai.editClaude")
-              : t("settings.ai.addClaudeTitle")
-            : t("settings.ai.editOllama")
-        }
-        description={
-          form?.kind === "anthropic"
-            ? t("settings.ai.claudeDescription")
-            : t("settings.ai.ollamaDescription")
-        }
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setForm(null)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              loading={save.isPending}
-              onClick={() => {
-                setShowErr(true);
-                if (form && !fe) save.mutate(form);
-              }}
-            >
-              {t("settings.ai.save")}
-            </Button>
-          </>
-        }
-      >
-        {form && (
-          <div className="flex flex-col gap-3">
-            {form.kind === "openai_compatible_chat" && (
-              <Input
-                label={t("settings.ai.address")}
-                mono
-                value={form.baseUrl}
-                onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
-              />
-            )}
-            <ModelField
-              label={t("settings.ai.cleanupModel")}
-              value={form.cleanupModel}
-              onChange={(v) => setForm({ ...form, cleanupModel: v })}
-              models={formModels.data?.map((m) => m.id)}
-            />
-            <ModelField
-              label={t("settings.ai.generalModel")}
-              value={form.generalModel}
-              onChange={(v) => setForm({ ...form, generalModel: v })}
-              models={formModels.data?.map((m) => m.id)}
-            />
-            {form.kind === "anthropic" && (
-              <PasswordInput
-                label={t("settings.ai.claudeKey")}
-                value={form.apiKey}
-                hint={form.id ? t("settings.ai.keepKeyHint") : t("settings.ai.newKeyHint")}
-                onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
-              />
-            )}
-            {formModels.isError && (
-              <p className="text-sm text-text-muted">{t("settings.ai.listModelsError")}</p>
-            )}
-            {showErr && fe && (
-              <p role="alert" className="text-sm text-danger">
-                {fe}
-              </p>
-            )}
-            {save.isError && (
-              <p role="alert" className="text-sm text-danger">
-                {errorMessage(save.error)}
-              </p>
-            )}
-          </div>
-        )}
-      </Dialog>
+      <AiProviderDialog
+        form={form}
+        onChange={setForm}
+        onClose={() => setForm(null)}
+        onSaved={() => {
+          setForm(null);
+          refresh();
+          toast.success(t("settings.ai.saved"));
+        }}
+      />
 
       <Dialog
         open={disclose !== null}

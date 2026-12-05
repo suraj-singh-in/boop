@@ -169,7 +169,7 @@ export function ModelPage() {
       <Button
         variant="ghost"
         className="mr-auto"
-        onClick={() => void navigate("/onboarding/try")}
+        onClick={() => void navigate("/onboarding/ai")}
         disabled={busy}
       >
         {t("onboarding.model.skip")}
@@ -177,7 +177,7 @@ export function ModelPage() {
       <Button variant="ghost" onClick={() => void navigate("/onboarding/hardware")} disabled={busy}>
         {t("onboarding.back")}
       </Button>
-      <Button onClick={() => void navigate("/onboarding/try")} disabled={!ready && !anyActive}>
+      <Button onClick={() => void navigate("/onboarding/ai")} disabled={!ready && !anyActive}>
         {t("onboarding.continue")}
       </Button>
     </>

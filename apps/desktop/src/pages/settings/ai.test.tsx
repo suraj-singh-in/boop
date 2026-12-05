@@ -19,8 +19,13 @@ const cmd = vi.hoisted(() => ({
   selectAiProvider: vi.fn<(id: string) => Promise<void>>(),
   testAiProvider: vi.fn<(id: string) => Promise<void>>(),
   listAiModels: vi.fn<(id: string) => Promise<AiModelInfo[]>>(),
+  ollamaStatus: vi.fn(),
+  installOllama: vi.fn(),
+  pullOllamaModel: vi.fn(),
+  suggestAiModel: vi.fn(),
 }));
 vi.mock("@/lib/ipc/commands", () => cmd);
+vi.mock("@/lib/ipc/events", () => ({ onEvent: () => Promise.resolve(() => undefined) }));
 
 const OLLAMA: AiProviderInfo = {
   id: "ollama",
@@ -73,6 +78,7 @@ beforeEach(() => {
   cmd.getSettings.mockResolvedValue(SETTINGS);
   cmd.updateSettings.mockImplementation((s) => Promise.resolve(s));
   cmd.listAiProviders.mockResolvedValue([OLLAMA]);
+  cmd.ollamaStatus.mockResolvedValue({ installed: false, running: false, models: [] });
   cmd.saveAiProvider.mockImplementation((i) =>
     Promise.resolve({ ...CLAUDE, ...i } as AiProviderInfo),
   );
@@ -111,6 +117,12 @@ describe("aiSettings helpers", () => {
 });
 
 describe("AiSettingsPage (S15)", () => {
+  it("shows the Ollama set-up card above the provider list", async () => {
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Install Ollama" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Local AI (Ollama)" })).toBeInTheDocument();
+  });
+
   it("shows Ollama with its models and checks whether it is running", async () => {
     renderPage();
     const o = await screen.findByRole("listitem", { name: "Ollama (this computer)" });

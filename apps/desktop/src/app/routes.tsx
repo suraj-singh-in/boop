@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import { OnboardingFrame, Shell } from "@/app/Shell";
 import { HardwarePage } from "@/pages/onboarding/HardwarePage";
+import { AiPage } from "@/pages/onboarding/AiPage";
 import { ModelPage } from "@/pages/onboarding/ModelPage";
 import { TryPage } from "@/pages/onboarding/TryPage";
 import { OnboardingGate } from "@/app/OnboardingGate";
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: "mic", element: <MicPage /> },
       { path: "hardware", element: <HardwarePage /> },
       { path: "model", element: <ModelPage /> },
+      { path: "ai", element: <AiPage /> },
       { path: "try", element: <TryPage /> },
     ],
   },

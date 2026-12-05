@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { AiCompleted } from "@/lib/ipc/generated/AiCompleted";
 import type { AiDelta } from "@/lib/ipc/generated/AiDelta";
 import type { AiFailed } from "@/lib/ipc/generated/AiFailed";
+import type { OllamaProgress } from "@/lib/ipc/generated/OllamaProgress";
 import type { Notice } from "@/lib/ipc/generated/Notice";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { AudioLevel } from "@/lib/ipc/generated/AudioLevel";
@@ -33,6 +34,10 @@ export interface EventMap {
   /** A newer signed release exists (start-up check, T-117). */
   /** A note finished: open it (payload: note id). */
   open_note: string;
+  /** Ollama installer download / install steps. */
+  ollama_install_progress: OllamaProgress;
+  /** Ollama model download progress. */
+  ollama_pull_progress: OllamaProgress;
   /** The cursor entered/left the overlay mini bar. */
   overlay_hover: boolean;
   update_available: { version: string; currentVersion: string; notes?: string | null };

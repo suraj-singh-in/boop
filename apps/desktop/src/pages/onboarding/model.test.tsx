@@ -254,7 +254,7 @@ describe("ModelPage (S4)", () => {
     await waitFor(() => expect(cmd.activateModel).toHaveBeenCalledWith("whisper-small-en"));
     expect(await screen.findByText("Whisper Small (EN) is ready.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(router.state.location.pathname).toBe("/onboarding/try");
+    expect(router.state.location.pathname).toBe("/onboarding/ai");
   });
 
   it("cancel pauses with Resume, which downloads again", async () => {
@@ -382,6 +382,6 @@ describe("ModelPage (S4)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("radio", { name: /Whisper Small \(EN\)/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Skip for now" }));
-    expect(router.state.location.pathname).toBe("/onboarding/try");
+    expect(router.state.location.pathname).toBe("/onboarding/ai");
   });
 });
