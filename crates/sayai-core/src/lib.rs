@@ -31,6 +31,7 @@ pub mod secrets;
 pub mod settings;
 pub mod trigger;
 pub mod vad;
+pub mod voice_control;
 pub mod wav;
 
 /// Crate name, used in diagnostics.

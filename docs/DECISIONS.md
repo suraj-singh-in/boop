@@ -122,3 +122,17 @@ for English on CPU-only machines; Hindi/Hinglish keep using multilingual Whisper
 the exe (installer resources, like the VC++ runtime). Model is several files (encoder, decoder,
 joiner, tokens) — the catalogue/downloader supports multi-file artifacts. Licence attribution for
 the model appears on the Models page. Custom words map to sherpa-onnx hotwords where supported.
+
+## ADR-020 — Voice control of the computer in Command mode (T-160), 2026-12-06
+
+**Context:** The developer asked that holding Ctrl with nothing selected controls the computer by voice ("Open Chrome", "press Enter", "scroll down"), for people who can't use a keyboard, on Windows and macOS. The MVP non-goals ruled out "autonomous shell or app control"; this is a deliberate scope change by the developer.
+
+**Decision:**
+- **Trigger:** hold Ctrl alone (0.5 s; the hold is cancelled if any other key is pressed, before or after it qualifies, so Ctrl shortcuts keep working). Text selected → edit it with AI (T-150). Nothing selected → voice control.
+- **Vocabulary:** a fixed set of `ComputerAction`s (`sayai_core::voice_control`): open app, press key/combination, type text, scroll, mouse click, named shortcuts (copy, new tab, switch window…). An offline rule parser handles them. An unknown phrase may go to the user's AI provider, which may only answer with one action from the same set (validated JSON); anything else is refused.
+- **Safety:**
+  - Apps are launched only from the OS's own app list (Start menu shortcuts on Windows, Applications folders on macOS), by exact or fuzzy name, through the shell's "open" verb. Never a command line or script.
+  - Selected text is never parsed as a command.
+  - Repeats and scroll amounts are capped.
+  - Local-only and the online-provider disclosure apply to the AI fallback.
+- **Later:** "click <button name>" through UI Automation (Windows) / AX API (macOS).

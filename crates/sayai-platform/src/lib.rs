@@ -1,5 +1,6 @@
 //! OS integration: hotkeys, text insertion, hardware probe.
 
+pub mod control;
 pub mod hardware;
 pub mod hotkey;
 pub mod insertion;
