@@ -184,6 +184,7 @@ fn action_label(a: sayai_core::ai::TextAction) -> &'static str {
         TextAction::Outline => "Outline",
         TextAction::Custom => "AI result",
         TextAction::Command => "Command",
+        TextAction::VoiceControl => "Voice control",
     }
 }
 

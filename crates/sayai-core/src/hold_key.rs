@@ -49,6 +49,9 @@ pub enum HoldOutput {
     Released,
     /// The key went down and up again before `hold_ms`, with no other key between.
     Tap,
+    /// With `cancel_on_other_key`: another key was pressed after `Pressed` (the user
+    /// was starting a shortcut such as a slow Ctrl+C). No `Released` follows.
+    Cancelled,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +79,7 @@ pub struct HoldKeyDetector {
     side: Side,
     hold_ms: u64,
     state: State,
+    cancel_on_other_key: bool,
 }
 
 impl HoldKeyDetector {
@@ -85,7 +89,15 @@ impl HoldKeyDetector {
             side,
             hold_ms: u64::from(hold_ms),
             state: State::Idle,
+            cancel_on_other_key: false,
         }
+    }
+
+    /// Ctrl as a hold key (Command mode): any other key pressed while it is held — even
+    /// after the hold qualified — cancels, so Ctrl shortcuts keep working.
+    pub fn cancel_on_other_key(mut self, on: bool) -> Self {
+        self.cancel_on_other_key = on;
+        self
     }
 
     fn matches(&self, key: PhysicalKey) -> bool {
@@ -126,6 +138,14 @@ impl HoldKeyDetector {
                     self.state = State::Disarmed { key: armed };
                     None
                 }
+            }
+            State::Held { key: armed }
+                if self.cancel_on_other_key
+                    && key != armed
+                    && key.modifier().map(|(m, _)| m) != armed.modifier().map(|(m, _)| m) =>
+            {
+                self.state = State::Disarmed { key: armed };
+                Some(HoldOutput::Cancelled)
             }
             State::Held { .. } | State::Disarmed { .. } => None,
         }
@@ -187,7 +207,7 @@ impl HoldKeyDetector {
 
 #[cfg(test)]
 mod tests {
-    use super::HoldOutput::{Pressed, Released, Tap};
+    use super::HoldOutput::{Cancelled, Pressed, Released, Tap};
     use super::PhysicalKey::*;
     use super::*;
 
@@ -436,6 +456,40 @@ mod tests {
             ],
         );
         assert_eq!(out, vec![(1, Pressed), (6, Released)]);
+    }
+
+    #[test]
+    fn command_ctrl_is_cancelled_by_a_slow_shortcut() {
+        // Hold Ctrl past the hold time, then press C: a slow Ctrl+C, not a command.
+        let mut d = ctrl().cancel_on_other_key(true);
+        let out = run(
+            &mut d,
+            &[
+                D(LCtrl, 0),
+                T(300),
+                D(Other(0x43), 700),
+                U(Other(0x43), 750),
+                U(LCtrl, 800),
+            ],
+        );
+        assert_eq!(out, vec![(1, Pressed), (2, Cancelled)]);
+        // The other Ctrl key is the same modifier: not a cancel.
+        let mut d = ctrl().cancel_on_other_key(true);
+        let out = run(&mut d, &[D(LCtrl, 0), T(300), D(RCtrl, 400), U(LCtrl, 800)]);
+        assert_eq!(out, vec![(1, Pressed), (3, Released)]);
+        // Shift after the hold (Ctrl+Shift+T started slowly) cancels too.
+        let mut d = ctrl().cancel_on_other_key(true);
+        let out = run(
+            &mut d,
+            &[D(LCtrl, 0), T(300), D(LShift, 500), U(LCtrl, 900)],
+        );
+        assert_eq!(out, vec![(1, Pressed), (2, Cancelled)]);
+        // Held alone and released: a normal command.
+        let mut d = ctrl().cancel_on_other_key(true);
+        assert_eq!(
+            run(&mut d, &[D(LCtrl, 0), T(300), U(LCtrl, 2000)]),
+            vec![(1, Pressed), (2, Released)]
+        );
     }
 
     #[test]

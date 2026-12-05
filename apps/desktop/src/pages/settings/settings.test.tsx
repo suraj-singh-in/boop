@@ -40,7 +40,7 @@ const SETTINGS = {
   hotkeys: {
     dictate: "CapsLock",
     note: "Ctrl+Alt+N",
-    command: "Ctrl+Alt+Space",
+    command: "Ctrl",
     mode: "hold",
     holdMs: 300,
   },
@@ -130,7 +130,7 @@ describe("GeneralSettingsPage (S12)", () => {
   it("command hotkey: shows, rejects clashes, turns off and back on", async () => {
     renderAt("/settings/general");
     expect(await screen.findByRole("button", { name: "Change Command hotkey" })).toHaveTextContent(
-      "Ctrl + Alt + Space",
+      "Ctrl",
     );
     await userEvent.click(screen.getByRole("button", { name: "Change Command hotkey" }));
     const box = screen.getByRole("textbox", { name: /press the new shortcut/ });
@@ -142,7 +142,7 @@ describe("GeneralSettingsPage (S12)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Turn off Command hotkey" }));
     await waitFor(() => expect(lastSaved()?.hotkeys.command).toBeNull());
     await userEvent.click(await screen.findByRole("button", { name: /Turn on/ }));
-    await waitFor(() => expect(lastSaved()?.hotkeys.command).toBe("Ctrl+Alt+Space"));
+    await waitFor(() => expect(lastSaved()?.hotkeys.command).toBe("Ctrl"));
   });
 
   it("saves mode, language, launch at login and close to tray", async () => {

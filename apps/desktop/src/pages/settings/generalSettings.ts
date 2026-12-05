@@ -79,7 +79,7 @@ export function commandHotkeyProblem(
   note: string | undefined,
   lang: Language = "en",
 ): string | null {
-  if (!candidate.includes("+")) return translate(lang, "settings.options.commandHotkeyCombo");
+  // A hold key (Ctrl, the default) or a key combination: both work.
   return hotkeyConflict(candidate, dictate, lang) ?? hotkeyConflict(candidate, note, lang);
 }
 

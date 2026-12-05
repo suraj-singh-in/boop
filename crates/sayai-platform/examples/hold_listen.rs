@@ -30,29 +30,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let start = Instant::now();
     let machine = Arc::new(Mutex::new(CaptureMachine::new(CaptureMode::Dictation)));
     let m = Arc::clone(&machine);
-    let _listener = start_hold_key_listener(HoldKeyConfig { key, side, hold_ms }, move |out| {
-        let now = start.elapsed().as_millis() as u64;
-        let signal = match out {
-            HoldOutput::Pressed => TriggerSignal::Pressed,
-            HoldOutput::Released => TriggerSignal::Released,
-            HoldOutput::Tap => {
-                println!("(tap: normal key press, no dictation)");
-                return;
+    let _listener = start_hold_key_listener(
+        HoldKeyConfig {
+            key,
+            side,
+            hold_ms,
+            cancel_on_other_key: false,
+        },
+        move |out| {
+            let now = start.elapsed().as_millis() as u64;
+            let signal = match out {
+                HoldOutput::Pressed => TriggerSignal::Pressed,
+                HoldOutput::Released => TriggerSignal::Released,
+                HoldOutput::Tap | HoldOutput::Cancelled => {
+                    println!("(tap or cancelled: no dictation)");
+                    return;
+                }
+            };
+            let Ok(mut m) = m.lock() else { return };
+            if let Some(event) = map_trigger(HotkeyMode::Hold, signal, m.status()) {
+                m.handle(event, now);
+                println!("{now:>7} ms  {event:?}  -> {:?}", m.status());
+                if event == CaptureEvent::Start {
+                    m.handle(CaptureEvent::StreamReady, now);
+                }
+                if event == CaptureEvent::Stop {
+                    // Stand in for the rest of the pipeline so the next hold starts fresh.
+                    *m = CaptureMachine::new(CaptureMode::Dictation);
+                }
             }
-        };
-        let Ok(mut m) = m.lock() else { return };
-        if let Some(event) = map_trigger(HotkeyMode::Hold, signal, m.status()) {
-            m.handle(event, now);
-            println!("{now:>7} ms  {event:?}  -> {:?}", m.status());
-            if event == CaptureEvent::Start {
-                m.handle(CaptureEvent::StreamReady, now);
-            }
-            if event == CaptureEvent::Stop {
-                // Stand in for the rest of the pipeline so the next hold starts fresh.
-                *m = CaptureMachine::new(CaptureMode::Dictation);
-            }
-        }
-    })?;
+        },
+    )?;
 
     println!("Listening for {secs} s: hold {hotkey} for {hold_ms} ms, then release.");
     std::thread::sleep(Duration::from_secs(secs));

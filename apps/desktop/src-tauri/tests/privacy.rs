@@ -146,6 +146,7 @@ fn priv_01_local_only_sends_nothing_to_cloud_speech() {
             history: None,
             polisher: None,
             commander: None,
+            control: None,
         });
         if mode == CaptureMode::Dictation {
             c.handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);

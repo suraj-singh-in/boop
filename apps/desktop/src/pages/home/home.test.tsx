@@ -87,7 +87,7 @@ beforeEach(() => {
   cmd.searchHistory.mockResolvedValue([entry(1), entry(2, { processingLocation: "cloud" })]);
   cmd.listSpeechProviders.mockResolvedValue([LOCAL]);
   cmd.getSettings.mockResolvedValue({
-    hotkeys: { dictate: "CapsLock", command: "Ctrl+Alt+Space", mode: "hold" },
+    hotkeys: { dictate: "CapsLock", command: "Ctrl", mode: "hold" },
   } as unknown as AppSettings);
   cmd.createNote.mockResolvedValue({
     id: "n9",
@@ -182,7 +182,7 @@ describe("HomePage (S6)", () => {
   it("shows the command mode tip only when the hotkey is set", async () => {
     renderHome();
     expect(await screen.findByTestId("command-tip")).toHaveTextContent(
-      "Command mode: select text, hold Ctrl + Alt + Space, and say what to do.",
+      "Command mode: hold Ctrl and speak.",
     );
   });
 

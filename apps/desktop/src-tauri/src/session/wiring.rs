@@ -310,15 +310,23 @@ pub struct AppCommander<R: Runtime> {
     pub policy: Arc<crate::policy::PolicyGate>,
 }
 
-impl<R: Runtime> Commander for AppCommander<R> {
-    fn run(&self, instruction: &str, selection: &str) -> PolishFuture {
-        use sayai_core::ai::TextAction;
+impl<R: Runtime> AppCommander<R> {
+    /// The user's chosen AI provider, checked against Local-only and the disclosure.
+    fn prepared(
+        &self,
+    ) -> Result<
+        (
+            Arc<dyn sayai_ai::AiProvider>,
+            sayai_store::repo::providers::ProviderConfigRow,
+        ),
+        SayAIError,
+    > {
         let settings = self.app.state::<SettingsState>().get();
         let provider_id = settings
             .active_ai_provider_id
             .clone()
             .or(settings.auto_polish.provider_id.clone());
-        let prepared = provider_id
+        provider_id
             .ok_or_else(|| {
                 SayAIError::new(
                     ErrorCode::AiProviderUnavailable,
@@ -328,7 +336,38 @@ impl<R: Runtime> Commander for AppCommander<R> {
             .and_then(|id| {
                 let conn = self.db.lock().unwrap_or_else(|p| p.into_inner());
                 crate::ai_providers::prepare(&conn, &self.registry, &self.policy, &id, true)
-            });
+            })
+    }
+}
+
+impl<R: Runtime> Commander for AppCommander<R> {
+    fn to_action(&self, phrase: &str) -> PolishFuture {
+        use sayai_core::ai::TextAction;
+        let prepared = self.prepared();
+        let text = phrase.to_string();
+        Box::pin(async move {
+            let (provider, row) = prepared?;
+            let req = sayai_ai::TextActionRequest {
+                action: TextAction::VoiceControl,
+                max_output_tokens: 200,
+                text,
+                instructions: None,
+                language: None,
+                model_id: crate::ai_providers::model_for(&row, TextAction::VoiceControl),
+            };
+            let (out, _) = sayai_ai::run_to_text(
+                provider.as_ref(),
+                req,
+                tokio_util::sync::CancellationToken::new(),
+            )
+            .await?;
+            Ok(out)
+        })
+    }
+
+    fn run(&self, instruction: &str, selection: &str) -> PolishFuture {
+        use sayai_core::ai::TextAction;
+        let prepared = self.prepared();
         let (instruction, text) = (instruction.to_string(), selection.to_string());
         Box::pin(async move {
             let (provider, row) = prepared?;

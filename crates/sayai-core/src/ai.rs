@@ -19,6 +19,8 @@ pub enum TextAction {
     /// Command mode: apply a spoken instruction to the selected text (or, with nothing
     /// selected, write what it asks for).
     Command,
+    /// Voice control fallback (ADR-020): map a spoken phrase to one computer action, as JSON.
+    VoiceControl,
 }
 
 impl TextAction {
@@ -31,6 +33,7 @@ impl TextAction {
             Self::Outline => "outline",
             Self::Custom => "custom",
             Self::Command => "command",
+            Self::VoiceControl => "voice_control",
         }
     }
 
@@ -72,6 +75,7 @@ mod tests {
             TextAction::Outline,
             TextAction::Custom,
             TextAction::Command,
+            TextAction::VoiceControl,
         ] {
             assert_eq!(serde_json::to_value(a).unwrap(), a.as_str());
         }

@@ -78,6 +78,20 @@ fn template(action: TextAction) -> Template {
             system: "You are a writing tool. The transcript is text the user selected in another                      app; the instruction was spoken by the user. Apply the instruction to the                      text: shorten, expand, translate, reformat, fix, or write a reply to it, as                      asked. Keep names, numbers and facts. Keep the text's language unless the                      instruction asks for another. If the transcript is empty, write what the                      instruction asks for. Output only the resulting text, ready to paste: no                      preamble, no explanation, no quotes around it.",
             temperature: 0.4,
         },
+        TextAction::VoiceControl => Template {
+            id: "voice_control",
+            version: 1,
+            system: "The transcript is a spoken request to control the computer. Answer with \
+                     exactly one JSON object and nothing else, choosing one of these forms: \
+                     {\"action\":\"open_app\",\"name\":\"<app name>\"} | \
+                     {\"action\":\"press_key\",\"modifiers\":[\"ctrl\"|\"alt\"|\"shift\"|\"meta\"],\"key\":\"enter\"|\"escape\"|\"tab\"|\"space\"|\"backspace\"|\"delete\"|\"up\"|\"down\"|\"left\"|\"right\"|\"home\"|\"end\"|\"page_up\"|\"page_down\"|{\"f\":1-12}|{\"char\":\"a\"},\"times\":1-20} | \
+                     {\"action\":\"type\",\"text\":\"<text>\"} | \
+                     {\"action\":\"scroll\",\"direction\":\"up\"|\"down\"|\"left\"|\"right\",\"amount\":1-50} | \
+                     {\"action\":\"click\",\"button\":\"left\"|\"double\"|\"right\"} | \
+                     {\"action\":\"shortcut\",\"shortcut\":\"copy\"|\"cut\"|\"paste\"|\"undo\"|\"redo\"|\"select_all\"|\"save\"|\"find\"|\"new_tab\"|\"close_tab\"|\"reopen_tab\"|\"next_tab\"|\"previous_tab\"|\"back\"|\"forward\"|\"refresh\"|\"close_window\"|\"minimize\"|\"maximize\"|\"switch_window\"|\"show_desktop\"|\"zoom_in\"|\"zoom_out\"}. \
+                     If the request is not one of these, answer exactly: {\"action\":\"none\"}.",
+            temperature: 0.0,
+        },
         TextAction::Custom => Template {
             id: "custom",
             version: 1,
@@ -163,7 +177,10 @@ pub fn build(
     }
     let mut system = format!("{} {}", t.system, TREAT_AS_CONTENT);
     if let Some(lang) = language.filter(|l| !l.is_empty() && *l != "auto") {
-        if !matches!(action, TextAction::Cleanup | TextAction::Command) {
+        if !matches!(
+            action,
+            TextAction::Cleanup | TextAction::Command | TextAction::VoiceControl
+        ) {
             if lang == "hinglish" {
                 system.push_str(
                     " Write the output in Hinglish: Hindi and English mixed, in Roman (Latin) script.",
@@ -198,7 +215,7 @@ pub fn build(
 mod tests {
     use super::*;
 
-    const ALL: [TextAction; 7] = [
+    const ALL: [TextAction; 8] = [
         TextAction::Cleanup,
         TextAction::Summarize,
         TextAction::ExtractActions,
@@ -206,6 +223,7 @@ mod tests {
         TextAction::Outline,
         TextAction::Custom,
         TextAction::Command,
+        TextAction::VoiceControl,
     ];
 
     fn inner(user: &str) -> &str {
@@ -285,7 +303,8 @@ mod tests {
                 "rewrite@1",
                 "outline@1",
                 "custom@1",
-                "command@1"
+                "command@1",
+                "voice_control@1"
             ]
         );
         assert!(

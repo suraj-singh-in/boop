@@ -237,7 +237,7 @@ export function GeneralSettingsPage() {
               disabled={save.isPending}
               onClick={() =>
                 update(
-                  (x) => ({ ...x, hotkeys: { ...x.hotkeys, command: "Ctrl+Alt+Space" } }),
+                  (x) => ({ ...x, hotkeys: { ...x.hotkeys, command: "Ctrl" } }),
                   t("settings.general.commandDefaultSet"),
                 )
               }

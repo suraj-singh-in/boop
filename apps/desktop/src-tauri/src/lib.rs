@@ -283,6 +283,9 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             registry: Arc::clone(&ai_registry),
             policy: Arc::clone(&policy),
         })),
+        control: Some(Arc::new(Mutex::new(
+            sayai_platform::control::system_control(),
+        ))),
         commander: Some(Arc::new(session::wiring::AppCommander {
             app: app.clone(),
             db: Arc::clone(&db),
@@ -389,7 +392,7 @@ pub fn close_action(close_to_tray: bool) -> CloseAction {
 }
 
 /// What the Command-mode hotkey does: hold to speak an instruction, release to apply it.
-pub fn command_handler(coordinator: &Arc<Coordinator>) -> hotkeys::SignalHandler {
+pub fn command_handler(coordinator: &Arc<Coordinator>) -> hotkeys::CommandHandler {
     let target = Arc::clone(coordinator);
     Arc::new(move |signal| target.handle_command_trigger(signal))
 }

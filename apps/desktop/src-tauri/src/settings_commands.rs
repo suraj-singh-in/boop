@@ -188,7 +188,10 @@ mod settings_cmd {
         );
 
         let mut good = state.get();
+        // Ctrl for dictation clashes with the Ctrl Command key until that is changed.
         good.hotkeys.dictate = "Ctrl".into();
+        assert!(state.replace(good.clone()).is_err());
+        good.hotkeys.command = None;
         state.replace(good).unwrap();
         let saved = sayai_store::repo::settings::load(&db.lock().unwrap())
             .unwrap()

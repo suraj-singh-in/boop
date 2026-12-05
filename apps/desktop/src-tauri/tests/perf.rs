@@ -116,6 +116,7 @@ fn perf_release_to_insert_p50_p90() {
         history: None,
         polisher: None,
         commander: None,
+        control: None,
     });
     let mut times = Vec::new();
     for run in 0..21 {

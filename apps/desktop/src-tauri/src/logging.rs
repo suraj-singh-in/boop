@@ -152,6 +152,7 @@ mod logging_privacy {
                 history: None,
                 polisher: None,
                 commander: None,
+                control: None,
             });
             c.handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);
             std::thread::sleep(Duration::from_millis(700));

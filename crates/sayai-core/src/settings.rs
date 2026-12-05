@@ -76,9 +76,10 @@ pub struct HotkeySettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub note: Option<String>,
-    /// Command mode: hold this key combination and say what to do with the selected
-    /// text ("make this shorter"). `None` turns it off. Missing in older settings means
-    /// the default, so existing installs get the feature too.
+    /// Command mode: hold this key (default Ctrl alone) and speak. With text selected
+    /// the instruction edits it ("make this shorter"); with nothing selected it controls
+    /// the computer ("open Chrome", ADR-020). `None` turns it off. Missing in older
+    /// settings means the default, so existing installs get the feature too.
     #[serde(default = "default_command_hotkey")]
     pub command: Option<String>,
     pub mode: HotkeyMode,
@@ -119,11 +120,33 @@ pub struct OverlaySettings {
     pub mini_bar: bool,
 }
 
-/// Default Command-mode hotkey.
-pub const DEFAULT_COMMAND_HOTKEY: &str = "Ctrl+Alt+Space";
+/// Default Command-mode hotkey: hold Ctrl alone.
+pub const DEFAULT_COMMAND_HOTKEY: &str = "Ctrl";
+/// The first Command-mode default (feature branch only); upgraded to Ctrl on load.
+const OLD_COMMAND_HOTKEY: &str = "Ctrl+Alt+Space";
+/// How long Ctrl must be held alone before Command mode starts.
+pub const COMMAND_HOLD_MS: u32 = 500;
 
 fn default_command_hotkey() -> Option<String> {
     Some(DEFAULT_COMMAND_HOTKEY.to_string())
+}
+
+impl AppSettings {
+    /// Brings settings saved by an older build up to date (called after loading).
+    pub fn upgrade(&mut self) {
+        if self.hotkeys.command.as_deref() == Some(OLD_COMMAND_HOTKEY) {
+            self.hotkeys.command = default_command_hotkey();
+        }
+        // Someone who dictates with Ctrl (or uses it for notes) can't also get the Ctrl
+        // Command key: Command mode starts off for them instead of blocking every save.
+        let h = &self.hotkeys;
+        if let Some(cmd) = h.command.as_deref() {
+            let same = |other: &str| other.eq_ignore_ascii_case(cmd);
+            if same(&h.dictate) || h.note.as_deref().is_some_and(same) {
+                self.hotkeys.command = None;
+            }
+        }
+    }
 }
 
 fn yes() -> bool {
@@ -415,15 +438,8 @@ impl AppSettings {
             parse_hotkey(note)?;
         }
         if let Some(ref command) = self.hotkeys.command {
-            if !matches!(
-                parse_hotkey(command)?,
-                crate::hotkey::HotkeyBinding::Chord { .. }
-            ) {
-                return Err(SayAIError::new(
-                    ErrorCode::SettingsInvalid,
-                    "The command hotkey must be a key combination, such as Ctrl+Alt+Space.",
-                ));
-            }
+            // A hold key (Ctrl) or a key combination; both work.
+            parse_hotkey(command)?;
             let same = |other: &str| other.eq_ignore_ascii_case(command);
             if same(&self.hotkeys.dictate) || self.hotkeys.note.as_deref().is_some_and(same) {
                 return Err(SayAIError::new(
@@ -583,8 +599,26 @@ mod tests {
 
         let mut s = ok();
         assert!(s.validate().is_ok(), "the default is valid");
+        assert_eq!(s.hotkeys.command.as_deref(), Some("Ctrl"));
         s.hotkeys.command = Some("RAlt".into());
-        assert!(s.validate().is_err(), "a hold key is not allowed");
+        assert!(s.validate().is_ok(), "a hold key is allowed");
+        // The first default from the feature branch is upgraded to Ctrl.
+        s.hotkeys.command = Some("Ctrl+Alt+Space".into());
+        s.upgrade();
+        assert_eq!(s.hotkeys.command.as_deref(), Some("Ctrl"));
+        s.hotkeys.command = Some("Ctrl+Shift+K".into());
+        s.upgrade();
+        assert_eq!(
+            s.hotkeys.command.as_deref(),
+            Some("Ctrl+Shift+K"),
+            "a chosen key stays"
+        );
+        // Dictating with Ctrl: the Ctrl Command key would clash, so it starts off.
+        s.hotkeys.dictate = "Ctrl".into();
+        s.hotkeys.command = Some("Ctrl".into());
+        s.upgrade();
+        assert_eq!(s.hotkeys.command, None);
+        assert!(s.validate().is_ok());
         s.hotkeys.command = Some(s.hotkeys.dictate.clone());
         assert!(s.validate().is_err(), "same as dictation");
         s.hotkeys.note = Some("Ctrl+Alt+N".into());
