@@ -18,17 +18,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # vulkan = GPU speech, and implies whisper + parakeet (as the local release build).
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            features: whisper,parakeet
+            features: vulkan
+          # macOS: no Parakeet yet — its dylibs would have to be packed into Boop.app with
+          # fixed load paths, which needs testing on a Mac. Whisper (Metal on Apple Silicon).
           - os: macos-latest
             target: aarch64-apple-darwin
-            features: metal,parakeet
+            features: metal
           # Intel Macs: cross-compiled on the Apple Silicon runner (GitHub is retiring
           # the Intel macos-13 runners; jobs there sit in the queue).
           - os: macos-latest
             target: x86_64-apple-darwin
-            features: whisper,parakeet
+            features: whisper
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -51,6 +54,20 @@ jobs:
           cache-directories: |
             ~/Library/Caches/sherpa-rs
             ~/AppData/Local/sherpa-rs
+      # Windows: build whisper.cpp like scripts/vulkan-env.bat does locally — MSVC
+      # environment + Ninja (the Visual Studio generator left it without /O2: 8x slower on
+      # the CPU, docs/perf-log.md) and the Vulkan SDK for the GPU backend.
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+        if: runner.os == 'Windows'
+      - uses: jakoch/install-vulkan-sdk-action@v1
+        if: runner.os == 'Windows'
+        with:
+          install_runtime: true
+          cache: true
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
       - name: Short target folder (whisper.cpp path limit on Windows, ADR-011)
@@ -78,7 +95,42 @@ jobs:
             fi
           done
           [ -n "$APPLE_CERTIFICATE" ] && echo "Signing enabled" || echo "No signing secrets: building unsigned"
-      - name: Build installers
+      # The Visual C++ runtime and the Vulkan loader go next to Boop.exe (app-local, as
+      # scripts/build-installer.bat does): a clean Windows may have neither.
+      - name: Runtime DLLs for the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $redist = "apps/desktop/src-tauri/redist"
+          New-Item -ItemType Directory -Force $redist | Out-Null
+          $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter "Microsoft.VC*.CRT" | Select-Object -First 1
+          if (-not $crt) { throw "Visual C++ runtime folder not found under $env:VCToolsRedistDir" }
+          foreach ($f in "msvcp140.dll","msvcp140_1.dll","msvcp140_2.dll","vcruntime140.dll","vcruntime140_1.dll") {
+            Copy-Item (Join-Path $crt.FullName $f) $redist
+          }
+          $vk = Get-ChildItem "$env:VULKAN_SDK" -Recurse -Filter vulkan-1.dll -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'x64' -or $_.FullName -match 'Bin\\' } | Select-Object -First 1
+          if (-not $vk) { $vk = Get-Item "$env:SystemRoot\System32\vulkan-1.dll" }
+          Copy-Item $vk.FullName $redist
+          # Parakeet (sherpa-onnx) links its engine DLLs dynamically; its build script
+          # downloads them into the target folder. Build it once, then copy them next to
+          # Boop.exe (same as scripts/build-installer.bat).
+          cargo build --release -p sayai-stt --features parakeet --target ${{ matrix.target }}
+          if ($LASTEXITCODE -ne 0) { throw "Parakeet engine build failed" }
+          foreach ($f in "onnxruntime.dll","onnxruntime_providers_shared.dll","sherpa-onnx-c-api.dll","sherpa-onnx-cxx-api.dll","cargs.dll") {
+            $hit = Get-ChildItem "$env:CARGO_TARGET_DIR" -Recurse -Filter $f -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $hit) { throw "$f not found after the Parakeet build" }
+            Copy-Item $hit.FullName $redist
+          }
+          Get-ChildItem $redist | Format-Table Name, Length
+      - name: Build installers (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CMAKE_GENERATOR: Ninja
+        run: pnpm -C apps/desktop tauri build --target ${{ matrix.target }} --features ${{ matrix.features }} --config src-tauri/tauri.release.conf.json
+      - name: Build installers (macOS)
+        if: runner.os == 'macOS'
         shell: bash
         run: pnpm -C apps/desktop tauri build --target ${{ matrix.target }} --features ${{ matrix.features }}
       - uses: actions/upload-artifact@v4

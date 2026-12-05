@@ -73,3 +73,14 @@ Boop's updater turns itself on only when `tauri.release.conf.json` has a real ke
    `{ "version": "0.2.0", "notes": "…", "pub_date": "2026-12-20T00:00:00Z", "platforms": { "windows-x86_64": { "signature": "<contents of .sig>", "url": "https://…/SayAI_0.2.0_x64-setup.exe" } } }`.
 5. Installed apps check 20 s after start and show "Boop 0.2.0 is available"; users install from
    Settings › General › Updates. The signature is verified before anything runs.
+
+## CI installers (GitHub Actions `installers` workflow)
+
+- **Windows:**
+  - Built like `scripts/build-installer.bat`: MSVC environment + Ninja, so whisper.cpp gets `/O2`. The Visual Studio generator built it unoptimised, 8× slower; see docs/perf-log.md.
+  - The Vulkan SDK provides GPU speech (`--features vulkan`, which includes Parakeet).
+  - These go next to `Boop.exe` through `tauri.release.conf.json`: the Visual C++ runtime, `vulkan-1.dll`, and the five sherpa-onnx DLLs.
+- **macOS:**
+  - Whisper only: Metal on Apple Silicon, CPU on Intel.
+  - Parakeet's dylibs aren't bundled into `Boop.app` yet; that needs a Mac to test, and static linking fails.
+- **Static sherpa-onnx on Windows:** tried and rejected. The prebuilt static libraries use the static C runtime (LIBCMT) while Boop uses the dynamic one (msvcrt), and they need extra system libraries.
