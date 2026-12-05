@@ -24,7 +24,9 @@ function render(notes, totalMs) {
   // Final 8 ms fade-out.
   const fade = Math.round(RATE * 0.008);
   for (let i = 0; i < fade; i++) out[n - 1 - i] *= i / fade;
-  return out;
+  // Normalise to a 0.89 peak (-1 dBFS): quieter cues were inaudible at the default volume.
+  const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
+  return out.map((v) => (v / peak) * 0.89);
 }
 
 function wav(samples) {
