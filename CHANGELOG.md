@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to SayAI. Dates are in UTC.
+All notable changes to Boop. Dates are in UTC.
 
 ## [0.1.0] — 2026-12-05
 
@@ -14,7 +14,7 @@ First release. Windows 10/11 (64-bit) only.
 - An overlay at the bottom of the screen shows the recording state and a live waveform. It
   never takes focus. Esc cancels.
 - Key release → text inserted in about 0.55 s (Whisper Base English on an RTX 3050 laptop GPU).
-- Only one SayAI runs at a time.
+- Only one Boop runs at a time.
 
 ### Speech recognition
 - On-device Whisper (whisper.cpp) with GPU acceleration through Vulkan, falling back to the CPU.
