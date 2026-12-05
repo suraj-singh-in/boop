@@ -572,7 +572,7 @@ Accept: parity table in docs/perf-log.md all ✓ or deferred with reason.
 ### [ ] T-H08 · HUMAN · Update signing key and release hosting
 Run `pnpm -C apps/desktop tauri signer generate`, keep the private key in a password manager, give Claude the public key and the URL where releases will be hosted (e.g. GitHub Releases).
 
-### [ ] T-121 · SUBAGENT · AI setup step: Ollama check/install, suggested model for this PC, API keys (onboarding + Settings › AI)
+### [x] T-121 · SUBAGENT · AI setup step: Ollama check/install, suggested model for this PC, API keys (onboarding + Settings › AI)
 ### [x] T-122 · CLAUDE · Developer feedback: sidebar without engine chip/hotkey hint; note times; audible sound cues
 ### [ ] T-123 · CLAUDE · Rename the product to Boop (user-visible everywhere; storage names kept — see progress.log)
 ### [ ] T-124 · CLAUDE · Installers: Windows NSIS/MSI built locally; macOS dmg via CI/build-mac.sh
