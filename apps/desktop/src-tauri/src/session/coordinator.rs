@@ -411,9 +411,29 @@ impl Coordinator {
         drop(guard);
         self.deps.events.capture_state(&state);
 
-        if let Err(e) = resolved {
-            self.apply(&id, CaptureEvent::DeviceError, Some(e.clone()));
-            return Err(e);
+        let active = match resolved {
+            Ok(a) => a,
+            Err(e) => {
+                self.apply(&id, CaptureEvent::DeviceError, Some(e.clone()));
+                return Err(e);
+            }
+        };
+        // The model unloads after a while idle; start loading it now, while the user
+        // speaks, instead of after the key is released (~3 s on a CPU).
+        if !active.provider.is_loaded() {
+            let provider = Arc::clone(&active.provider);
+            let language = active.language.clone();
+            self.deps.runtime.spawn(async move {
+                let req = TranscribeRequest {
+                    session_id: "warm-up".into(),
+                    audio: vec![0.0; 4_000],
+                    sample_rate_hz: 16_000,
+                    language,
+                    prompt: None,
+                    offset_ms: 0,
+                };
+                let _ = provider.transcribe(req, CancellationToken::new()).await;
+            });
         }
 
         let me = Arc::clone(self);
@@ -1927,6 +1947,63 @@ mod tests {
             h.inserter.lock().unwrap().inserted.is_empty(),
             "nothing pasted"
         );
+    }
+
+    /// A local engine whose model is not loaded: records requests.
+    struct ColdProvider {
+        requests: Mutex<Vec<String>>,
+    }
+
+    #[async_trait::async_trait]
+    impl SpeechProvider for ColdProvider {
+        fn id(&self) -> &str {
+            "whisper-local"
+        }
+        fn display_name(&self) -> &str {
+            "cold"
+        }
+        fn location(&self) -> ProcessingLocation {
+            ProcessingLocation::Local
+        }
+        fn capabilities(&self) -> sayai_stt::SpeechCapabilities {
+            MockSttProvider::new("x").capabilities()
+        }
+        async fn transcribe(
+            &self,
+            req: TranscribeRequest,
+            _cancel: CancellationToken,
+        ) -> Result<Vec<TranscriptSegment>, SayAIError> {
+            self.requests.lock().unwrap().push(req.session_id);
+            Ok(Vec::new())
+        }
+        async fn health_check(&self) -> Result<(), SayAIError> {
+            Ok(())
+        }
+        fn is_loaded(&self) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn a_cold_model_starts_loading_when_recording_starts() {
+        let cold = Arc::new(ColdProvider {
+            requests: Mutex::new(Vec::new()),
+        });
+        let h = harness_all(
+            Arc::new(FixedProvider(cold.clone())),
+            mock_source(3_000),
+            false,
+            None,
+            None,
+            None,
+        );
+        h.coordinator
+            .handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(200));
+        // Loading began while still recording, before any real transcription.
+        assert_eq!(cold.requests.lock().unwrap().as_slice(), ["warm-up"]);
+        h.coordinator.cancel();
     }
 
     #[test]

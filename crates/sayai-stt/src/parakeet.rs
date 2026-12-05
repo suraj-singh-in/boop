@@ -147,6 +147,13 @@ impl SpeechProvider for ParakeetProvider {
         Some("cpu")
     }
 
+    fn is_loaded(&self) -> bool {
+        self.state
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some()
+    }
+
     fn display_name(&self) -> &str {
         "On this computer (Parakeet)"
     }

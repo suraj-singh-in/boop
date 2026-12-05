@@ -51,6 +51,12 @@ pub trait SpeechProvider: Send + Sync {
     fn runtime_backend(&self) -> Option<&'static str> {
         None
     }
+    /// Local engines: whether the model is in memory now (it unloads after a while
+    /// idle). `false` lets a session start loading it while the user speaks. Online
+    /// providers have nothing to load.
+    fn is_loaded(&self) -> bool {
+        true
+    }
 }
 
 /// Hinglish: Hindi and English mixed, written in Roman script the way people type it in

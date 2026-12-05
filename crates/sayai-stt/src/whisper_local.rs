@@ -385,6 +385,10 @@ impl SpeechProvider for WhisperLocalProvider {
         self.loaded_backend()
     }
 
+    fn is_loaded(&self) -> bool {
+        self.loaded_backend().is_some()
+    }
+
     fn display_name(&self) -> &str {
         "On this computer (Whisper)"
     }
