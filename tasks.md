@@ -603,3 +603,10 @@ List every Windows-only path (hotkey hook, insertion, hardware probe, credential
 - Privacy: "Record which app I dictated into" — needs a setting and foreground-app capture (`capture_sessions.target_app` column exists); then the S16 switch.
 
 - Per-app writing styles (Formal / Casual / Very casual for messages, work chats, email). Figma: `Wisperflow_Styles_Responsive` frames. Spec ref: none yet.
+
+---
+
+## Phase 11 — Command mode (branch feature/command-mode)
+
+### [x] T-150 · CLAUDE · Command mode: select text, hold the command hotkey (default Ctrl+Alt+Space), speak an instruction, release → AI result replaces the selection
+### [ ] T-151 · HUMAN · Try Command mode in real apps (Notepad, browser text box, Word, Slack): shorten, translate to Hindi, bullets, reply
