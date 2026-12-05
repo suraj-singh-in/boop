@@ -25,7 +25,8 @@ sayai-stt = { path = "../../../crates/sayai-stt" }
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 sha2 = "0.11"
-tauri = { version = "2", features = ["tray-icon", "image-png"] }
+# macos-private-api: the transparent overlay window on macOS (no effect elsewhere).
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
@@ -55,3 +56,5 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Wind
 whisper = ["sayai-stt/whisper"]
 # GPU via Vulkan (implies whisper). Build recipe: scripts/build-app-vulkan.bat (ADR-011).
 vulkan = ["whisper", "sayai-stt/vulkan"]
+# GPU via Metal on Apple Silicon / macOS (implies whisper). Build recipe: scripts/build-mac.sh.
+metal = ["whisper", "sayai-stt/metal"]

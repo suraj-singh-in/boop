@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["app", "dmg"],
+    "shortDescription": "Speak and it types — private, on-device dictation.",
+    "longDescription": "Turns your speech into text in any app. Hold a hotkey, speak, release. Speech recognition runs on your Mac; online providers are optional.",
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "entitlements": "Entitlements.plist",
+      "dmg": {
+        "windowSize": { "width": 600, "height": 380 }
+      }
+    }
+  }
+}

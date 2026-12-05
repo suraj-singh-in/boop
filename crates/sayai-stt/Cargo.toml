@@ -30,5 +30,7 @@ wiremock = "0.6"
 whisper = ["dep:whisper-rs", "whisper-rs/raw-api"]
 # GPU via Vulkan; needs Ninja + vcvars64 + a short target dir on Windows (ADR-011).
 vulkan = ["whisper", "whisper-rs/vulkan"]
+# GPU via Metal on macOS.
+metal = ["whisper", "whisper-rs/metal"]
 # Parakeet on CPU via sherpa-onnx (T-108, ADR-019). Downloads prebuilt sherpa-onnx DLLs at build.
 parakeet = ["dep:sherpa-rs"]
