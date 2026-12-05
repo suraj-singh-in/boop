@@ -77,3 +77,18 @@ describe("copyFor / shortFor / fixFor", () => {
     expect(errorMessage("weird")).toBe("Something went wrong.");
   });
 });
+
+describe("voice-control errors on the capture pill", () => {
+  it("shows the reason (which app wasn't found) instead of a generic title", async () => {
+    const { shortFor } = await import("./errors");
+    const err = {
+      code: "VOICE_COMMAND_FAILED" as ErrorCode,
+      message: 'No app called "Claude" was found.',
+      retryable: false,
+      details: {},
+    };
+    expect(shortFor(err)).toBe('No app called "Claude" was found.');
+    // Other codes keep their short title.
+    expect(shortFor({ ...err, code: "SETTINGS_INVALID" as ErrorCode })).toBe("Setting not saved");
+  });
+});

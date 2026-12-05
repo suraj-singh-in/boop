@@ -126,7 +126,7 @@ pub(super) fn perform(
         let apps = cached_apps();
         let app = best_match(name, &apps).ok_or_else(|| {
             SayAIError::new(
-                ErrorCode::SettingsInvalid,
+                ErrorCode::VoiceCommandFailed,
                 format!("No app called \"{}\" was found.", name.trim()),
             )
         })?;

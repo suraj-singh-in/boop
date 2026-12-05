@@ -504,6 +504,12 @@ impl Coordinator {
     /// apply the spoken instruction and returns the text to paste. With nothing
     /// selected: voice control — performs the spoken action (ADR-020).
     fn run_command(&self, instruction: &str) -> Result<CommandResult, SayAIError> {
+        // A phrase the offline parser knows ("open Chrome", "press Enter") is always a
+        // command. Checking it first also avoids a false "selection": with nothing
+        // selected, some apps (VS Code) copy the whole current line on Ctrl+C.
+        if let Some(action) = sayai_core::voice_control::parse(instruction) {
+            return self.perform(action).map(|()| CommandResult::Performed);
+        }
         let selection = self
             .deps
             .inserter
@@ -520,21 +526,16 @@ impl Coordinator {
         }
     }
 
-    /// Voice control: the offline parser first, then the AI fallback; performs one action.
+    /// Voice control for a phrase the offline parser didn't know: the AI fallback picks
+    /// one action from the fixed set (ADR-020).
     fn voice_control(&self, phrase: &str) -> Result<(), SayAIError> {
-        use sayai_core::voice_control::{parse, validate, ComputerAction};
-        let control = self.deps.control.as_ref().ok_or_else(|| {
-            SayAIError::new(
-                ErrorCode::Internal,
-                "Voice control isn't available on this system yet.",
-            )
-        })?;
+        use sayai_core::voice_control::{parse, ComputerAction};
         let action = match parse(phrase) {
             Some(a) => a,
             None => {
                 let not_understood = || {
                     SayAIError::new(
-                        ErrorCode::SettingsInvalid,
+                        ErrorCode::VoiceCommandFailed,
                         format!(
                             "Didn't catch a command in \"{phrase}\". Try \"open Chrome\", \"press Enter\" or \"scroll down\"."
                         ),
@@ -554,7 +555,18 @@ impl Coordinator {
                 serde_json::from_str::<ComputerAction>(&json).map_err(|_| not_understood())?
             }
         };
-        validate(&action)?;
+        self.perform(action)
+    }
+
+    /// Checks and performs one voice-control action.
+    fn perform(&self, action: sayai_core::voice_control::ComputerAction) -> Result<(), SayAIError> {
+        let control = self.deps.control.as_ref().ok_or_else(|| {
+            SayAIError::new(
+                ErrorCode::VoiceCommandFailed,
+                "Voice control isn't available on this system yet.",
+            )
+        })?;
+        sayai_core::voice_control::validate(&action)?;
         control
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -1875,6 +1887,46 @@ mod tests {
             assert!(control.0.lock().unwrap().is_empty(), "{reply}");
             assert!(h.sink.notices.lock().unwrap()[0].starts_with("Didn't catch a command"));
         }
+    }
+
+    #[test]
+    fn a_known_command_runs_even_when_ctrl_c_returned_text() {
+        use sayai_core::voice_control::ComputerAction;
+        // VS Code copies the current line on Ctrl+C with nothing selected.
+        let history = Arc::new(RecordingHistory::default());
+        let control = RecordingControl::default();
+        let shared: SharedControl = Arc::new(Mutex::new(Box::new(control.clone())));
+        let ai = Arc::new(TestCommander {
+            reply: Ok("must not be used".into()),
+            asked: Mutex::new(Vec::new()),
+        });
+        let h = harness_ctl(
+            Arc::new(FixedProvider(Arc::new(MockSttProvider::new("open chrome")))),
+            mock_source(3_000),
+            false,
+            Some(history),
+            None,
+            Some(ai.clone() as Arc<dyn Commander>),
+            Some(shared),
+        );
+        h.inserter.lock().unwrap().selection = Some("let x = 1; // current line".into());
+        h.coordinator.handle_command_trigger(CommandSignal::Pressed);
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(600));
+        h.coordinator
+            .handle_command_trigger(CommandSignal::Released);
+        wait_for(&h, CaptureStatus::Completed);
+        assert_eq!(
+            control.0.lock().unwrap().as_slice(),
+            [ComputerAction::OpenApp {
+                name: "chrome".into()
+            }]
+        );
+        assert!(ai.asked.lock().unwrap().is_empty(), "no AI edit");
+        assert!(
+            h.inserter.lock().unwrap().inserted.is_empty(),
+            "nothing pasted"
+        );
     }
 
     #[test]

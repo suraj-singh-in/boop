@@ -283,9 +283,10 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             registry: Arc::clone(&ai_registry),
             policy: Arc::clone(&policy),
         })),
-        control: Some(Arc::new(Mutex::new(
-            sayai_platform::control::system_control(),
-        ))),
+        control: Some(Arc::new(Mutex::new(Box::new(BoopAwareControl {
+            app: app.clone(),
+            inner: sayai_platform::control::system_control(),
+        })))),
         commander: Some(Arc::new(session::wiring::AppCommander {
             app: app.clone(),
             db: Arc::clone(&db),
@@ -388,6 +389,35 @@ pub fn close_action(close_to_tray: bool) -> CloseAction {
         CloseAction::HideToTray
     } else {
         CloseAction::Quit
+    }
+}
+
+/// Voice control, plus "open Boop" (it isn't in the Start menu when run from a build
+/// folder): that brings Boop's own window forward.
+struct BoopAwareControl<R: tauri::Runtime> {
+    app: AppHandle<R>,
+    inner: Box<dyn sayai_platform::control::ComputerControl>,
+}
+
+impl<R: tauri::Runtime> sayai_platform::control::ComputerControl for BoopAwareControl<R> {
+    fn perform(
+        &mut self,
+        action: &sayai_core::voice_control::ComputerAction,
+    ) -> Result<String, sayai_core::error::SayAIError> {
+        use sayai_core::voice_control::ComputerAction;
+        if let ComputerAction::OpenApp { name } = action {
+            // This app, by its own product name (tauri.conf.json), installed or not.
+            let own = self.app.package_info().name.clone();
+            let me = [sayai_platform::control::apps::AppEntry {
+                name: own.clone(),
+                path: std::path::PathBuf::new(),
+            }];
+            if sayai_platform::control::apps::best_match(name, &me).is_some() {
+                show_main(&self.app);
+                return Ok(format!("Opened {own}"));
+            }
+        }
+        self.inner.perform(action)
     }
 }
 

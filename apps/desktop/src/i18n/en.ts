@@ -794,6 +794,10 @@ export const en = {
       short: "Model list damaged",
       text: "The model list in this version of Boop is damaged. Reinstall Boop.",
     },
+    VOICE_COMMAND_FAILED: {
+      short: "Couldn't do that",
+      text: 'Boop couldn\'t do that. Try "open Chrome", "press Enter" or "scroll down".',
+    },
     SETTINGS_INVALID: {
       short: "Setting not saved",
       text: "That setting can't be saved. Check the value and try again.",
