@@ -124,11 +124,11 @@ Findings:
 - IPC event rates are bounded: audio levels 15/s, capture clock 1/s, AI deltas per token.
 - 30-minute note (accelerated): chunks never exceed ~32 s of audio; memory stays flat (T-088 test).
 
-## Handy parity check (T-120, 2026-12-05)
+## Phase 9 feature checklist (T-120, 2026-12-05)
 
-Compared with Handy v0.10.2 (handy.computer, github.com/cjpais/handy).
+Features expected of a best-in-class dictation app, and where SayAI stands.
 
-| # | Handy feature | SayAI | Where |
+| # | Feature | SayAI | Where |
 |---|---|---|---|
 | 1 | Automatic updates (signed) | ✓ built; turns on when the signing key and release URL are set (HUMAN T-H08) | T-117, docs/RELEASING.md |
 | 2 | macOS / Linux | ✗ deferred — Phase 10 (T-130…T-137) | tasks.md |

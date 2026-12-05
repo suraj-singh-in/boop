@@ -1,6 +1,6 @@
 # SayAI future plan
 
-Where SayAI goes after Handy parity (tasks.md Phase 9) and macOS/Linux (Phase 10). Goal: the best
+Where SayAI goes after the Phase 9 power features (tasks.md) and macOS/Linux (Phase 10). Goal: the best
 open-source dictation app — private by default, as smart as the paid cloud tools (Wispr Flow,
 Superwhisper, Aqua), and great for Indian languages. Ideas here are not commitments; each becomes
 a task with an Accept line when we pick it up.
@@ -74,7 +74,7 @@ a task with an Accept line when we pick it up.
 
 - **Reproducible builds** and signed releases; SBOM published.
 - **Opt-in, local-first usage stats** that never leave the machine unless the user exports them.
-- **Public benchmark page:** accuracy (WER) and latency vs Handy, Wispr Flow, Windows Voice Typing
+- **Public benchmark page:** accuracy (WER) and latency vs other dictation apps and Windows Voice Typing
   on a published test set, including Hindi/Hinglish.
 - **Contributor docs**, good-first-issue labels, translations via a community platform.
 - **Team / self-hosted sync** (end-to-end encrypted) for dictionaries and snippets across devices.

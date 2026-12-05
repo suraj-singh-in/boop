@@ -126,7 +126,7 @@ export function TryPage() {
           </div>
           <p className="text-xs text-text-muted">
             Hold-to-talk records while the key is down. Press-to-start records until you press the
-            key again, handy for longer dictation.
+            key again, useful for longer dictation.
           </p>
           {save.isError && (
             <p role="alert" className="text-sm text-danger">

@@ -479,9 +479,9 @@ Accept: all boxes ticked or explicitly deferred with reason.
 
 ---
 
-## Phase 9 — Better than Handy (T-100 – T-129)
+## Phase 9 — Power features (T-100 – T-129)
 
-Goal: match every Handy feature (compared 2026-12-05, Handy v0.10.2) and keep our extras (notes, AI actions, history editing, model advice, Hinglish, Local-only). Owners: LOCAL = local Ollama worker (gemma4:12b) or a small Claude subagent (haiku/sonnet); CLAUDE = lead engineer.
+Goal: complete the feature set expected of a best-in-class dictation app and keep our extras (notes, AI actions, history editing, model advice, Hinglish, Local-only). Owners: LOCAL = local Ollama worker (gemma4:12b) or a small Claude subagent (haiku/sonnet); CLAUDE = lead engineer.
 
 ### [x] T-100 · LOCAL · Local filler-word removal
 `sayai-core::fillers::remove_fillers(text, lang) -> String`: drops standalone "um", "uh", "erm", "hmm", "uhh", "umm" (any case, with trailing comma) for English/Hinglish; never touches words inside other words ("umbrella", "hummus"); fixes spacing/capitalization after removal. Setting `removeFillers: bool` (default true) in AppSettings; applied after `normalize_transcript` in the coordinator.
@@ -563,8 +563,8 @@ Accept: test that diagnostics contain no user text.
 winget manifest (`manifests/` template), release workflow doc, checksums file in release.
 Accept: `winget validate` passes (HUMAN submits).
 
-### [ ] T-120 · CLAUDE · Phase 9 review and Handy parity check
-Re-check every item from the Handy comparison; perf-log; docs/user updated; CHANGELOG 0.2.0.
+### [ ] T-120 · CLAUDE · Phase 9 review and feature checklist
+Re-check every Phase 9 feature; perf-log; docs/user updated; CHANGELOG 0.2.0.
 Accept: parity table in docs/perf-log.md all ✓ or deferred with reason.
 
 ### [ ] T-H07 · HUMAN · Listen to sound cues; test import of your own audio files
