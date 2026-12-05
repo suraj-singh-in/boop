@@ -4,6 +4,9 @@
 //!   cargo run --release -p sayai-stt --features whisper --example cpu_window_bench -- \
 //!       <model.bin> <clip.wav> [clip.wav ...]
 
+// A hand-run benchmark: failing loudly with a message is the point.
+#![allow(clippy::expect_used, clippy::unwrap_used)]
+
 use std::time::Instant;
 
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
@@ -54,7 +57,9 @@ fn transcribe(ctx: &WhisperContext, audio: &[f32], threads: i32, audio_ctx: Opti
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (model, clips) = args.split_first().expect("usage: <model.bin> <clip.wav>...");
+    let (model, clips) = args
+        .split_first()
+        .expect("usage: <model.bin> <clip.wav>...");
     let mut cp = WhisperContextParameters::default();
     cp.use_gpu(false);
     let ctx = WhisperContext::new_with_params(model, cp).expect("load model");
@@ -72,7 +77,10 @@ fn main() {
             let text = transcribe(&ctx, &audio, threads, ac);
             println!(
                 "{:>16} {secs:5.1}s {label:>12} ({:>4}) {:>6} ms  {text}",
-                std::path::Path::new(clip).file_name().unwrap().to_string_lossy(),
+                std::path::Path::new(clip)
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy(),
                 ac.map_or("1500".into(), |f| f.to_string()),
                 t.elapsed().as_millis()
             );

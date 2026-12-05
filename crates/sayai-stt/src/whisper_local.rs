@@ -146,7 +146,7 @@ pub fn list_gpu_devices() -> Vec<GpuDevice> {
             out.push(GpuDevice {
                 index: out.len() as u32,
                 name,
-                vram_mb: (total > 0).then(|| (total / (1024 * 1024)) as u64),
+                vram_mb: (total > 0).then_some((total / (1024 * 1024)) as u64),
             });
         }
     }
