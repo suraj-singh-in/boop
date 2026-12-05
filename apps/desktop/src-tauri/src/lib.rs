@@ -283,6 +283,12 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             registry: Arc::clone(&ai_registry),
             policy: Arc::clone(&policy),
         })),
+        commander: Some(Arc::new(session::wiring::AppCommander {
+            app: app.clone(),
+            db: Arc::clone(&db),
+            registry: Arc::clone(&ai_registry),
+            policy: Arc::clone(&policy),
+        })),
     });
 
     let mut hotkeys = HotkeyManager::default();
@@ -300,6 +306,13 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         note_handler(&coordinator),
     ) {
         tracing::warn!(%err, "notes hotkey unavailable");
+    }
+    if let Err(err) = hotkeys.apply_command(
+        app,
+        settings.hotkeys.command.as_deref(),
+        command_handler(&coordinator),
+    ) {
+        tracing::warn!(%err, "command hotkey unavailable");
     }
 
     tray::build_tray(app, settings.local_only, |app, command| match command {
@@ -373,6 +386,12 @@ pub fn close_action(close_to_tray: bool) -> CloseAction {
     } else {
         CloseAction::Quit
     }
+}
+
+/// What the Command-mode hotkey does: hold to speak an instruction, release to apply it.
+pub fn command_handler(coordinator: &Arc<Coordinator>) -> hotkeys::SignalHandler {
+    let target = Arc::clone(coordinator);
+    Arc::new(move |signal| target.handle_command_trigger(signal))
 }
 
 /// What the notes hotkey does: start or stop a note recording.

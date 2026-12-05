@@ -151,6 +151,7 @@ mod logging_privacy {
                 policy: Arc::new(crate::policy::PolicyGate::new(false)),
                 history: None,
                 polisher: None,
+                commander: None,
             });
             c.handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);
             std::thread::sleep(Duration::from_millis(700));

@@ -99,7 +99,8 @@ impl CaptureMachine {
             }
             (S::Finalizing, E::AudioDone) => S::Processing,
             (S::Processing, E::TranscribeOk) => {
-                if self.mode == CaptureMode::Dictation {
+                // Dictation inserts the text; Command mode pastes the AI's result.
+                if matches!(self.mode, CaptureMode::Dictation | CaptureMode::Command) {
                     S::Inserting
                 } else {
                     S::Completed
@@ -312,5 +313,20 @@ mod tests {
             assert!(!m.handle(e, 2000));
             assert_eq!(m.status(), Completed);
         }
+    }
+
+    #[test]
+    fn command_mode_inserts_like_dictation() {
+        let m = run(
+            CaptureMode::Command,
+            &[
+                (CaptureEvent::Start, 0),
+                (CaptureEvent::StreamReady, 10),
+                (CaptureEvent::Stop, 900),
+                (CaptureEvent::AudioDone, 950),
+                (CaptureEvent::TranscribeOk, 1200),
+            ],
+        );
+        assert_eq!(m.status(), CaptureStatus::Inserting);
     }
 }

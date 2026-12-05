@@ -113,6 +113,7 @@ fn adopted_parakeet_model_dictates_the_hello_clip() {
         policy: Arc::new(PolicyGate::new(true)),
         history: None,
         polisher: None,
+        commander: None,
     });
     c.handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);
     std::thread::sleep(Duration::from_millis(3_200));

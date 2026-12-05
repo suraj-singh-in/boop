@@ -71,6 +71,18 @@ pub trait Polisher: Send + Sync {
     }
 }
 
+/// How long Command mode may wait for the AI model (a local model may need to load).
+pub const COMMAND_TIMEOUT: Duration = Duration::from_secs(45);
+
+/// Command mode: applies a spoken instruction to the selected text with the user's AI
+/// provider. The future fails with a user-facing message (no provider, Local-only, …).
+pub trait Commander: Send + Sync {
+    fn run(&self, instruction: &str, selection: &str) -> PolishFuture;
+    fn timeout(&self) -> Duration {
+        COMMAND_TIMEOUT
+    }
+}
+
 /// The speech provider a session uses, resolved when it starts.
 #[derive(Clone)]
 pub struct ActiveProvider {
@@ -143,6 +155,8 @@ pub struct CoordinatorDeps {
     pub history: Option<Arc<dyn HistorySink>>,
     /// `None` never polishes.
     pub polisher: Option<Arc<dyn Polisher>>,
+    /// `None`: Command mode fails with "set up an AI model".
+    pub commander: Option<Arc<dyn Commander>>,
 }
 
 struct Session {
@@ -426,6 +440,64 @@ impl Coordinator {
             // Auto-repeat while holding (CAP-02) and presses while busy are ignored.
             _ => {}
         }
+    }
+
+    /// The Command-mode hotkey (held): press starts a command when nothing is
+    /// recording; release ends it. Ignored while a dictation or note is running.
+    pub fn handle_command_trigger(self: &Arc<Self>, signal: TriggerSignal) {
+        let running = self
+            .lock()
+            .as_ref()
+            .filter(|s| is_active(s.machine.status()))
+            .map(|s| (s.mode, s.machine.status()));
+        match (signal, running) {
+            (TriggerSignal::Pressed, None) => {
+                let _ = self.start(CaptureMode::Command);
+            }
+            (
+                TriggerSignal::Released,
+                Some((CaptureMode::Command, CaptureStatus::Starting | CaptureStatus::Capturing)),
+            ) => self.stop(),
+            _ => {}
+        }
+    }
+
+    /// Command mode, after transcription: reads the selection, asks the AI model to
+    /// apply the spoken instruction, and returns the text to paste.
+    fn run_command(&self, instruction: &str) -> Result<String, SayAIError> {
+        let commander = self.deps.commander.as_ref().ok_or_else(|| {
+            SayAIError::new(
+                ErrorCode::AiProviderUnavailable,
+                "Command mode needs an AI model. Set one up in Settings › AI.",
+            )
+        })?;
+        let selection = self
+            .deps
+            .inserter
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .capture_selection()
+            .unwrap_or_default();
+        let fut = commander.run(instruction, &selection);
+        let limit = commander.timeout();
+        let out = self
+            .deps
+            .runtime
+            .block_on(async move { tokio::time::timeout(limit, fut).await })
+            .map_err(|_| {
+                SayAIError::new(
+                    ErrorCode::AiProviderTimeout,
+                    "The AI model took too long. Try again, or choose a smaller model in Settings › AI.",
+                )
+            })??;
+        let out = sayai_core::prompts::tidy_command_output(&out);
+        if out.is_empty() {
+            return Err(SayAIError::new(
+                ErrorCode::AiProviderUnavailable,
+                "The AI model returned nothing. Try saying it another way.",
+            ));
+        }
+        Ok(out)
     }
 
     /// The notes hotkey: starts a note when nothing is recording, stops a running note.
@@ -843,14 +915,31 @@ impl Coordinator {
                 (!s.text.is_empty()).then_some(s)
             })
             .collect();
-        let polished = self.polish(mode, &normalized);
-        // What the user gets: the polished text when there is one.
-        let text = polished.clone().unwrap_or_else(|| normalized.clone());
-        // The hook sees the final text. Its output is stored as the polished text, so
-        // History's "Current" matches what was inserted and "Raw" stays untouched.
-        let (polished, text) = match self.run_hook(active, &text) {
-            Some(out) => (Some(out.clone()), out),
-            None => (polished, text),
+        let (polished, text) = if mode == CaptureMode::Command {
+            // The transcript is the instruction; what gets pasted is the AI's result,
+            // stored as the polished text (History shows both).
+            if normalized.is_empty() {
+                (None, String::new())
+            } else {
+                match self.run_command(&normalized) {
+                    Ok(out) => (Some(out.clone()), out),
+                    Err(e) => {
+                        self.deps.events.notice(&e.message);
+                        self.apply(id, CaptureEvent::TranscribeErr, Some(e));
+                        return false;
+                    }
+                }
+            }
+        } else {
+            let polished = self.polish(mode, &normalized);
+            // What the user gets: the polished text when there is one.
+            let text = polished.clone().unwrap_or_else(|| normalized.clone());
+            // The hook sees the final text. Its output is stored as the polished text, so
+            // History's "Current" matches what was inserted and "Raw" stays untouched.
+            match self.run_hook(active, &text) {
+                Some(out) => (Some(out.clone()), out),
+                None => (polished, text),
+            }
         };
         let doc = TranscriptDocument {
             id: uuid::Uuid::new_v4().to_string(),
@@ -882,7 +971,7 @@ impl Coordinator {
         };
 
         // Notes are saved before completing: a note that can't be saved is a failure.
-        if mode != CaptureMode::Dictation {
+        if !matches!(mode, CaptureMode::Dictation | CaptureMode::Command) {
             if let Err(e) = save(None) {
                 self.apply(id, CaptureEvent::TranscribeErr, Some(e));
                 return false;
@@ -1052,6 +1141,17 @@ mod tests {
         history: Option<Arc<dyn HistorySink>>,
         polisher: Option<Arc<dyn Polisher>>,
     ) -> Harness {
+        harness_all(providers, source, local_only, history, polisher, None)
+    }
+
+    fn harness_all(
+        providers: Arc<dyn ProviderResolver>,
+        source: SourceFactory,
+        local_only: bool,
+        history: Option<Arc<dyn HistorySink>>,
+        polisher: Option<Arc<dyn Polisher>>,
+        commander: Option<Arc<dyn Commander>>,
+    ) -> Harness {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_time()
@@ -1068,6 +1168,7 @@ mod tests {
             policy: Arc::new(crate::policy::PolicyGate::new(local_only)),
             history,
             polisher,
+            commander,
         });
         Harness {
             coordinator,
@@ -1562,6 +1663,122 @@ mod tests {
             .handle_trigger(HotkeyMode::Hold, TriggerSignal::Released);
         wait_for(&h, CaptureStatus::Completed);
         (h, history)
+    }
+
+    /// A commander that records what it was asked and replies with a fixed result.
+    struct TestCommander {
+        reply: Result<String, SayAIError>,
+        asked: Mutex<Vec<(String, String)>>,
+    }
+
+    impl Commander for TestCommander {
+        fn run(&self, instruction: &str, selection: &str) -> PolishFuture {
+            self.asked
+                .lock()
+                .unwrap()
+                .push((instruction.to_string(), selection.to_string()));
+            let reply = self.reply.clone();
+            Box::pin(async move { reply })
+        }
+    }
+
+    /// Holds the command hotkey while "make this shorter" is spoken, then releases it.
+    fn command_run(
+        commander: Option<Arc<TestCommander>>,
+        selection: Option<&str>,
+    ) -> (Harness, Arc<RecordingHistory>) {
+        let history = Arc::new(RecordingHistory::default());
+        let h = harness_all(
+            Arc::new(FixedProvider(Arc::new(MockSttProvider::new(
+                "make this shorter",
+            )))),
+            mock_source(3_000),
+            false,
+            Some(history.clone()),
+            None,
+            commander.map(|c| c as Arc<dyn Commander>),
+        );
+        h.inserter.lock().unwrap().selection = selection.map(str::to_string);
+        h.coordinator.handle_command_trigger(TriggerSignal::Pressed);
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(600));
+        h.coordinator
+            .handle_command_trigger(TriggerSignal::Released);
+        (h, history)
+    }
+
+    #[test]
+    fn command_mode_replaces_the_selection_with_the_ai_result() {
+        let cmd = Arc::new(TestCommander {
+            reply: Ok("\"A short version.\"".into()),
+            asked: Mutex::new(Vec::new()),
+        });
+        let (h, history) = command_run(Some(cmd.clone()), Some("A long, rambling paragraph."));
+        wait_for(&h, CaptureStatus::Completed);
+        let asked = cmd.asked.lock().unwrap();
+        assert_eq!(asked[0].0, "Make this shorter");
+        assert_eq!(asked[0].1, "A long, rambling paragraph.");
+        // Pasted over the selection, tidied (no wrapping quotes).
+        assert_eq!(h.inserter.lock().unwrap().inserted[0].0, "A short version.");
+        let saved = history.0.lock().unwrap();
+        assert_eq!(saved[0].0, CaptureMode::Command);
+        assert_eq!(
+            saved[0].1, "Make this shorter",
+            "the instruction is the transcript"
+        );
+        assert_eq!(saved[0].5.as_deref(), Some("A short version."));
+    }
+
+    #[test]
+    fn command_mode_without_a_selection_writes_new_text() {
+        let cmd = Arc::new(TestCommander {
+            reply: Ok("Yes, happy to!".into()),
+            asked: Mutex::new(Vec::new()),
+        });
+        let (h, _) = command_run(Some(cmd.clone()), None);
+        wait_for(&h, CaptureStatus::Completed);
+        assert_eq!(cmd.asked.lock().unwrap()[0].1, "");
+        assert_eq!(h.inserter.lock().unwrap().inserted[0].0, "Yes, happy to!");
+    }
+
+    #[test]
+    fn command_mode_needs_an_ai_model() {
+        let (h, history) = command_run(None, Some("text"));
+        wait_for(&h, CaptureStatus::Failed);
+        assert!(h.inserter.lock().unwrap().inserted.is_empty());
+        assert!(history.0.lock().unwrap().is_empty());
+        assert!(h.sink.notices.lock().unwrap()[0].contains("Settings › AI"));
+    }
+
+    #[test]
+    fn command_mode_reports_ai_errors_and_inserts_nothing() {
+        let cmd = Arc::new(TestCommander {
+            reply: Err(SayAIError::new(
+                ErrorCode::LocalOnlyPolicyBlocked,
+                "Local-only mode is on, so Boop won't send this to an online service.",
+            )),
+            asked: Mutex::new(Vec::new()),
+        });
+        let (h, _) = command_run(Some(cmd), Some("text"));
+        wait_for(&h, CaptureStatus::Failed);
+        assert!(h.inserter.lock().unwrap().inserted.is_empty());
+        assert!(h.sink.notices.lock().unwrap()[0].starts_with("Local-only mode is on"));
+    }
+
+    #[test]
+    fn command_release_does_not_stop_a_dictation() {
+        let h = harness(MockSttProvider::new("hello"), mock_source(3_000));
+        h.coordinator
+            .handle_trigger(HotkeyMode::Hold, TriggerSignal::Pressed);
+        wait_for(&h, CaptureStatus::Capturing);
+        // The command key is pressed and released while dictating: both ignored.
+        h.coordinator.handle_command_trigger(TriggerSignal::Pressed);
+        h.coordinator
+            .handle_command_trigger(TriggerSignal::Released);
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(h.coordinator.status(), CaptureStatus::Capturing);
+        assert_eq!(h.coordinator.state().mode, Some(CaptureMode::Dictation));
+        h.coordinator.cancel();
     }
 
     fn run_polish(reply: Result<String, SayAIError>, delay_ms: u64) -> TestPolisher {

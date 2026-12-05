@@ -26,6 +26,8 @@ pub struct HotkeyManager {
     chord: Option<Shortcut>,
     /// The optional notes hotkey (always a key combination).
     note_chord: Option<Shortcut>,
+    /// The optional Command-mode hotkey (a key combination, held while speaking).
+    command_chord: Option<Shortcut>,
     #[cfg(any(windows, target_os = "macos"))]
     hold: Option<sayai_platform::hotkey::HoldKeyListener>,
 }
@@ -94,6 +96,40 @@ impl HotkeyManager {
             })
             .map_err(|_| taken(hotkey))?;
         self.note_chord = Some(shortcut);
+        Ok(())
+    }
+
+    /// Registers the optional Command-mode hotkey, replacing the previous one. It is a
+    /// key combination held while speaking: press and release are both reported.
+    pub fn apply_command<R: Runtime>(
+        &mut self,
+        app: &AppHandle<R>,
+        command: Option<&str>,
+        on_signal: SignalHandler,
+    ) -> Result<(), SayAIError> {
+        if let Some(s) = self.command_chord.take() {
+            let _ = app.global_shortcut().unregister(s);
+        }
+        let Some(hotkey) = command.map(str::trim).filter(|s| !s.is_empty()) else {
+            return Ok(());
+        };
+        let binding = parse_hotkey(hotkey)?;
+        if !matches!(binding, HotkeyBinding::Chord { .. }) {
+            return Err(SayAIError::new(
+                ErrorCode::SettingsInvalid,
+                "The command hotkey must be a key combination, such as Ctrl+Alt+Space.",
+            ));
+        }
+        let shortcut = to_shortcut(&binding)?;
+        app.global_shortcut()
+            .on_shortcut(shortcut, move |_app, _shortcut, event| {
+                on_signal(match event.state {
+                    ShortcutState::Pressed => TriggerSignal::Pressed,
+                    ShortcutState::Released => TriggerSignal::Released,
+                });
+            })
+            .map_err(|_| taken(hotkey))?;
+        self.command_chord = Some(shortcut);
         Ok(())
     }
 

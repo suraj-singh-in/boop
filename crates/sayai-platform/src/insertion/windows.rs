@@ -133,6 +133,34 @@ impl Desktop for WindowsDesktop {
     fn sleep_ms(&mut self, ms: u32) {
         std::thread::sleep(Duration::from_millis(u64::from(ms)));
     }
+
+    fn send_copy(&mut self) -> Result<(), String> {
+        let mut e = Self::enigo()?;
+        e.key(Key::Control, Direction::Press)
+            .map_err(|x| x.to_string())?;
+        let c = e
+            .key(Key::Unicode('c'), Direction::Click)
+            .map_err(|x| x.to_string());
+        // Always release Ctrl, even if C failed, so it never sticks down.
+        let up = e
+            .key(Key::Control, Direction::Release)
+            .map_err(|x| x.to_string());
+        c.and(up)
+    }
+
+    fn modifiers_down(&mut self) -> bool {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+            GetAsyncKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+        };
+        [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
+            .iter()
+            .any(|vk| {
+                // SAFETY: GetAsyncKeyState only reads global key state; any key code is valid.
+                let state = unsafe { GetAsyncKeyState(i32::from(*vk)) };
+                // The high (sign) bit means "down now".
+                state < 0
+            })
+    }
 }
 
 /// Whether a process (or ours, for `None`) runs elevated. A token we may not even

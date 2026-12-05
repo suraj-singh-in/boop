@@ -88,6 +88,34 @@ fn template(action: TextAction) -> Template {
     }
 }
 
+/// Command mode output, ready to paste: trimmed, without a Markdown code fence or a
+/// pair of quotes wrapped around the whole answer (models add them despite the prompt).
+pub fn tidy_command_output(raw: &str) -> String {
+    let mut s = raw.trim();
+    if let Some(inner) = s.strip_prefix("```").and_then(|r| r.strip_suffix("```")) {
+        // Drop an info string such as "text" on the opening fence line.
+        s = inner.split_once('\n').map_or(inner, |(first, rest)| {
+            if first.trim().chars().all(|c| c.is_ascii_alphanumeric()) {
+                rest
+            } else {
+                inner
+            }
+        });
+        s = s.trim();
+    }
+    for (open, close) in [('"', '"'), ('\u{201c}', '\u{201d}'), ('\'', '\'')] {
+        if s.len() >= 2 && s.starts_with(open) && s.ends_with(close) {
+            let inner = &s[open.len_utf8()..s.len() - close.len_utf8()];
+            // Only a wrapping pair: a quote inside means the quotes are part of the text.
+            if !inner.contains(open) && !inner.contains(close) {
+                s = inner.trim();
+            }
+            break;
+        }
+    }
+    s.to_string()
+}
+
 /// Makes `text` safe to place between the tags: any `<transcript>` / `</transcript>`
 /// inside it (any case) is turned into a harmless look-alike.
 pub fn escape_transcript(text: &str) -> String {
@@ -268,6 +296,24 @@ mod tests {
                 .abs()
                 < 1e-6
         );
+    }
+
+    #[test]
+    fn command_output_is_tidied_for_pasting() {
+        assert_eq!(tidy_command_output("  Sure thing.  \n"), "Sure thing.");
+        assert_eq!(
+            tidy_command_output("\"Yes, I'll be there.\""),
+            "Yes, I'll be there."
+        );
+        assert_eq!(tidy_command_output("\u{201c}Short.\u{201d}"), "Short.");
+        assert_eq!(tidy_command_output("```text\n- a\n- b\n```"), "- a\n- b");
+        assert_eq!(tidy_command_output("```\nplain\n```"), "plain");
+        // Quotes that belong to the text stay.
+        assert_eq!(
+            tidy_command_output("\"Hi\" she said, \"bye\""),
+            "\"Hi\" she said, \"bye\""
+        );
+        assert_eq!(tidy_command_output("नमस्ते"), "नमस्ते");
     }
 
     #[test]
