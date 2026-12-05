@@ -138,6 +138,7 @@ export const en = {
     inUse: "In use",
     useIt: "Use it",
     downloadSize: "Download {size}",
+    runsOnCpu: "Runs on: CPU",
     loadError: "Couldn't load models",
     installedCaption: "Installed models",
     installedEmpty: "No models yet. Download one below.",
@@ -699,6 +700,8 @@ export const en = {
     checksum: "Checksum",
     verified: "Verified after download (SHA-256)",
     noChecksum: "No published checksum",
+    runsOn: "Runs on",
+    runsOnCpu: "CPU only (no graphics card needed)",
   },
   errors: {
     generic: "Something went wrong.",

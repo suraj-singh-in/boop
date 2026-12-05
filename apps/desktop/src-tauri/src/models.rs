@@ -105,8 +105,8 @@ mod recommendations_cmd {
     }
 
     #[test]
-    fn shipped_catalogue_has_eight_artifacts() {
-        assert_eq!(shipped_catalogue().expect("parses").artifacts.len(), 8);
+    fn shipped_catalogue_has_nine_artifacts() {
+        assert_eq!(shipped_catalogue().expect("parses").artifacts.len(), 9);
     }
 
     #[test]
@@ -116,8 +116,8 @@ mod recommendations_cmd {
     }
 
     #[test]
-    fn office_pc_gets_small_en() {
+    fn office_pc_gets_parakeet() {
         let json = include_str!("../../../../tests/fixtures/hardware/office_cpu_8gb.json");
-        assert_eq!(top_pick(json), "whisper-small-en");
+        assert_eq!(top_pick(json), "parakeet-tdt-0.6b-v3-int8");
     }
 }

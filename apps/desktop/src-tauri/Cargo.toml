@@ -55,6 +55,9 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Wind
 # transcriber's fixed sentence — the fast default for tests and UI work.
 whisper = ["sayai-stt/whisper"]
 # GPU via Vulkan (implies whisper). Build recipe: scripts/build-app-vulkan.bat (ADR-011).
-vulkan = ["whisper", "sayai-stt/vulkan"]
+vulkan = ["whisper", "parakeet", "sayai-stt/vulkan"]
 # GPU via Metal on Apple Silicon / macOS (implies whisper). Build recipe: scripts/build-mac.sh.
 metal = ["whisper", "sayai-stt/metal"]
+# Parakeet on the CPU via sherpa-onnx (T-108, ADR-019). Off in the fast default build;
+# the release (vulkan) build includes it.
+parakeet = ["sayai-stt/parakeet"]

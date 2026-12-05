@@ -14,6 +14,18 @@ pub enum Tier {
     Quality,
 }
 
+/// Runtime id of the CPU-only speech engine (sherpa-onnx, runs Parakeet; ADR-019).
+pub const SHERPA_RUNTIME: &str = "sherpa-onnx";
+
+/// A further file of a multi-file artifact, downloaded into the artifact's `folder`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArtifactFile {
+    pub file_name: String,
+    pub download_url: String,
+    pub size_bytes: u64,
+    pub sha256: String,
+}
+
 /// Representation of a single model artifact.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Artifact {
@@ -42,6 +54,24 @@ pub struct Artifact {
     pub supported_platforms: Vec<String>,
     #[serde(default)]
     pub notes: Vec<String>,
+    /// Files besides `file_name` (multi-file models such as Parakeet).
+    #[serde(default)]
+    pub extra_files: Vec<ArtifactFile>,
+    /// Sub-folder of the runtime folder holding every file of a multi-file model.
+    #[serde(default)]
+    pub folder: Option<String>,
+}
+
+impl Artifact {
+    /// Download size of the whole model: the main file plus any extra files.
+    pub fn total_size_bytes(&self) -> u64 {
+        self.size_bytes + self.extra_files.iter().map(|f| f.size_bytes).sum::<u64>()
+    }
+
+    /// True when the model is a folder of files rather than one file.
+    pub fn is_folder(&self) -> bool {
+        self.folder.is_some()
+    }
 }
 
 /// The top‑level catalogue structure.
@@ -70,6 +100,8 @@ pub struct CatalogueEntry {
     pub download_host: String,
     /// True when the file is checked against a pinned SHA-256 after download.
     pub has_checksum: bool,
+    /// True for engines that only run on the CPU (Parakeet): the UI shows "Runs on: CPU".
+    pub cpu_only: bool,
     pub notes: Vec<String>,
 }
 
@@ -87,13 +119,14 @@ impl From<&Artifact> for CatalogueEntry {
             id: a.id.clone(),
             display_name: a.display_name.clone(),
             tier: a.tier,
-            size_bytes: a.size_bytes,
+            size_bytes: a.total_size_bytes(),
             languages: a.languages.clone(),
             license: a.license.clone(),
             source_name: a.source_name.clone(),
             source_url: a.source_url.clone(),
             download_host: url_host(&a.download_url),
             has_checksum: a.sha256.is_some(),
+            cpu_only: a.runtime_id == SHERPA_RUNTIME,
             notes: a.notes.clone(),
         }
     }
@@ -126,6 +159,43 @@ pub fn is_valid_file_name(name: &str) -> bool {
         }
     }
     true
+}
+
+fn bad(artifact: &Artifact, what: &str) -> SayAIError {
+    SayAIError::new(
+        ErrorCode::CatalogueInvalid,
+        format!("{what} for {}", artifact.id),
+    )
+}
+
+/// Rules for `folder` and `extra_files` (nothing to check for single-file artifacts).
+fn validate_files(artifact: &Artifact) -> Result<(), SayAIError> {
+    if artifact.extra_files.is_empty() && artifact.folder.is_none() {
+        return Ok(());
+    }
+    if !artifact.folder.as_deref().is_some_and(is_valid_file_name) {
+        return Err(bad(artifact, "invalid or missing folder"));
+    }
+    let mut names = HashSet::from([artifact.file_name.as_str()]);
+    for f in &artifact.extra_files {
+        if !is_valid_file_name(&f.file_name) || !names.insert(f.file_name.as_str()) {
+            return Err(bad(artifact, "invalid or duplicate extra file name"));
+        }
+        if !f.download_url.starts_with("https://") {
+            return Err(bad(artifact, "non-https extra file URL"));
+        }
+        let hex = f.sha256.len() == 64
+            && f.sha256
+                .bytes()
+                .all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f'));
+        if !hex || f.size_bytes == 0 {
+            return Err(bad(
+                artifact,
+                "extra file needs a size and a lowercase sha256",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Parses and validates a catalogue JSON string.
@@ -200,7 +270,10 @@ pub fn parse_catalogue(json: &str) -> Result<Catalogue, SayAIError> {
             }
         }
 
-        // f. priors
+        // f. multi-file models: a valid folder, valid names, https, pinned hashes
+        validate_files(artifact)?;
+
+        // g. priors
         if !(0.0..=1.0).contains(&artifact.quality_prior)
             || !(0.0..=1.0).contains(&artifact.speed_prior)
         {
@@ -412,6 +485,64 @@ mod tests {
 
         let err = parse_catalogue(&json).unwrap_err();
         assert!(err.message.contains("prior out of range"));
+    }
+
+    fn multi_file(extra: Value, folder: Value) -> String {
+        let mut a = artifact_json("multi");
+        a["sha256"] = json!("a".repeat(64));
+        a["size_bytes"] = json!(100);
+        a["folder"] = folder;
+        a["extra_files"] = extra;
+        catalogue_json(vec![a])
+    }
+
+    fn extra(name: &str, size: u64) -> Value {
+        json!({ "file_name": name, "download_url": "https://example.com/x", "size_bytes": size, "sha256": "b".repeat(64) })
+    }
+
+    #[test]
+    fn multi_file_artifact_sums_sizes_and_shows_total() {
+        let json = multi_file(
+            json!([extra("b.onnx", 20), extra("tokens.txt", 3)]),
+            json!("model-dir"),
+        );
+        let cat = parse_catalogue(&json).expect("valid");
+        let a = &cat.artifacts[0];
+        assert!(a.is_folder());
+        assert_eq!(a.total_size_bytes(), 123);
+        assert_eq!(catalogue_entries(&cat)[0].size_bytes, 123);
+    }
+
+    #[test]
+    fn single_file_artifact_has_no_extra_files_or_folder() {
+        let cat = parse_catalogue(&catalogue_json(vec![artifact_json("a")])).unwrap();
+        assert!(!cat.artifacts[0].is_folder());
+        assert_eq!(
+            cat.artifacts[0].total_size_bytes(),
+            cat.artifacts[0].size_bytes
+        );
+    }
+
+    #[test]
+    fn rejects_bad_multi_file_definitions() {
+        let ok = || json!([extra("b.onnx", 20)]);
+        for json in [
+            multi_file(ok(), json!(null)),
+            multi_file(ok(), json!("../up")),
+            multi_file(json!([extra("a/b.onnx", 20)]), json!("d")),
+            multi_file(json!([extra("ggml-tiny.en.bin", 20)]), json!("d")),
+            multi_file(json!([extra("b.onnx", 0)]), json!("d")),
+            multi_file(json!([extra("b.onnx", 5), extra("b.onnx", 5)]), json!("d")),
+        ] {
+            let err = parse_catalogue(&json).unwrap_err();
+            assert_eq!(err.code, ErrorCode::CatalogueInvalid, "{json}");
+        }
+        let mut http = extra("b.onnx", 20);
+        http["download_url"] = json!("http://example.com/x");
+        assert!(parse_catalogue(&multi_file(json!([http]), json!("d"))).is_err());
+        let mut nohash = extra("b.onnx", 20);
+        nohash["sha256"] = json!("ABC");
+        assert!(parse_catalogue(&multi_file(json!([nohash]), json!("d"))).is_err());
     }
 
     #[test]

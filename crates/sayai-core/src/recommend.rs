@@ -27,7 +27,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::catalogue::{Artifact, Catalogue, Tier};
+use crate::catalogue::{Artifact, Catalogue, Tier, SHERPA_RUNTIME};
 use crate::hardware::{
     Confidence, GpuBackend, GpuInfo, HardwareProfile, OsFamily, RuntimeCapability,
 };
@@ -72,6 +72,9 @@ pub struct RecommendationPolicy {
     /// Resource class: <= low_max is Low, <= moderate_max is Moderate, else High.
     pub class_low_max_bytes: u64,
     pub class_moderate_max_bytes: u64,
+    /// Added to the score of the CPU-only engine (Parakeet) on computers without a
+    /// usable GPU, where it beats Whisper base/small on speed and accuracy (ADR-019).
+    pub cpu_engine_bonus: f64,
 }
 
 impl Default for RecommendationPolicy {
@@ -98,6 +101,7 @@ impl Default for RecommendationPolicy {
             smaller_size_fraction: 0.5,
             class_low_max_bytes: 500_000_000,
             class_moderate_max_bytes: 1_500_000_000,
+            cpu_engine_bonus: 0.05,
         }
     }
 }
@@ -397,6 +401,8 @@ fn evaluate(
             .to_ascii_lowercase();
         if multilingual || art.languages.contains(&lang) {
             1.0
+        } else if art.languages.len() > 1 {
+            return Err(infeasible(format!("It does not support '{lang}'.")));
         } else {
             return Err(infeasible(format!(
                 "English-only model; it cannot transcribe '{lang}'."
@@ -405,13 +411,19 @@ fn evaluate(
     };
     if multilingual {
         reasons.push("Supports English and 98 other languages".to_string());
+    } else if art.languages.len() > 1 {
+        reasons.push(format!(
+            "Supports English and {} other languages",
+            art.languages.len() - 1
+        ));
     } else {
         reasons.push("Optimised for English".to_string());
     }
 
     // Disk
+    let size_bytes = art.total_size_bytes();
     let required_disk =
-        (art.size_bytes as f64 * policy.disk_margin_factor) as u64 + policy.disk_reserve_bytes;
+        (size_bytes as f64 * policy.disk_margin_factor) as u64 + policy.disk_reserve_bytes;
     match profile.disk.free_bytes.value() {
         Some(free) if *free < required_disk => {
             return Err(infeasible(format!(
@@ -518,7 +530,18 @@ fn evaluate(
     }
     .clamp(0.0, 1.0);
 
-    let score = policy.weight_language * language_fit
+    // The CPU-only engine is only offered where it is the better choice (no usable GPU).
+    let engine_bonus = if art.runtime_id == SHERPA_RUNTIME {
+        reasons.push(
+            "Runs on your processor, faster and more accurate than Whisper base or small"
+                .to_string(),
+        );
+        policy.cpu_engine_bonus
+    } else {
+        0.0
+    };
+    let score = engine_bonus
+        + policy.weight_language * language_fit
         + policy.weight_latency * latency_fit
         + policy.weight_quality * art.quality_prior
         + policy.weight_headroom * headroom
@@ -530,7 +553,7 @@ fn evaluate(
             display_name: art.display_name.clone(),
             tier: art.tier,
             estimated_resource_class: resource_class(art, backend, policy),
-            size_bytes: art.size_bytes,
+            size_bytes,
             required_disk_bytes: required_disk,
             backend,
             confidence: profile.confidence(),
@@ -604,6 +627,11 @@ pub fn recommend(
     let mut cands = Vec::new();
     let mut infeasible = Vec::new();
     for art in &catalogue.artifacts {
+        // With a usable GPU, Whisper on the GPU is the better choice: the CPU-only engine
+        // is not suggested (it stays available in the Models list).
+        if art.runtime_id == SHERPA_RUNTIME && gpu_pick.is_some() {
+            continue;
+        }
         match evaluate(
             art,
             profile,
@@ -939,5 +967,63 @@ mod tests {
         );
         assert!(rec.suggest_online);
         assert!(rec.recommended.is_some(), "best local option is still kept");
+    }
+
+    fn cpu_machine() -> HardwareProfile {
+        profile(include_str!(
+            "../../../tests/fixtures/hardware/office_cpu_8gb.json"
+        ))
+    }
+
+    fn ask(p: &HardwareProfile, lang: &str) -> Recommendation {
+        recommend(
+            p,
+            &catalogue(),
+            &RecommendationRequest {
+                required_language: Some(lang.into()),
+                preference: Preference::Balanced,
+            },
+            &[],
+            &RecommendationPolicy::default(),
+        )
+    }
+
+    const PARAKEET: &str = "parakeet-tdt-0.6b-v3-int8";
+
+    #[test]
+    fn without_a_gpu_parakeet_beats_whisper_base_and_small() {
+        let top = run(&cpu_machine()).recommended.expect("recommended");
+        assert_eq!(top.artifact_id, PARAKEET);
+        assert_eq!(top.backend, RuntimeCapability::Cpu);
+        assert!(top
+            .reasons
+            .iter()
+            .any(|r| r.contains("Runs on your processor")));
+        let german = ask(&cpu_machine(), "de");
+        assert_eq!(id(&german.recommended), Some(PARAKEET));
+    }
+
+    #[test]
+    fn parakeet_is_never_recommended_for_hindi() {
+        let rec = ask(&cpu_machine(), "hi");
+        assert_ne!(id(&rec.recommended), Some(PARAKEET));
+        let why = rec
+            .infeasible
+            .iter()
+            .find(|i| i.artifact_id == PARAKEET)
+            .expect("parakeet is ruled out");
+        assert!(why.reason.contains("'hi'"), "{}", why.reason);
+    }
+
+    #[test]
+    fn with_a_good_gpu_the_choices_do_not_change() {
+        let rec = run(&laptop());
+        let everywhere = [&rec.recommended, &rec.faster, &rec.more_accurate]
+            .into_iter()
+            .chain([&rec.smaller, &rec.language_variant]);
+        for m in everywhere {
+            assert_ne!(id(m), Some(PARAKEET));
+        }
+        assert!(rec.infeasible.iter().all(|i| i.artifact_id != PARAKEET));
     }
 }

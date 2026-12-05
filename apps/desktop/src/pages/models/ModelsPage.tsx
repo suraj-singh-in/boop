@@ -172,7 +172,13 @@ export function ModelsPage() {
     {
       id: "backend",
       header: t("models.colRunsOn"),
-      cell: (m) => backendLabel(m.benchmark?.backend, lang),
+      cell: (m) =>
+        backendLabel(
+          catalogue.data?.find((e) => e.id === m.artifactId)?.cpuOnly
+            ? "cpu"
+            : m.benchmark?.backend,
+          lang,
+        ),
     },
     {
       id: "speed",
@@ -236,7 +242,15 @@ export function ModelsPage() {
     {
       id: "name",
       header: t("models.colModel"),
-      cell: (e) => e.displayName,
+      cell: (e) =>
+        e.cpuOnly ? (
+          <span className="flex flex-col">
+            {e.displayName}
+            <span className="text-xs text-text-secondary">{t("models.runsOnCpu")}</span>
+          </span>
+        ) : (
+          e.displayName
+        ),
       sortValue: (e) => e.displayName,
     },
     { id: "language", header: t("models.colLanguage"), cell: (e) => languageTag(e) },

@@ -102,6 +102,7 @@ const catalogue = [
   sourceUrl: "https://huggingface.co/ggerganov/whisper.cpp",
   downloadHost: "huggingface.co",
   hasChecksum: true,
+  cpuOnly: false,
   notes: [],
 }));
 

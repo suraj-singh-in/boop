@@ -58,6 +58,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         size_bytes: artifact.size_bytes,
         sha256,
         root,
+        subdir: None,
     };
     let started = Instant::now();
     let path = download(&download_client()?, &req, &CancellationToken::new(), |p| {
