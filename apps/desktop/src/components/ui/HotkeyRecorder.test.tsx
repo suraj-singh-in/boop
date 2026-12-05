@@ -17,9 +17,11 @@ async function startRecording() {
 }
 
 describe("HotkeyRecorder", () => {
-  it("shows the current hotkey as key caps", () => {
+  it("shows the current hotkey as one button", () => {
     setup();
-    expect(screen.getByRole("img", { name: "Caps Lock" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change Dictation hotkey" })).toHaveTextContent(
+      "Caps Lock",
+    );
   });
 
   it("focuses the capture box when recording starts", async () => {
@@ -90,7 +92,9 @@ describe("HotkeyRecorder", () => {
     const box = await startRecording();
     fireEvent.keyDown(box, { key: "Escape", code: "Escape" });
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByRole("img", { name: "Caps Lock" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change Dictation hotkey" })).toHaveTextContent(
+      "Caps Lock",
+    );
   });
 
   it("losing focus cancels recording", async () => {

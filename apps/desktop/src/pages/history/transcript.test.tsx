@@ -122,9 +122,13 @@ describe("TranscriptPage (S8)", () => {
     expect(screen.getByText("0:04")).toBeInTheDocument();
     expect(screen.getByText("Local")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show segments (2)" }));
+    expect(screen.getByRole("button", { name: "Hide segments" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     const items = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("0:00.0Send the report");
-    expect(items[1]).toHaveTextContent("0:01.5to Priya.");
+    expect(items[0]).toHaveTextContent("0:00–0:01Send the report");
+    expect(items[1]).toHaveTextContent("0:01–0:04to Priya.");
   });
 
   it("switches between versions; non-current versions are read-only", async () => {
@@ -199,6 +203,21 @@ describe("TranscriptPage (S8)", () => {
         "C:\\Users\\me\\Documents\\report.srt",
       ),
     );
+  });
+
+  it("copies one segment line from the segments block", async () => {
+    renderPage();
+    await screen.findByLabelText("Transcript text");
+    await userEvent.click(screen.getByRole("button", { name: "Show segments (2)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Copy line at 0:01" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("to Priya."));
+  });
+
+  it("hides the segments block when there is only one segment", async () => {
+    cmd.getTranscript.mockResolvedValue({ ...DOC, segments: DOC.segments.slice(0, 1) });
+    renderPage();
+    await screen.findByLabelText("Transcript text");
+    expect(screen.queryByRole("button", { name: /segments/i })).not.toBeInTheDocument();
   });
 
   it("a cancelled save dialog exports nothing", async () => {

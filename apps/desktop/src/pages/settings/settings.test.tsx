@@ -101,7 +101,9 @@ describe("GeneralSettingsPage (S12)", () => {
     renderAt("/settings/general");
     expect(screen.getByRole("navigation", { name: "Settings" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
-    expect(await screen.findByRole("img", { name: "Caps Lock" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Change Dictation hotkey" }),
+    ).toHaveTextContent("Caps Lock");
     expect(screen.getByRole("combobox", { name: "Hotkey mode" })).toHaveValue("hold");
     expect(screen.getByRole("combobox", { name: "Spoken language" })).toHaveValue("en");
     expect(screen.getByRole("switch", { name: "Launch at login" })).not.toBeChecked();
