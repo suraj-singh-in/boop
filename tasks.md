@@ -559,7 +559,7 @@ Accept: updater config builds; UI test for banner states.
 Ctrl+Shift+D opens a debug panel: versions, GPU/backend, model, last 20 timing lines (perf target), log folder button, "Copy diagnostics" (no transcript text).
 Accept: test that diagnostics contain no user text.
 
-### [ ] T-119 · CLAUDE · Distribution
+### [x] T-119 · CLAUDE · Distribution
 winget manifest (`manifests/` template), release workflow doc, checksums file in release.
 Accept: `winget validate` passes (HUMAN submits).
 

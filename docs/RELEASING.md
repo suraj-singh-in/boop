@@ -41,3 +41,12 @@ Unsigned installers trigger a SmartScreen warning. To sign:
 1. `bash scripts/check.sh` passes.
 2. Bump `version` in `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and `package.json`; add a `CHANGELOG.md` entry.
 3. Build, sign, install on a clean Windows user account, run the manual checks in `docs/perf-log.md`.
+
+## Checksums and winget (T-119)
+
+1. After building, write checksums next to the installers:
+   `certutil -hashfile SayAI_0.1.0_x64-setup.exe SHA256` (and the .msi) → publish as `SHA256SUMS.txt` with the release.
+2. In `packaging/winget/`, replace `REPLACE_WITH_RELEASE_URL` with the public download folder and
+   `REPLACE_WITH_SHA256_UPPERCASE` with the setup.exe hash (uppercase). Bump `PackageVersion` in all three files.
+3. `winget validate packaging/winget` then `winget install --manifest packaging/winget` on a test account.
+4. Submit to https://github.com/microsoft/winget-pkgs (HUMAN: needs a GitHub account and the public URL).

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: SayAI.SayAI
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: SayAI
+PackageName: SayAI
+License: Proprietary
+ShortDescription: Speak and it types — private, on-device dictation for Windows.
+Description: |-
+  SayAI turns your speech into text in any Windows app.
+  Hold a hotkey, speak and release. Speech recognition runs on your computer with Whisper,
+  including Hindi and Hinglish. Notes, AI clean-up with Ollama or Claude, and full history
+  with search. No account and no telemetry.
+Moniker: sayai
+Tags:
+  - dictation
+  - speech-to-text
+  - voice-typing
+  - whisper
+  - transcription
+  - hindi
+  - hinglish
+  - privacy
+  - offline
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
