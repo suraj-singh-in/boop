@@ -23,9 +23,6 @@ use sayai_core::hold_key::HoldOutput;
 use super::keymap_mac::{is_modifier_keycode, modifier_is_down, physical_key};
 use super::{run_detector, HoldKeyConfig, RawKey};
 
-/// Only one listener at a time (same rule as the Windows hook).
-static RUNNING: AtomicBool = AtomicBool::new(false);
-
 const PERMISSION_MESSAGE: &str =
     "Allow Boop in System Settings › Privacy & Security › Accessibility, then restart it.";
 
@@ -48,7 +45,6 @@ impl Drop for HoldKeyListener {
         if let Some(h) = self.worker.take() {
             let _ = h.join();
         }
-        RUNNING.store(false, Ordering::Release);
     }
 }
 
@@ -67,9 +63,8 @@ pub(super) fn start(
     config: HoldKeyConfig,
     mut on_event: impl FnMut(HoldOutput) + Send + 'static,
 ) -> Result<HoldKeyListener, SayAIError> {
-    if RUNNING.swap(true, Ordering::AcqRel) {
-        return Err(internal("a hold-key listener is already running"));
-    }
+    // Each listener has its own tap and run loop, so several can run at once
+    // (Caps Lock for dictation and Ctrl for Command mode).
     let (tx, rx) = mpsc::channel::<RawKey>();
     let stop = Arc::new(AtomicBool::new(false));
 
@@ -79,7 +74,6 @@ pub(super) fn start(
     {
         Ok(h) => h,
         Err(_) => {
-            RUNNING.store(false, Ordering::Release);
             return Err(internal("cannot start the hotkey worker"));
         }
     };
@@ -94,7 +88,6 @@ pub(super) fn start(
         Err(_) => {
             // `tx` moved into the failed spawn closure and was dropped with it: the worker ends.
             let _ = worker.join();
-            RUNNING.store(false, Ordering::Release);
             return Err(internal("cannot start the keyboard tap thread"));
         }
     };
@@ -109,13 +102,11 @@ pub(super) fn start(
         Ok(Err(e)) => {
             let _ = tap_thread.join();
             let _ = worker.join();
-            RUNNING.store(false, Ordering::Release);
             Err(e)
         }
         Err(_) => {
             let _ = tap_thread.join();
             let _ = worker.join();
-            RUNNING.store(false, Ordering::Release);
             Err(internal("keyboard tap thread exited early"))
         }
     }

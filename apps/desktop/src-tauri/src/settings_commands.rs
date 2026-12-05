@@ -62,6 +62,8 @@ pub fn update_settings(
                 )
             });
         if let Err(e) = applied {
+            // Shown to the user as a short message; the log keeps the reason.
+            tracing::warn!(err = %e, "hotkey change failed; previous hotkeys restored");
             let restore = crate::trigger_handler(&app, &coordinator, previous.hotkeys.mode);
             // Best effort: the previous bindings worked a moment ago.
             let _ = manager.apply(&app, &previous.hotkeys, restore);
