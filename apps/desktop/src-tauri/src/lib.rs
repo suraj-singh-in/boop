@@ -88,6 +88,9 @@ pub fn run() {
         })
         .setup(|app| {
             setup(app.handle())?;
+            // Mini bar: the overlay stays visible as a small translucent bar.
+            overlay::start_hover_watch(app.handle().clone());
+            overlay::refresh_idle(app.handle());
             // T-117: signed auto-updates, only in builds configured with a real key.
             if updates::init(app.handle()) {
                 updates::check_in_background(app.handle().clone());

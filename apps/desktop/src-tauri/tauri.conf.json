@@ -24,7 +24,7 @@
         "title": "SayAI overlay",
         "url": "overlay.html",
         "width": 280,
-        "height": 56,
+        "height": 104,
         "resizable": false,
         "decorations": false,
         "transparent": true,

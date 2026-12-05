@@ -571,6 +571,9 @@ export const en = {
     pause: "Pause",
     resume: "Resume",
     stop: "Stop",
+    dictateHint: "Dictate",
+    startDictation: "Start dictation",
+    startNote: "Start a note",
   },
   components: {
     tableEmpty: "Nothing here yet.",

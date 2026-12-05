@@ -547,7 +547,7 @@ Accept: tests with a fake script (echo, timeout, non-zero exit).
 i18n layer (react-i18next or a tiny typed dictionary — decide, ADR); all UI strings moved to `locales/en.json`; language picker in Settings › General ("App language"); falls back to English.
 Accept: tests: no hard-coded user-visible strings in pages (lint rule or test), switch language at runtime.
 
-### [~] T-116 · LOCAL · Hindi interface
+### [x] T-116 · LOCAL · Hindi interface
 `locales/hi.json` complete; reviewed by Claude for tone (simple, everyday Hindi; keep "SayAI", "Whisper", key names in English).
 Accept: key-coverage test (hi has every en key).
 

@@ -1,3 +1,4 @@
+import { keyDisplayName } from "@/components/ui/hotkeyFormat";
 import { formatDuration } from "@/lib/format/duration";
 
 export type OverlayPhase =
@@ -24,4 +25,13 @@ export function phaseLabel(phase: OverlayPhase, elapsedMs: number, error?: strin
     case "hidden":
       return "";
   }
+}
+
+/** "Caps Lock", "Ctrl + Alt + D". */
+export function hotkeyLabel(hotkey: string): string {
+  return hotkey
+    .split("+")
+    .filter((t) => t !== "")
+    .map(keyDisplayName)
+    .join(" + ");
 }

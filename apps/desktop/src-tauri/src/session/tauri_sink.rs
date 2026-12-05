@@ -52,6 +52,9 @@ impl<R: Runtime> EventSink for TauriSink<R> {
                 self.generation.fetch_add(1, Ordering::SeqCst);
                 let _ = overlay::show(&self.app);
             }
+            // Mini bar: the window stays; the overlay shows the idle bar instead.
+            OverlayAction::HideAfter(_) | OverlayAction::Hide
+                if overlay::mini_bar_on(&self.app) => {}
             OverlayAction::HideAfter(ms) => {
                 let seen = self.generation.load(Ordering::SeqCst);
                 let (app, generation) = (self.app.clone(), Arc::clone(&self.generation));

@@ -5,7 +5,7 @@
 use crate::model_root::SettingsState;
 use sayai_core::domain::CaptureStatus;
 use sayai_core::settings::OverlayPosition;
-use tauri::{AppHandle, Manager, PhysicalPosition, Runtime};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Runtime};
 
 pub const OVERLAY_LABEL: &str = "overlay";
 /// Gap between the pill and the work-area edge, in logical pixels.
@@ -143,6 +143,122 @@ fn show_no_activate<R: Runtime>(win: &tauri::WebviewWindow<R>) -> tauri::Result<
     win.show()
 }
 
+/// Event: the cursor entered (true) or left (false) the mini bar.
+pub const OVERLAY_HOVER: &str = "overlay_hover";
+/// Idle hot zone around the mini bar, in logical pixels (the bar itself is smaller).
+const BAR_ZONE: (f64, f64) = (140.0, 40.0);
+
+/// The overlay stays up between dictations as a small translucent bar.
+pub fn mini_bar_on<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.try_state::<SettingsState>().is_some_and(|s| {
+        let o = s.get().overlay;
+        o.mini_bar && o.position != OverlayPosition::Hidden
+    })
+}
+
+fn is_top(position: OverlayPosition) -> bool {
+    matches!(
+        position,
+        OverlayPosition::TopCenter | OverlayPosition::TopLeft | OverlayPosition::TopRight
+    )
+}
+
+/// Is the cursor over the part of the overlay that should take the mouse?
+/// Idle: only the bar's zone (centred, at the bottom — or top for top positions).
+/// Hovered: the whole window, so the user can reach the buttons that appear.
+pub fn in_hot_zone(
+    cursor: (f64, f64),
+    window: (i32, i32, u32, u32),
+    hovered: bool,
+    top: bool,
+    scale: f64,
+) -> bool {
+    let (wx, wy, ww, wh) = (
+        f64::from(window.0),
+        f64::from(window.1),
+        f64::from(window.2),
+        f64::from(window.3),
+    );
+    let (x0, y0, w, h) = if hovered {
+        (wx, wy, ww, wh)
+    } else {
+        let (zw, zh) = (BAR_ZONE.0 * scale, BAR_ZONE.1 * scale);
+        let x0 = wx + (ww - zw) / 2.0;
+        let y0 = if top { wy } else { wy + wh - zh };
+        (x0, y0, zw, zh)
+    };
+    cursor.0 >= x0 && cursor.0 <= x0 + w && cursor.1 >= y0 && cursor.1 <= y0 + h
+}
+
+/// Keeps the overlay click-through except where it should take the mouse, and tells the
+/// overlay when the cursor is over the mini bar. While recording, the pill always takes
+/// clicks (its buttons). Polls the cursor ~16×/s; cheap and needs no global mouse hook.
+pub fn start_hover_watch<R: Runtime>(app: AppHandle<R>) {
+    let _ = std::thread::Builder::new()
+        .name("sayai-overlay-hover".into())
+        .spawn(move || {
+            let (mut hovered, mut ignoring) = (false, None::<bool>);
+            loop {
+                std::thread::sleep(std::time::Duration::from_millis(60));
+                let Some(win) = app.get_webview_window(OVERLAY_LABEL) else {
+                    continue;
+                };
+                if !win.is_visible().unwrap_or(false) {
+                    continue;
+                }
+                let busy = app
+                    .try_state::<std::sync::Arc<crate::session::coordinator::Coordinator>>()
+                    .is_some_and(|c| c.is_busy());
+                let now_hover = if busy {
+                    false
+                } else {
+                    let position = app
+                        .try_state::<SettingsState>()
+                        .map_or(OverlayPosition::BottomCenter, |s| s.get().overlay.position);
+                    match (
+                        app.cursor_position(),
+                        win.outer_position(),
+                        win.outer_size(),
+                    ) {
+                        (Ok(c), Ok(p), Ok(sz)) => in_hot_zone(
+                            (c.x, c.y),
+                            (p.x, p.y, sz.width, sz.height),
+                            hovered,
+                            is_top(position),
+                            win.scale_factor().unwrap_or(1.0),
+                        ),
+                        _ => false,
+                    }
+                };
+                let want_ignore = !busy && !now_hover;
+                if ignoring != Some(want_ignore)
+                    && win.set_ignore_cursor_events(want_ignore).is_ok()
+                {
+                    ignoring = Some(want_ignore);
+                }
+                if now_hover != hovered {
+                    hovered = now_hover;
+                    let _ = app.emit(OVERLAY_HOVER, hovered);
+                }
+            }
+        });
+}
+
+/// After settings change: show the idle bar, or hide it, unless a capture is running.
+pub fn refresh_idle<R: Runtime>(app: &AppHandle<R>) {
+    let busy = app
+        .try_state::<std::sync::Arc<crate::session::coordinator::Coordinator>>()
+        .is_some_and(|c| c.is_busy());
+    if busy {
+        return;
+    }
+    let _ = if mini_bar_on(app) {
+        show(app)
+    } else {
+        hide(app)
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,5 +336,26 @@ mod tests {
                 "{p:?} {x},{y}"
             );
         }
+    }
+
+    #[test]
+    fn mini_bar_hot_zone() {
+        // 280×104 logical window at (1000, 900), DPI 1.25 → 350×130 physical.
+        let win = (1000, 900, 350, 130);
+        // Bar zone: 175×50 physical, centred at the bottom: x 1087.5–1262.5, y 980–1030.
+        assert!(in_hot_zone((1175.0, 1020.0), win, false, false, 1.25));
+        assert!(
+            !in_hot_zone((1010.0, 1020.0), win, false, false, 1.25),
+            "beside the bar"
+        );
+        assert!(
+            !in_hot_zone((1175.0, 910.0), win, false, false, 1.25),
+            "above the bar"
+        );
+        // Once hovered, the whole window counts (to reach the buttons above the bar).
+        assert!(in_hot_zone((1175.0, 910.0), win, true, false, 1.25));
+        assert!(!in_hot_zone((990.0, 910.0), win, true, false, 1.25));
+        // Top positions: the bar sits at the top of the window.
+        assert!(in_hot_zone((1175.0, 910.0), win, false, true, 1.25));
     }
 }

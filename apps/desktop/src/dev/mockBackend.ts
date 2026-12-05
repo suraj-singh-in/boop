@@ -21,7 +21,7 @@ const settings: AppSettings = {
   hotkeys: { dictate: "CapsLock", mode: "hold", holdMs: 300 },
   insertion: { method: "paste", restoreClipboard: true, pasteRestoreDelayMs: 400, pasteDelayMs: 0 },
   retention: { history: "forever", keepAudio: false },
-  overlay: { position: "bottom_center", showWhenIdle: false },
+  overlay: { position: "bottom_center", showWhenIdle: false, miniBar: true },
   ui: {
     theme: "system",
     launchAtLogin: false,

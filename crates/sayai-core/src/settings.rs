@@ -108,6 +108,14 @@ pub struct RetentionSettings {
 pub struct OverlaySettings {
     pub position: OverlayPosition,
     pub show_when_idle: bool,
+    /// Always show a small translucent bar; hovering it offers dictation (mini bar).
+    /// Defaults on, including for settings saved before it existed.
+    #[serde(default = "yes")]
+    pub mini_bar: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -276,6 +284,7 @@ impl AppSettings {
             overlay: OverlaySettings {
                 position: OverlayPosition::BottomCenter,
                 show_when_idle: false,
+                mini_bar: true,
             },
             ui: UiSettings {
                 theme: Theme::System,

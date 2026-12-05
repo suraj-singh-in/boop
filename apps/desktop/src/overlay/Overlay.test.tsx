@@ -46,7 +46,9 @@ afterEach(() => vi.useRealTimers());
 describe("Overlay", () => {
   it("is empty until an event arrives, then follows capture states", () => {
     const { container } = render(<Overlay />);
-    expect(container).toBeEmptyDOMElement();
+    // Idle: no pill, only the mini bar.
+    expect(container.querySelector("[data-phase]")).toBeNull();
+    expect(screen.getByTestId("idle-bar")).toBeInTheDocument();
     fire("capture_state_changed", { status: "capturing", mode: "dictation", elapsedMs: 4000 });
     expect(screen.getByRole("status")).toHaveTextContent("Listening · 0:04");
     fire("audio_level", { rms: 0.3, peak: 0.4 });
@@ -102,7 +104,9 @@ describe("Overlay", () => {
     act(() => void vi.advanceTimersByTime(1400));
     expect(screen.getByRole("status")).toBeInTheDocument();
     act(() => void vi.advanceTimersByTime(200));
-    expect(container).toBeEmptyDOMElement();
+    // Idle: no pill, only the mini bar.
+    expect(container.querySelector("[data-phase]")).toBeNull();
+    expect(screen.getByTestId("idle-bar")).toBeInTheDocument();
   });
 
   it("copied_only shows the hint and also fades", () => {
@@ -111,7 +115,9 @@ describe("Overlay", () => {
     fire("insertion_result", { sessionId: "s", outcome: "copied_only" });
     expect(screen.getByRole("status")).toHaveTextContent("Copied — press Ctrl+V");
     act(() => void vi.advanceTimersByTime(1500));
-    expect(container).toBeEmptyDOMElement();
+    // Idle: no pill, only the mini bar.
+    expect(container.querySelector("[data-phase]")).toBeNull();
+    expect(screen.getByTestId("idle-bar")).toBeInTheDocument();
   });
 
   it("error stays visible and exposes Open SayAI", () => {

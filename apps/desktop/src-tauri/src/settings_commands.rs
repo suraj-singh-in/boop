@@ -74,6 +74,8 @@ pub fn update_settings(
     // UI windows refresh from this; no listener yet is fine.
     let _ = app.emit(SETTINGS_CHANGED, &next);
     crate::tray::refresh_menu(&app);
+    // Mini bar on/off or a new overlay position applies right away.
+    crate::overlay::refresh_idle(&app);
     Ok(next)
 }
 
