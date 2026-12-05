@@ -20,7 +20,7 @@ const MAX_BODY_BYTES: usize = 1_000_000;
 const PREVIEW_CHARS: usize = 160;
 const DEFAULT_LIMIT: u32 = 50;
 const MAX_LIMIT: u32 = 100;
-const UNTITLED: &str = "Untitled note";
+pub(crate) const UNTITLED: &str = "Untitled note";
 
 fn item(n: &NoteRow) -> NoteListItem {
     NoteListItem {

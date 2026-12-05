@@ -127,6 +127,33 @@ pub fn attach_recording(
     Ok(n > 0)
 }
 
+/// After a recording lands in a note: a blank or default title (`untitled`) becomes
+/// `title`, and an empty body becomes the transcript, so the list shows what the note
+/// holds. Anything the user typed is kept.
+pub fn fill_blank(
+    conn: &Connection,
+    id: &str,
+    untitled: &str,
+    title: &str,
+    body: &str,
+) -> Result<(), SayAIError> {
+    let (old_title, old_body): (String, String) = conn
+        .query_row(
+            "SELECT title, body_markdown FROM notes WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .map_err(|e| db_err("could not read note", &e))?;
+    let blank_title = old_title.trim().is_empty() || old_title.trim() == untitled;
+    let blank_body = old_body.trim().is_empty();
+    if !blank_title && !blank_body {
+        return Ok(());
+    }
+    let new_title = if blank_title { title } else { &old_title };
+    let new_body = if blank_body { body } else { &old_body };
+    update(conn, id, new_title, new_body)
+}
+
 /// Number of notes.
 pub fn count(conn: &Connection) -> Result<u64, SayAIError> {
     let n: i64 = conn

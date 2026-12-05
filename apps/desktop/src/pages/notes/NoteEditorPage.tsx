@@ -93,6 +93,19 @@ function NoteEditor({ note }: { note: Note }) {
   useEffect(() => {
     latest.current = { title, body };
   }, [title, body]);
+  // The note changed on disk (a recording just filled an untitled, empty note): show it,
+  // unless the user has edits that aren't saved yet — those win and autosave as usual.
+  useEffect(() => {
+    const unsaved =
+      latest.current.title !== saved.current.title || latest.current.body !== saved.current.body;
+    if (unsaved) return;
+    const next = { title: note.title, body: note.bodyMarkdown };
+    saved.current = next;
+    latest.current = next;
+    setSavedSnap(next);
+    setTitle(next.title);
+    setBody(next.body);
+  }, [note.title, note.bodyMarkdown]);
   const dirty = title !== savedSnap.title || body !== savedSnap.body;
   const status: SaveStatus = saving ? "saving" : failed ? "error" : dirty ? "pending" : "saved";
 

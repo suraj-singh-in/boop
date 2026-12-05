@@ -360,13 +360,23 @@ pub fn save_finished(
     };
     history::save_completed(&mut conn, &session, s.doc)?;
     if s.mode == CaptureMode::Note {
+        // Same default title as a note started from the tray or the notes hotkey.
+        let title = format!("Note {}", s.started_at.get(..10).unwrap_or(s.started_at));
         if let Some(note_id) = s.note_id {
             if notes::attach_recording(&conn, note_id, s.id, &s.doc.id)? {
+                // A note created in the app starts "Untitled note" and empty: give it
+                // the date title and the transcript, keeping anything the user typed.
+                notes::fill_blank(
+                    &conn,
+                    note_id,
+                    crate::notes_commands::UNTITLED,
+                    &title,
+                    &s.doc.normalized_text,
+                )?;
                 return Ok(());
             }
             // The note was deleted while recording: keep the recording as a new note.
         }
-        let title = format!("Note {}", s.started_at.get(..10).unwrap_or(s.started_at));
         notes::create(
             &conn,
             &uuid::Uuid::new_v4().to_string(),
@@ -559,6 +569,37 @@ mod wiring_tests {
         assert_eq!(list[0].body_markdown, "typed notes");
         assert_eq!(list[0].session_id.as_deref(), Some("r1"));
         assert_eq!(list[0].transcript_id.as_deref(), Some("t-r1"));
+    }
+
+    #[test]
+    fn a_recording_into_a_new_untitled_note_fills_title_and_body() {
+        // "New note" in the app creates "Untitled note" with no text, then records into it.
+        let db = db();
+        notes::create(
+            &db.lock().unwrap(),
+            "n-new",
+            None,
+            crate::notes_commands::UNTITLED,
+            "",
+            None,
+        )
+        .unwrap();
+        let a = active();
+        let d = doc("r3");
+        let mut f = finished("r3", CaptureMode::Note, &a, &d);
+        f.note_id = Some("n-new");
+        save_finished(&db, HistoryRetention::Days30, &f).unwrap();
+        let conn = db.lock().unwrap();
+        let list = notes::list(&conn, 10, 0).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(
+            list[0].title, "Note 2026-12-04",
+            "same title as a tray note"
+        );
+        assert_eq!(
+            list[0].body_markdown, d.normalized_text,
+            "the list preview has text"
+        );
     }
 
     #[test]
