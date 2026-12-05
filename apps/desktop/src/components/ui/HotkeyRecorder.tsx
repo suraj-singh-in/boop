@@ -3,8 +3,16 @@ import { useT } from "@/i18n";
 import { Button } from "./Button";
 import { cx } from "./cx";
 import { FOCUS_RING } from "./fieldStyles";
-import { hotkeyFromKeyboardEvent } from "./hotkeyFormat";
-import { KeyCombo } from "./KeyCombo";
+import { hotkeyFromKeyboardEvent, keyDisplayName } from "./hotkeyFormat";
+
+/** "Ctrl+Alt+N" → "Ctrl + Alt + N". */
+function hotkeyText(value: string): string {
+  return value
+    .split("+")
+    .filter((tok) => tok !== "")
+    .map(keyDisplayName)
+    .join(" + ");
+}
 
 export interface HotkeyRecorderProps {
   /** Current hotkey setting, e.g. `CapsLock` or `Ctrl+Shift+Space`. */
@@ -98,22 +106,18 @@ export function HotkeyRecorder({
             {t("components.pressKeys")}
           </div>
         ) : (
-          <span data-testid="hotkey-value">
-            <KeyCombo value={value} />
-          </span>
-        )}
-        {!recording && (
           <Button
-            variant="secondary"
+            variant="strong"
             size="sm"
             disabled={disabled}
             aria-label={t("components.changeLabel", { label })}
+            data-testid="hotkey-value"
             onClick={() => {
               setMessage(null);
               setRecording(true);
             }}
           >
-            {t("components.change")}
+            {hotkeyText(value)}
           </Button>
         )}
       </div>

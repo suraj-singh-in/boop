@@ -629,6 +629,11 @@ export const en = {
   },
   recording: {
     title: "Recording",
+    play: "Play",
+    pause: "Pause",
+    seek: "Seek",
+    speed: "Playback speed {rate}×",
+    position: "{current} of {total}",
   },
   importAudio: {
     button: "Import audio…",
@@ -903,6 +908,8 @@ export const en = {
     exportButton: "Export…",
     showSegments: "Show segments ({count})",
     hideSegments: "Hide segments ({count})",
+    segmentsTitle: "Segments",
+    hideSegmentsBlock: "Hide segments",
     deleteTitle: "Delete this dictation?",
     deleteBody: "It is removed from this computer and can't be recovered.",
     versionEdited: "Edited",

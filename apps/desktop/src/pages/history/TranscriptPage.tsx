@@ -31,10 +31,10 @@ import {
   durationFromSegments,
   exportFileName,
   exportFormats,
-  segmentTime,
   versions,
   type VersionKey,
 } from "./transcriptView";
+import { SegmentsBlock } from "./SegmentsBlock";
 
 /** S8 — read, edit, export or delete one transcript. */
 export function TranscriptPage() {
@@ -56,7 +56,6 @@ export function TranscriptPage() {
   const [view, setView] = useState<VersionKey>("current");
   const [format, setFormat] = useState<TranscriptExportFormat>("txt");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [showSegments, setShowSegments] = useState(false);
 
   const text = draft ?? current;
   const dirty = draft !== null && draft !== current;
@@ -149,6 +148,22 @@ export function TranscriptPage() {
         description={formatRelativeDate(d.createdAt, now, lang)}
         actions={
           <>
+            <Select
+              label={t("transcript.exportAs")}
+              hideLabel
+              className="h-10 py-0"
+              value={format}
+              onChange={(e) => setFormat(e.target.value as TranscriptExportFormat)}
+              options={exportFormats(lang)}
+            />
+            <Button
+              variant="secondary"
+              icon={<Download className="h-4 w-4" />}
+              loading={doExport.isPending}
+              onClick={() => doExport.mutate()}
+            >
+              {t("transcript.exportButton")}
+            </Button>
             <Button
               variant="secondary"
               icon={<Copy className="h-4 w-4" />}
@@ -166,6 +181,12 @@ export function TranscriptPage() {
           </>
         }
       />
+
+      {doExport.isError && (
+        <p role="alert" className="mb-2 text-sm text-danger">
+          {errorMessage(doExport.error)}
+        </p>
+      )}
 
       <div
         role="radiogroup"
@@ -259,28 +280,6 @@ export function TranscriptPage() {
         <dd>{new Date(d.createdAt).toLocaleString()}</dd>
       </dl>
 
-      <div className="mt-6 flex flex-wrap items-end gap-2">
-        <Select
-          label={t("transcript.exportAs")}
-          value={format}
-          onChange={(e) => setFormat(e.target.value as TranscriptExportFormat)}
-          options={exportFormats(lang)}
-        />
-        <Button
-          variant="secondary"
-          icon={<Download className="h-4 w-4" />}
-          loading={doExport.isPending}
-          onClick={() => doExport.mutate()}
-        >
-          {t("transcript.exportButton")}
-        </Button>
-        {doExport.isError && (
-          <p role="alert" className="text-sm text-danger">
-            {errorMessage(doExport.error)}
-          </p>
-        )}
-      </div>
-
       <Recording sessionId={d.sessionId} />
 
       <AiPanel
@@ -291,33 +290,7 @@ export function TranscriptPage() {
         onReplace={(out) => saveText.mutate(out)}
       />
 
-      {segments.length > 0 && (
-        <section className="mt-6">
-          <button
-            type="button"
-            aria-expanded={showSegments}
-            aria-controls="segments"
-            onClick={() => setShowSegments((s) => !s)}
-            className="text-sm font-medium text-text-secondary hover:text-text"
-          >
-            {showSegments
-              ? t("transcript.hideSegments", { count: segments.length })
-              : t("transcript.showSegments", { count: segments.length })}
-          </button>
-          {showSegments && (
-            <ol id="segments" className="mt-2 flex flex-col gap-1 text-sm">
-              {segments.map((s) => (
-                <li key={s.id} className="flex gap-3">
-                  <span className="w-14 shrink-0 font-mono text-xs text-text-muted">
-                    {segmentTime(s.startMs)}
-                  </span>
-                  <span className="text-text">{s.text}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      )}
+      <SegmentsBlock segments={segments} />
 
       <Dialog
         open={confirmDelete}

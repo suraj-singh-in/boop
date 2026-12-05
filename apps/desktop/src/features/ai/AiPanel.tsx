@@ -121,7 +121,7 @@ export function AiPanel({
       aria-label={t("ai.title")}
       className={cx("flex flex-col gap-3 rounded-card border border-border p-4", className)}
     >
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-medium text-text">
           <Sparkles aria-hidden="true" className="h-4 w-4 text-icon" />
           {t("ai.title")}
@@ -129,7 +129,7 @@ export function AiPanel({
         {providers.isPending ? (
           <Skeleton width={160} height={32} />
         ) : providers.data && providers.data.length > 0 ? (
-          <div className="flex items-end gap-2">
+          <div className="flex items-center gap-2">
             <Select
               label={t("ai.provider")}
               hideLabel
