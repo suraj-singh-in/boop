@@ -198,8 +198,10 @@ const BAR_ZONE: (f64, f64) = (140.0, 40.0);
 /// The overlay stays up between dictations as a small translucent bar.
 pub fn mini_bar_on<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.try_state::<SettingsState>().is_some_and(|s| {
-        let o = s.get().overlay;
-        o.mini_bar && o.position != OverlayPosition::Hidden
+        let settings = s.get();
+        let o = settings.overlay;
+        // Not during onboarding: a first run shows only the setup window.
+        settings.ui.onboarding_completed && o.mini_bar && o.position != OverlayPosition::Hidden
     })
 }
 

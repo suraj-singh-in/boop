@@ -75,10 +75,15 @@ pub fn run() {
                 if window.label() != "main" {
                     return;
                 }
+                // Before onboarding is done there is no tray to come back from, so
+                // closing the window quits.
                 let to_tray = window
                     .app_handle()
                     .try_state::<model_root::SettingsState>()
-                    .is_none_or(|s| s.get().ui.close_to_tray);
+                    .is_none_or(|s| {
+                        let ui = s.get().ui;
+                        ui.close_to_tray && ui.onboarding_completed
+                    });
                 match close_action(to_tray) {
                     CloseAction::HideToTray => {
                         api.prevent_close();
@@ -319,13 +324,10 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         tracing::warn!(%err, "command hotkey unavailable");
     }
 
-    tray::build_tray(app, settings.local_only, |app, command| match command {
-        // "New note" opens the window until the notes screen (T-072) can stop a note.
-        TrayCommand::OpenMain | TrayCommand::NewNote => show_main(app),
-        // The check item toggles itself; persist it and update the policy gate.
-        TrayCommand::ToggleLocalOnly => settings_commands::toggle_local_only(app),
-        TrayCommand::Quit => app.exit(0),
-    })?;
+    // The tray appears once onboarding is done (a first run shows only the setup).
+    if settings.ui.onboarding_completed {
+        build_app_tray(app)?;
+    }
 
     let test_device = selected.clone();
     let level_app = app.clone();
@@ -425,6 +427,24 @@ impl<R: tauri::Runtime> sayai_platform::control::ComputerControl for BoopAwareCo
 pub fn command_handler(coordinator: &Arc<Coordinator>) -> hotkeys::CommandHandler {
     let target = Arc::clone(coordinator);
     Arc::new(move |signal| target.handle_command_trigger(signal))
+}
+
+/// The tray icon and its menu. Created at start-up after onboarding, or when
+/// onboarding finishes; a second call is a no-op.
+pub(crate) fn build_app_tray(app: &AppHandle) -> tauri::Result<()> {
+    if app.tray_by_id(tray::TRAY_ID).is_some() {
+        return Ok(());
+    }
+    let local_only = app
+        .try_state::<model_root::SettingsState>()
+        .is_some_and(|s| s.get().local_only);
+    tray::build_tray(app, local_only, |app, command| match command {
+        // "New note" opens the window until the notes screen (T-072) can stop a note.
+        TrayCommand::OpenMain | TrayCommand::NewNote => show_main(app),
+        // The check item toggles itself; persist it and update the policy gate.
+        TrayCommand::ToggleLocalOnly => settings_commands::toggle_local_only(app),
+        TrayCommand::Quit => app.exit(0),
+    })
 }
 
 /// What the notes hotkey does: start or stop a note recording.

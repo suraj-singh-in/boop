@@ -89,6 +89,12 @@ pub fn update_settings(
     }
     // UI windows refresh from this; no listener yet is fine.
     let _ = app.emit(SETTINGS_CHANGED, &next);
+    // Onboarding just finished: the tray appears now.
+    if next.ui.onboarding_completed && !previous.ui.onboarding_completed {
+        if let Err(err) = crate::build_app_tray(&app) {
+            tracing::warn!(%err, "tray unavailable");
+        }
+    }
     crate::tray::refresh_menu(&app);
     // Mini bar on/off or a new overlay position applies right away.
     crate::overlay::refresh_idle(&app);
