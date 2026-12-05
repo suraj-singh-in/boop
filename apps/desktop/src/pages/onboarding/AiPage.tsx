@@ -20,6 +20,8 @@ export function AiPage() {
   const [form, setForm] = useState<AiForm | null>(null);
   const cloud = providers.data?.filter((p) => p.location === "cloud" && p.hasKey) ?? [];
   const goOn = () => void navigate("/onboarding/try");
+  // Installing Ollama or downloading a model: stay on this step until it finishes.
+  const [busy, setBusy] = useState(false);
 
   return (
     <OnboardingStep
@@ -28,15 +30,26 @@ export function AiPage() {
       description={t("onboarding.ai.description")}
       footer={
         <>
-          <Button variant="ghost" onClick={() => void navigate("/onboarding/model")}>
+          {busy && (
+            <p role="status" className="mr-auto text-sm text-text-muted">
+              {t("onboarding.ai.waitForDownload")}
+            </p>
+          )}
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void navigate("/onboarding/model")}
+          >
             {t("onboarding.back")}
           </Button>
-          <Button onClick={goOn}>{t("onboarding.continue")}</Button>
+          <Button disabled={busy} onClick={goOn}>
+            {t("onboarding.continue")}
+          </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <OllamaSetupCard />
+        <OllamaSetupCard onBusyChange={setBusy} />
 
         <section
           aria-labelledby="ai-key-title"
@@ -72,7 +85,7 @@ export function AiPage() {
             {t("onboarding.ai.skipTitle")}
           </h2>
           <p className="text-sm text-text-secondary">{t("onboarding.ai.skipBody")}</p>
-          <Button variant="ghost" onClick={goOn}>
+          <Button variant="ghost" onClick={goOn} disabled={busy}>
             {t("onboarding.ai.skip")}
           </Button>
         </section>

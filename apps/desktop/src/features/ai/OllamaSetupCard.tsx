@@ -59,11 +59,13 @@ async function applyOllamaModel(model: string): Promise<void> {
 
 export interface OllamaSetupCardProps {
   className?: string;
+  /** Told when an install or a model download starts and ends (onboarding waits). */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 /** Ollama status, one-click install, a model suggested for this PC and its download.
  * Shared by the onboarding AI step and Settings › AI. */
-export function OllamaSetupCard({ className }: OllamaSetupCardProps) {
+export function OllamaSetupCard({ className, onBusyChange }: OllamaSetupCardProps) {
   const t = useT();
   const titleId = useId();
   const queryClient = useQueryClient();
@@ -96,6 +98,11 @@ export function OllamaSetupCard({ className }: OllamaSetupCardProps) {
       void queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
     },
   });
+
+  const working = installMutation.isPending || modelMutation.isPending;
+  useEffect(() => {
+    onBusyChange?.(working);
+  }, [working, onBusyChange]);
 
   const model = (other !== null ? other.trim() : suggestion.data?.model) ?? "";
   const nameOk = other === null || isValidModelName(model);
