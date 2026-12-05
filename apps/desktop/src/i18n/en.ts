@@ -476,6 +476,10 @@ export const en = {
     },
   },
   aiSetup: {
+    installedTitle: "Models already on this computer",
+    use: "Use",
+    inUse: "In use",
+    orDownload: "Or download one suggested for this PC:",
     title: "Local AI (Ollama)",
     checking: "Checking for Ollama",
     statusError: "Couldn't check Ollama",

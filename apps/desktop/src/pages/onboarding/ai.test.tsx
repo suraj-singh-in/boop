@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { configure, render, screen, waitFor } from "@testing-library/react";
+import { configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -91,6 +91,32 @@ describe("onboarding AI step", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Use gemma3:4b" }));
     await waitFor(() => expect(cmd.selectAiProvider).toHaveBeenCalledWith("ollama"));
+    expect(cmd.pullOllamaModel).not.toHaveBeenCalled();
+  });
+
+  it("lists models already in Ollama and uses one without downloading", async () => {
+    cmd.ollamaStatus.mockResolvedValue({
+      installed: true,
+      running: true,
+      models: ["qwen2.5:7b", "nomic-embed-text:latest", "llama3.2:3b"],
+    });
+    renderPage();
+    const list = await screen.findByRole("list", { name: "Models already on this computer" });
+    // Embedding-only models can't write text, so they aren't offered.
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["llama3.2:3bUse", "qwen2.5:7bUse"]);
+    // The suggestion (not installed) is still offered, below the list.
+    expect(screen.getByText("Or download one suggested for this PC:")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Use llama3.2:3b" }));
+    await waitFor(() =>
+      expect(cmd.saveAiProvider).toHaveBeenCalledWith(
+        expect.objectContaining({ cleanupModel: "llama3.2:3b", generalModel: "llama3.2:3b" }),
+      ),
+    );
+    expect(cmd.selectAiProvider).toHaveBeenCalledWith("ollama");
     expect(cmd.pullOllamaModel).not.toHaveBeenCalled();
   });
 
