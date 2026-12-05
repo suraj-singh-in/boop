@@ -76,6 +76,11 @@ pub struct HotkeySettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub note: Option<String>,
+    /// Command mode: hold this key combination and say what to do with the selected
+    /// text ("make this shorter"). `None` turns it off. Missing in older settings means
+    /// the default, so existing installs get the feature too.
+    #[serde(default = "default_command_hotkey")]
+    pub command: Option<String>,
     pub mode: HotkeyMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -112,6 +117,13 @@ pub struct OverlaySettings {
     /// Defaults on, including for settings saved before it existed.
     #[serde(default = "yes")]
     pub mini_bar: bool,
+}
+
+/// Default Command-mode hotkey.
+pub const DEFAULT_COMMAND_HOTKEY: &str = "Ctrl+Alt+Space";
+
+fn default_command_hotkey() -> Option<String> {
+    Some(DEFAULT_COMMAND_HOTKEY.to_string())
 }
 
 fn yes() -> bool {
@@ -271,6 +283,7 @@ impl AppSettings {
             hotkeys: HotkeySettings {
                 dictate: "CapsLock".to_string(),
                 note: None,
+                command: default_command_hotkey(),
                 mode: HotkeyMode::Hold,
                 hold_ms: Some(300),
             },
@@ -400,6 +413,24 @@ impl AppSettings {
         parse_hotkey(&self.hotkeys.dictate)?;
         if let Some(ref note) = self.hotkeys.note {
             parse_hotkey(note)?;
+        }
+        if let Some(ref command) = self.hotkeys.command {
+            if !matches!(
+                parse_hotkey(command)?,
+                crate::hotkey::HotkeyBinding::Chord { .. }
+            ) {
+                return Err(SayAIError::new(
+                    ErrorCode::SettingsInvalid,
+                    "The command hotkey must be a key combination, such as Ctrl+Alt+Space.",
+                ));
+            }
+            let same = |other: &str| other.eq_ignore_ascii_case(command);
+            if same(&self.hotkeys.dictate) || self.hotkeys.note.as_deref().is_some_and(same) {
+                return Err(SayAIError::new(
+                    ErrorCode::SettingsInvalid,
+                    "The command hotkey must differ from the dictation and notes hotkeys.",
+                ));
+            }
         }
 
         if let Some(ms) = self.hotkeys.hold_ms {
@@ -531,6 +562,35 @@ mod tests {
         assert!(s.validate().is_err());
 
         s.auto_polish.provider_id = Some("ollama".to_string());
+        assert!(s.validate().is_ok());
+    }
+
+    #[test]
+    fn command_hotkey_defaults_turns_off_and_is_validated() {
+        // Older settings without the field get the default; an explicit null is "off".
+        let mut v = serde_json::to_value(ok()).unwrap();
+        v["hotkeys"].as_object_mut().unwrap().remove("command");
+        let old: AppSettings = serde_json::from_value(v.clone()).unwrap();
+        assert_eq!(old.hotkeys.command.as_deref(), Some(DEFAULT_COMMAND_HOTKEY));
+        v["hotkeys"]["command"] = serde_json::Value::Null;
+        let off: AppSettings = serde_json::from_value(v).unwrap();
+        assert_eq!(off.hotkeys.command, None);
+        assert!(off.validate().is_ok());
+        // …and "off" survives a save/load round trip.
+        let again: AppSettings =
+            serde_json::from_value(serde_json::to_value(&off).unwrap()).unwrap();
+        assert_eq!(again.hotkeys.command, None);
+
+        let mut s = ok();
+        assert!(s.validate().is_ok(), "the default is valid");
+        s.hotkeys.command = Some("RAlt".into());
+        assert!(s.validate().is_err(), "a hold key is not allowed");
+        s.hotkeys.command = Some(s.hotkeys.dictate.clone());
+        assert!(s.validate().is_err(), "same as dictation");
+        s.hotkeys.note = Some("Ctrl+Alt+N".into());
+        s.hotkeys.command = Some("ctrl+alt+n".into());
+        assert!(s.validate().is_err(), "same as notes");
+        s.hotkeys.command = Some("Ctrl+Shift+K".into());
         assert!(s.validate().is_ok());
     }
 
