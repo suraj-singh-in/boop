@@ -1,4 +1,7 @@
-// Writes the four tray icons (32x32 RGBA PNG) used by apps/desktop/src-tauri/src/tray.rs.
+// Writes tray-error.png (amber "!"). The idle/recording/processing icons are the brand mark
+// (assets/brand/sayai-mark.svg) on a state-coloured tile, rendered at 32 px with
+// `pnpm tauri icon <tile.svg> -o <dir>` and copied from <dir>/32x32.png.
+// Previously: writes the four tray icons (32x32 RGBA PNG) used by apps/desktop/src-tauri/src/tray.rs.
 // Usage: node scripts/make-tray-icons.mjs [outDir]
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -102,7 +105,7 @@ function png(px) {
 }
 
 mkdirSync(outDir, { recursive: true });
-for (const [name, shape] of Object.entries(shapes)) {
+for (const [name, shape] of Object.entries(shapes).filter(([n]) => n === "error")) {
   const file = `${outDir}/tray-${name}.png`;
   writeFileSync(file, png(render(shape)));
   console.log(`wrote ${file}`);
