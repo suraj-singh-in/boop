@@ -12,6 +12,18 @@ use crate::source::{
     ring_for, AudioSource, CaptureReader, CaptureStream, StreamGuard, StreamStatus,
 };
 
+/// Whether a stream error from cpal ends the recording. Since cpal 0.18 the error
+/// callback also reports glitches that the stream recovers from on its own: an
+/// overrun/underrun (`Xrun`, routine on WASAPI under load), the default device being
+/// re-routed, or real-time priority being refused. Treating those as "microphone lost"
+/// stopped every recording within milliseconds.
+pub(crate) fn is_fatal(kind: cpal::ErrorKind) -> bool {
+    !matches!(
+        kind,
+        cpal::ErrorKind::Xrun | cpal::ErrorKind::DeviceChanged | cpal::ErrorKind::RealtimeDenied
+    )
+}
+
 fn unavailable(msg: impl Into<String>) -> SayAIError {
     SayAIError::new(ErrorCode::InputDeviceUnavailable, msg)
 }
@@ -119,8 +131,34 @@ fn build<T: SizedSample + ToF32 + Send + 'static>(
             move |data: &[T], _: &cpal::InputCallbackInfo| {
                 data_status.add_dropped(push_mono(data, channels, &mut producer));
             },
-            move |_err| err_status.mark_failed(),
+            move |err: cpal::Error| {
+                if is_fatal(err.kind()) {
+                    err_status.mark_failed();
+                }
+            },
             None,
         )
         .map_err(|e| unavailable(format!("cannot open microphone: {e}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn glitches_do_not_end_the_recording() {
+        assert!(!is_fatal(cpal::ErrorKind::Xrun));
+        assert!(!is_fatal(cpal::ErrorKind::DeviceChanged));
+        assert!(!is_fatal(cpal::ErrorKind::RealtimeDenied));
+        // Real failures still stop it.
+        for kind in [
+            cpal::ErrorKind::DeviceNotAvailable,
+            cpal::ErrorKind::PermissionDenied,
+            cpal::ErrorKind::StreamInvalidated,
+            cpal::ErrorKind::BackendError,
+            cpal::ErrorKind::Other,
+        ] {
+            assert!(is_fatal(kind), "{kind:?}");
+        }
+    }
 }
