@@ -90,7 +90,12 @@ pub fn run() {
             setup(app.handle())?;
             // Mini bar: the overlay stays visible as a small translucent bar.
             overlay::start_hover_watch(app.handle().clone());
-            overlay::refresh_idle(app.handle());
+            // Once the event loop runs (window and monitors ready), show the idle bar.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(1_500));
+                overlay::refresh_idle(&handle);
+            });
             // T-117: signed auto-updates, only in builds configured with a real key.
             if updates::init(app.handle()) {
                 updates::check_in_background(app.handle().clone());

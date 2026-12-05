@@ -79,8 +79,12 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     if position == OverlayPosition::Hidden {
         return win.hide();
     }
-    let cursor = app.cursor_position()?;
-    let monitor = match app.monitor_from_point(cursor.x, cursor.y)? {
+    // The cursor's monitor; at start-up (no cursor yet) or on error, the primary one.
+    let monitor = match app
+        .cursor_position()
+        .ok()
+        .and_then(|c| app.monitor_from_point(c.x, c.y).ok().flatten())
+    {
         Some(m) => Some(m),
         None => win.primary_monitor()?,
     };
@@ -136,6 +140,35 @@ fn show_no_activate<R: Runtime>(win: &tauri::WebviewWindow<R>) -> tauri::Result<
         );
     }
     Ok(())
+}
+
+/// Click-through on/off with raw Win32 styles. Tauri's `set_ignore_cursor_events` would
+/// re-apply its own window flags, which don't know we showed the window with
+/// `SW_SHOWNOACTIVATE`, and hide it again.
+#[cfg(windows)]
+fn set_click_through<R: Runtime>(win: &tauri::WebviewWindow<R>, on: bool) -> tauri::Result<()> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+    };
+    let hwnd = win.hwnd()?.0;
+    // SAFETY: hwnd is our own live window; only its extended style changes.
+    unsafe {
+        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let wanted = if on {
+            ex | (WS_EX_TRANSPARENT | WS_EX_LAYERED) as isize
+        } else {
+            ex & !(WS_EX_TRANSPARENT as isize)
+        };
+        if ex != wanted {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, wanted);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn set_click_through<R: Runtime>(win: &tauri::WebviewWindow<R>, on: bool) -> tauri::Result<()> {
+    win.set_ignore_cursor_events(on)
 }
 
 #[cfg(not(windows))]
@@ -231,9 +264,7 @@ pub fn start_hover_watch<R: Runtime>(app: AppHandle<R>) {
                     }
                 };
                 let want_ignore = !busy && !now_hover;
-                if ignoring != Some(want_ignore)
-                    && win.set_ignore_cursor_events(want_ignore).is_ok()
-                {
+                if ignoring != Some(want_ignore) && set_click_through(&win, want_ignore).is_ok() {
                     ignoring = Some(want_ignore);
                 }
                 if now_hover != hovered {
@@ -252,11 +283,14 @@ pub fn refresh_idle<R: Runtime>(app: &AppHandle<R>) {
     if busy {
         return;
     }
-    let _ = if mini_bar_on(app) {
-        show(app)
-    } else {
-        hide(app)
-    };
+    let on = mini_bar_on(app);
+    let result = if on { show(app) } else { hide(app) };
+    tracing::info!(
+        target: "overlay",
+        mini_bar = on,
+        error = ?result.err(),
+        "idle bar refresh"
+    );
 }
 
 #[cfg(test)]
