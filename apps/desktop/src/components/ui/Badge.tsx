@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Cloud, CircleAlert, CircleCheck, HardDrive, Info, TriangleAlert } from "lucide-react";
+import { useT } from "@/i18n";
 import { cx } from "./cx";
 
 export type BadgeProps =
@@ -23,6 +24,7 @@ const STATUS = {
 
 /** Provider/status pill. Always carries an icon and text, never colour alone (UI_SPEC §6). */
 export function Badge(props: BadgeProps) {
+  const t = useT();
   if (props.variant === "local") {
     return (
       <span
@@ -30,7 +32,7 @@ export function Badge(props: BadgeProps) {
         className={cx(BASE, "border-border bg-surface-muted text-text-secondary", props.className)}
       >
         <HardDrive aria-hidden="true" className="h-3 w-3" />
-        Local
+        {t("badge.local")}
       </span>
     );
   }
@@ -38,7 +40,7 @@ export function Badge(props: BadgeProps) {
     return (
       <span data-variant="cloud" className={cx(BASE, "border-cloud text-cloud", props.className)}>
         <Cloud aria-hidden="true" className="h-3 w-3" />
-        {`Cloud · ${props.provider}`}
+        {t("badge.cloud", { provider: props.provider })}
       </span>
     );
   }

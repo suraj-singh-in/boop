@@ -26,12 +26,14 @@ export function availableModels(
     .sort((a, b) => a.sizeBytes - b.sizeBytes);
 }
 
-/** "0.08× real time" — lower is faster; under 1 means faster than speech. */
+/** "12× faster than real time" — plain language for the real-time factor (lower is faster). */
 export function rtfLabel(rtf: number | undefined, lang: Language = "en"): string {
-  if (rtf === undefined || !Number.isFinite(rtf)) return translate(lang, "models.notMeasured");
-  return translate(lang, "models.realTime", {
-    factor: rtf < 0.1 ? rtf.toFixed(2) : rtf.toFixed(1),
-  });
+  if (rtf === undefined || !Number.isFinite(rtf) || rtf <= 0) {
+    return translate(lang, "models.notMeasured");
+  }
+  const times = (x: number) => (x >= 10 ? String(Math.round(x)) : String(Number(x.toFixed(1))));
+  if (rtf < 1) return translate(lang, "models.rtfFaster", { factor: times(1 / rtf) });
+  return translate(lang, "models.rtfSlower", { factor: times(rtf) });
 }
 
 export function statusLabel(m: InstalledModel, lang: Language = "en"): string {

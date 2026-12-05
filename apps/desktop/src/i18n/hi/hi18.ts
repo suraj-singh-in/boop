@@ -30,10 +30,10 @@ export const hi18 = {
     ai: {
       title: "AI सुविधाएँ",
       description: "सारांश और सफ़ाई के लिए AI मॉडल चाहिए। अभी सेट करें, या छोड़कर बाद में सेटिंग्स में करें।",
-      keyTitle: "API की इस्तेमाल करें",
+      keyTitle: "API कुंजी इस्तेमाल करें",
       keyBody:
-        "अपनी की से Claude जोड़ें। आपका टेक्स्ट उसी सेवा को भेजा जाएगा। की Windows Credential Manager में रखी जाती है।",
-      addKey: "Claude की जोड़ें",
+        "अपनी कुंजी से Claude जोड़ें। आपका टेक्स्ट उसी सेवा को भेजा जाएगा। कुंजी Windows Credential Manager में रखी जाती है।",
+      addKey: "Claude कुंजी जोड़ें",
       keyAdded: "{name} जोड़ा गया।",
       keyAddedHint: "तैयार होने पर सेटिंग्स, AI में इसे डिफ़ॉल्ट बनाएँ।",
       skipTitle: "अभी छोड़ें",

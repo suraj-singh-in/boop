@@ -119,6 +119,7 @@ export function NotesPage() {
       )}
       <Input
         label={t("notes.searchLabel")}
+        placeholder={t("notes.searchPlaceholder")}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}

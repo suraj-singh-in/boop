@@ -45,7 +45,7 @@ export const hi6 = {
       retention7d: "7 दिन",
       retentionNone: "डिक्टेशन न रखें",
       hotkeyInUse: "दूसरे हॉटकी द्वारा पहले से उपयोग में है। कोई दूसरा चुनें।",
-      notesHotkeyCombo: "नोट्स हॉटकी एक की संयोजन होनी चाहिए, जैसे Ctrl+Alt+N.",
+      notesHotkeyCombo: "नोट्स हॉटकी एक कुंजी संयोजन होनी चाहिए, जैसे Ctrl+Alt+N.",
       wholeNumberRange: "{min} से {max} तक एक पूर्ण संख्या दर्ज करें।",
       numberRange: "{min} से {max} तक एक संख्या दर्ज करें।",
     },

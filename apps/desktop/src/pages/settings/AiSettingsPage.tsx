@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Plus, TriangleAlert } from "lucide-react";
-import { AI_PROVIDERS_KEY } from "@/app/queryKeys";
+import { AI_PROVIDERS_KEY, OLLAMA_STATUS_KEY } from "@/app/queryKeys";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/components/toast/toastStore";
 import { Badge } from "@/components/ui/Badge";
@@ -15,6 +15,7 @@ import {
   acceptAiDisclosure,
   deleteAiProvider,
   listAiProviders,
+  ollamaStatus,
   selectAiProvider,
   testAiProvider,
   type AiProviderInfo,
@@ -34,6 +35,7 @@ export function AiSettingsPage() {
   const queryClient = useQueryClient();
   const { query: settings, save: saveSettings } = useSettings();
   const providers = useQuery({ queryKey: AI_PROVIDERS_KEY, queryFn: listAiProviders });
+  const ollama = useQuery({ queryKey: OLLAMA_STATUS_KEY, queryFn: ollamaStatus, retry: false });
   const [form, setForm] = useState<AiForm | null>(null);
   const [disclose, setDisclose] = useState<{ p: AiProviderInfo; then: () => void } | null>(null);
   const [status, setStatus] = useState<Record<string, "ok" | string>>({});
@@ -135,6 +137,13 @@ export function AiSettingsPage() {
                       <Badge variant="local" />
                     )}
                     {p.isActive && <Badge variant="success">{t("settings.ai.defaultBadge")}</Badge>}
+                    {p.id === "ollama" && ollama.data && !ollama.data.running && (
+                      <Badge variant="warning">
+                        {ollama.data.installed
+                          ? t("settings.ai.notRunning")
+                          : t("settings.ai.notInstalled")}
+                      </Badge>
+                    )}
                   </p>
                   <p className="text-sm text-text-muted">
                     {t("settings.ai.models", { cleanup: p.cleanupModel, general: p.generalModel })}

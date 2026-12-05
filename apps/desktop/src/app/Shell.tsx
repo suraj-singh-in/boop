@@ -31,7 +31,7 @@ export function Shell() {
 export function OnboardingFrame() {
   return (
     <div className="flex h-full overflow-y-auto overscroll-contain bg-sidebar p-6 text-text">
-      <main className="m-auto w-full max-w-xl rounded-card border border-border bg-surface p-8 shadow-card">
+      <main className="mx-auto mt-8 mb-6 h-fit w-full max-w-xl rounded-card border border-border bg-surface p-8 shadow-card">
         <Outlet />
       </main>
       <Toaster />

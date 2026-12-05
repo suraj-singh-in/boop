@@ -127,6 +127,17 @@ describe("GeneralSettingsPage (S12)", () => {
     expect(lastSaved()?.hotkeys.note).toBe("Ctrl+Alt+N");
   });
 
+  it("notes hotkey not set: says so and offers a labelled suggestion", async () => {
+    cmd.getSettings.mockResolvedValue({
+      ...SETTINGS,
+      hotkeys: { ...SETTINGS.hotkeys, note: undefined },
+    });
+    renderAt("/settings/general");
+    expect(await screen.findByText("Not set")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Set to Ctrl+Alt+N" }));
+    await waitFor(() => expect(lastSaved()?.hotkeys.note).toBe("Ctrl+Alt+N"));
+  });
+
   it("command hotkey: shows, rejects clashes, turns off and back on", async () => {
     renderAt("/settings/general");
     expect(await screen.findByRole("button", { name: "Change Command hotkey" })).toHaveTextContent(

@@ -39,7 +39,7 @@ function FactLine({ row }: { row: FactRow }) {
     <div className="flex items-start justify-between gap-3 py-1">
       <dt className="shrink-0 text-sm text-text-muted">{row.label}</dt>
       <dd className="flex min-w-0 items-center gap-1 text-right text-sm text-text">
-        <span className={known ? "truncate" : "text-text-muted"} title={row.value ?? undefined}>
+        <span className={known ? "break-words" : "text-text-muted"} title={row.value ?? undefined}>
           {row.value ?? t("onboarding.hw.cantDetect")}
         </span>
         <Tooltip content={known ? t("onboarding.hw.howWeKnow", { note: row.note }) : row.note}>

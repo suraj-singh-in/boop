@@ -136,6 +136,32 @@ describe("onboarding AI step", () => {
     expect(cmd.pullOllamaModel).not.toHaveBeenCalled();
   });
 
+  it("shows 'In use' and a confirmation right after Use", async () => {
+    cmd.ollamaStatus.mockResolvedValue({
+      installed: true,
+      running: true,
+      models: ["llama3.2:3b", "qwen2.5:7b"],
+    });
+    let saved: AiProviderInfo[] = [];
+    cmd.listAiProviders.mockImplementation(() => Promise.resolve(saved));
+    cmd.saveAiProvider.mockImplementation((i: Partial<AiProviderInfo>) => {
+      saved = [{ ...i, isActive: false, location: "local" } as AiProviderInfo];
+      return Promise.resolve(saved[0]);
+    });
+    cmd.selectAiProvider.mockImplementation(() => {
+      saved = saved.map((p) => ({ ...p, isActive: true }));
+      return Promise.resolve();
+    });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Use llama3.2:3b" }));
+    const list = await screen.findByRole("list", { name: "Models already on this computer" });
+    expect(await within(list).findByText("In use")).toBeInTheDocument();
+    expect(
+      screen.getByText("Using llama3.2:3b for clean-up and other AI actions."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use qwen2.5:7b" })).toBeEnabled();
+  });
+
   it("rejects an invalid model name", async () => {
     cmd.ollamaStatus.mockResolvedValue({ installed: true, running: true, models: [] });
     renderPage();

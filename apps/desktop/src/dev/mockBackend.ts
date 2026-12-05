@@ -123,6 +123,54 @@ const recommendation = (id: string, name: string, tier: string, mb: number, reas
   warnings: [],
 });
 
+const OLLAMA_PROVIDER = {
+  id: "ollama",
+  kind: "openai_compatible_chat",
+  displayName: "Ollama (this computer)",
+  baseUrl: "http://127.0.0.1:11434/v1",
+  cleanupModel: "gemma4:12b",
+  generalModel: "gpt-oss:20b",
+  location: "local",
+  hasKey: false,
+  keyMask: null,
+  isActive: true,
+  disclosureAccepted: true,
+};
+type AiProvider = typeof OLLAMA_PROVIDER;
+/** Preview state for AI providers: saving and selecting change what the list returns. */
+const aiProviders: AiProvider[] = [{ ...OLLAMA_PROVIDER }];
+
+/** Preview notes by id, so "New note" opens an empty one and each note opens its own text. */
+interface MockNote {
+  id: string;
+  sessionId: null;
+  title: string;
+  bodyMarkdown: string;
+  transcriptId: null;
+  createdAt: string;
+  updatedAt: string;
+}
+const notes = new Map<string, MockNote>(
+  (
+    [
+      ["n1", "Standup 4 Dec", "- Shipped the Models page\n- Next: settings", 100, 90],
+      ["n2", "Book ideas", "A short story about a jazz bar in Tokyo.", 60 * 31, 60 * 30],
+    ] as const
+  ).map(([id, title, bodyMarkdown, created, updated]) => [
+    id,
+    {
+      id,
+      sessionId: null,
+      title,
+      bodyMarkdown,
+      transcriptId: null,
+      createdAt: ago(created),
+      updatedAt: ago(updated),
+    },
+  ]),
+);
+let noteCounter = 0;
+
 const known = <T>(value: T, source: string) => ({ status: "known", value, source });
 
 const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
@@ -169,47 +217,42 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
       createdAt: h?.startedAt,
     };
   },
-  list_notes: () => [
-    {
-      id: "n1",
-      title: "Standup 4 Dec",
-      preview: "Shipped the Models page; next: settings.",
-      updatedAt: ago(90),
-    },
-    {
-      id: "n2",
-      title: "Book ideas",
-      preview: "A short story about a jazz bar in Tokyo.",
-      updatedAt: ago(60 * 30),
-    },
-  ],
-  get_note: (a) => ({
-    id: a.id,
-    sessionId: null,
-    title: "Standup 4 Dec",
-    bodyMarkdown: "- Shipped the Models page\n- Next: settings",
-    transcriptId: null,
-    createdAt: ago(100),
-    updatedAt: ago(90),
-  }),
-  create_note: () => ({
-    id: "n-new",
-    sessionId: null,
-    title: "Untitled note",
-    bodyMarkdown: "",
-    transcriptId: null,
-    createdAt: ago(0),
-    updatedAt: ago(0),
-  }),
-  update_note: (a) => ({
-    id: a.id,
-    sessionId: null,
-    title: a.title,
-    bodyMarkdown: a.bodyMarkdown,
-    transcriptId: null,
-    createdAt: ago(100),
-    updatedAt: ago(0),
-  }),
+  list_notes: () =>
+    [...notes.values()]
+      .sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))
+      .map((n) => ({
+        id: n.id,
+        title: n.title,
+        preview: n.bodyMarkdown.split("\n")[0] ?? "",
+        updatedAt: n.updatedAt,
+      })),
+  get_note: (a) => notes.get(String(a.id)) ?? [...notes.values()][0],
+  create_note: () => {
+    const id = `n-new-${++noteCounter}`;
+    const note: MockNote = {
+      id,
+      sessionId: null,
+      title: "Untitled note",
+      bodyMarkdown: "",
+      transcriptId: null,
+      createdAt: ago(0),
+      updatedAt: ago(0),
+    };
+    notes.set(id, note);
+    return note;
+  },
+  update_note: (a) => {
+    const id = String(a.id);
+    const prev = notes.get(id);
+    const note: MockNote = {
+      ...(prev ?? { id, sessionId: null, transcriptId: null, createdAt: ago(0) }),
+      title: String(a.title ?? prev?.title ?? ""),
+      bodyMarkdown: String(a.bodyMarkdown ?? prev?.bodyMarkdown ?? ""),
+      updatedAt: ago(0),
+    };
+    notes.set(id, note);
+    return note;
+  },
   list_speech_providers: () => [
     {
       id: "whisper-local",
@@ -359,21 +402,19 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
     { id: "usb", name: "USB Headset", isDefault: false },
   ],
   get_capture_state: () => ({ status: "idle" }),
-  list_ai_providers: () => [
-    {
-      id: "ollama",
-      kind: "openai_compatible_chat",
-      displayName: "Ollama (this computer)",
-      baseUrl: "http://127.0.0.1:11434/v1",
-      cleanupModel: "gemma4:12b",
-      generalModel: "gpt-oss:20b",
-      location: "local",
-      hasKey: false,
-      keyMask: null,
-      isActive: true,
-      disclosureAccepted: true,
-    },
-  ],
+  list_ai_providers: () => aiProviders.map((p) => ({ ...p })),
+  save_ai_provider: (a) => {
+    const input = a.input as Record<string, unknown>;
+    const prev = aiProviders.find((p) => p.id === input.id);
+    const next = { ...(prev ?? OLLAMA_PROVIDER), ...input, isActive: prev?.isActive ?? false };
+    if (prev) Object.assign(prev, next);
+    else aiProviders.push(next as AiProvider);
+    return { ...next };
+  },
+  select_ai_provider: (a) => {
+    for (const p of aiProviders) p.isActive = p.id === a.id;
+    return null;
+  },
   list_ai_results: () => [
     {
       id: "r1",

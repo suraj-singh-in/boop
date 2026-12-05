@@ -115,7 +115,7 @@ export function HomePage() {
           <h2 className="font-display text-3xl text-text">{t("home.captureTitle")}</h2>
           <p className="text-sm text-text-secondary">{t("home.captureBody")}</p>
           <Button
-            variant="strong"
+            variant="primary"
             size="sm"
             icon={<Plus className="h-4 w-4" />}
             loading={newNote.isPending}
@@ -196,7 +196,7 @@ export function HomePage() {
                       </span>
                       {e.mode === "note" && <Badge variant="neutral">{t("common.note")}</Badge>}
                       {e.processingLocation === "cloud" && (
-                        <Badge variant="cloud" provider="online" />
+                        <Badge variant="cloud" provider={t("transcript.online")} />
                       )}
                     </Link>
                   </li>
@@ -223,7 +223,7 @@ export function HomePage() {
             <p className="flex items-center gap-2 font-medium text-text">
               {active.displayName}
               {active.location === "cloud" ? (
-                <Badge variant="cloud" provider={active.preset ?? "online"} />
+                <Badge variant="cloud" provider={active.preset ?? t("transcript.online")} />
               ) : (
                 <Badge variant="local" />
               )}

@@ -17,3 +17,14 @@
     color: var(--color-text);
   }
 }
+
+@layer base {
+  /* Tab changes between a long and a short page must not shift the layout sideways. */
+  main {
+    scrollbar-gutter: stable;
+  }
+  /* Devanagari secondary text reads thin at small sizes: a little more air. */
+  :lang(hi) {
+    line-height: 1.65;
+  }
+}

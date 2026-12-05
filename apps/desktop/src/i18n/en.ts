@@ -4,6 +4,7 @@
  * "Whisper" and key names in English in every language.
  */
 export const en = {
+  badge: { local: "Local", cloud: "Cloud · {provider}" },
   common: {
     tryAgain: "Try again",
     cancel: "Cancel",
@@ -103,6 +104,7 @@ export const en = {
     title: "Notes",
     description: "Longer recordings and typed notes.",
     searchLabel: "Search notes",
+    searchPlaceholder: "Search notes",
     newNote: "New note",
     loadError: "Couldn't load notes",
     noMatches: "No matches",
@@ -178,6 +180,8 @@ export const en = {
     dismiss: "Dismiss",
     notMeasured: "Not measured",
     realTime: "{factor}× real time",
+    rtfFaster: "{factor}× faster than real time",
+    rtfSlower: "{factor}× slower than real time",
     ready: "Ready",
     fileMissing: "File missing",
     cantBeUsed: "Can't be used",
@@ -207,11 +211,12 @@ export const en = {
       notesHotkeyHint: "Starts and stops a note from any app. Optional.",
       removeNotesHotkey: "Remove Notes hotkey",
       notesHotkeyRemoved: "Notes hotkey removed.",
-      useNotesDefault: "Use Ctrl+Alt+N",
+      useNotesDefault: "Set to Ctrl+Alt+N",
+      notSet: "Not set",
       notesDefaultSet: "Notes hotkey: Ctrl+Alt+N.",
       commandHotkey: "Command hotkey",
       commandHotkeyHint:
-        'Hold this and speak. With text selected, say what to do with it ("make this shorter"; uses your AI model). With nothing selected, control the computer ("open Chrome", "press Enter", "scroll down"). Pressing another key while holding cancels it, so Ctrl shortcuts still work.',
+        'Hold this key and speak. With text selected, it edits that text with your AI ("make this shorter"). With nothing selected, it controls the computer ("open Chrome", "scroll down").',
       turnOffCommandHotkey: "Turn off Command hotkey",
       commandHotkeyOff: "Command hotkey turned off.",
       turnOnCommand: "Turn on (hold Ctrl)",
@@ -420,6 +425,8 @@ export const en = {
         "Local-only is on: Claude and other online AI can't be used. Ollama on this computer still works.",
       loadError: "Couldn't load AI providers",
       defaultBadge: "Default",
+      notInstalled: "Not installed",
+      notRunning: "Not running",
       models: "Clean-up: {cleanup} · Other actions: {general}",
       keyMask: " · key {mask}",
       connected: "Connected.",
@@ -503,6 +510,7 @@ export const en = {
     haveIt: "{model} is already on this PC.",
     useModel: "Use {model}",
     ready: "{model} is ready and set as your AI model.",
+    nowUsing: "Using {model} for clean-up and other AI actions.",
   },
   onboarding: {
     step: "Step {step} of {total}",
@@ -558,6 +566,9 @@ export const en = {
       legend: "Model",
       whyThis: "Why this model",
       confidence: "Confidence: {value}",
+      confidenceHigh: "high",
+      confidenceMedium: "medium",
+      confidenceLow: "low",
       onlineTitle: "Use an online provider instead",
       onlineBody: "Bring your own key for Groq or OpenAI.",
       setUp: "Set up",

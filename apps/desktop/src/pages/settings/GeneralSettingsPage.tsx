@@ -181,19 +181,22 @@ export function GeneralSettingsPage() {
               </Button>
             </>
           ) : (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={save.isPending}
-              onClick={() =>
-                update(
-                  (x) => ({ ...x, hotkeys: { ...x.hotkeys, note: "Ctrl+Alt+N" } }),
-                  t("settings.general.notesDefaultSet"),
-                )
-              }
-            >
-              {t("settings.general.useNotesDefault")}
-            </Button>
+            <>
+              <span className="text-sm text-text-muted">{t("settings.general.notSet")}</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={save.isPending}
+                onClick={() =>
+                  update(
+                    (x) => ({ ...x, hotkeys: { ...x.hotkeys, note: "Ctrl+Alt+N" } }),
+                    t("settings.general.notesDefaultSet"),
+                  )
+                }
+              >
+                {t("settings.general.useNotesDefault")}
+              </Button>
+            </>
           )}
         </Row>
         <Row
@@ -217,7 +220,7 @@ export function GeneralSettingsPage() {
                 }
               />
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 aria-label={t("settings.general.turnOffCommandHotkey")}
                 onClick={() =>

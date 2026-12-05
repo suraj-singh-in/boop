@@ -180,8 +180,9 @@ describe("modelsView", () => {
   });
 
   it("labels", () => {
-    expect(rtfLabel(0.081)).toBe("0.08× real time");
-    expect(rtfLabel(0.5)).toBe("0.5× real time");
+    expect(rtfLabel(0.081)).toBe("12× faster than real time");
+    expect(rtfLabel(0.5)).toBe("2× faster than real time");
+    expect(rtfLabel(1.4)).toBe("1.4× slower than real time");
     expect(rtfLabel(undefined)).toBe("Not measured");
     expect(statusLabel(INSTALLED[0] as InstalledModel)).toBe("In use");
     expect(statusLabel(installedModel("x", { status: "missing" }))).toBe("File missing");
@@ -195,7 +196,7 @@ describe("ModelsPage (S11)", () => {
     expect(await screen.findByText("Fits in your 4 GB graphics memory")).toBeInTheDocument();
     const installed = region("Installed");
     expect(await within(installed).findByText("Whisper Base (EN)")).toBeInTheDocument();
-    expect(within(installed).getByText("0.08× real time")).toBeInTheDocument();
+    expect(within(installed).getByText("12× faster than real time")).toBeInTheDocument();
     expect(within(installed).getByText("Vulkan")).toBeInTheDocument();
     expect(within(installed).getByText("In use")).toBeInTheDocument();
     expect(within(installed).getByRole("radio", { name: "Use Whisper Base (EN)" })).toBeChecked();

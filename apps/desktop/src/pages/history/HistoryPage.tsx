@@ -140,7 +140,7 @@ export function HistoryPage() {
         <span className="flex gap-1">
           {e.mode === "note" && <Badge variant="neutral">{t("common.note")}</Badge>}
           {e.processingLocation === "cloud" ? (
-            <Badge variant="cloud" provider="online" />
+            <Badge variant="cloud" provider={t("transcript.online")} />
           ) : e.processingLocation === "local" ? (
             <Badge variant="local" />
           ) : null}

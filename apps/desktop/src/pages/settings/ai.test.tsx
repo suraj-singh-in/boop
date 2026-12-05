@@ -139,6 +139,27 @@ describe("AiSettingsPage (S15)", () => {
     expect(await within(o).findByText(/Ollama isn't running/)).toBeInTheDocument();
   });
 
+  it("marks the Ollama row Not installed or Not running instead of looking ready", async () => {
+    renderPage();
+    const o = await screen.findByRole("listitem", { name: "Ollama (this computer)" });
+    expect(await within(o).findByText("Not installed")).toBeInTheDocument();
+  });
+
+  it("says Not running when Ollama is installed but stopped, and nothing when it runs", async () => {
+    cmd.ollamaStatus.mockResolvedValue({ installed: true, running: false, models: [] });
+    renderPage();
+    const o = await screen.findByRole("listitem", { name: "Ollama (this computer)" });
+    expect(await within(o).findByText("Not running")).toBeInTheDocument();
+  });
+
+  it("shows no warning badge when Ollama is running", async () => {
+    cmd.ollamaStatus.mockResolvedValue({ installed: true, running: true, models: [] });
+    renderPage();
+    const o = await screen.findByRole("listitem", { name: "Ollama (this computer)" });
+    await screen.findByText("Ollama is running.");
+    expect(within(o).queryByText(/Not (installed|running)/)).not.toBeInTheDocument();
+  });
+
   it("edits Ollama with model dropdowns from /models", async () => {
     renderPage();
     const o = await screen.findByRole("listitem", { name: "Ollama (this computer)" });

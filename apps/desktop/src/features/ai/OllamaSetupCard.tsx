@@ -92,10 +92,13 @@ export function OllamaSetupCard({ className, onBusyChange }: OllamaSetupCardProp
       await applyOllamaModel(model);
       return model;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: OLLAMA_STATUS_KEY });
-      void queryClient.invalidateQueries({ queryKey: AI_PROVIDERS_KEY });
-      void queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
+    // Waits for the refetch so "In use" is on screen the moment the button stops spinning.
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: OLLAMA_STATUS_KEY }),
+        queryClient.invalidateQueries({ queryKey: AI_PROVIDERS_KEY }),
+        queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
+      ]);
     },
   });
 
@@ -244,6 +247,12 @@ export function OllamaSetupCard({ className, onBusyChange }: OllamaSetupCardProp
             disabled={busy}
             onChange={(e) => setOther(e.target.value)}
           />
+        )}
+        {modelMutation.isSuccess && !isReady && isActiveModel(modelMutation.data) && (
+          <p role="status" className="flex items-center gap-2 text-sm text-success">
+            <CircleCheck aria-hidden="true" className="h-4 w-4" />
+            {t("aiSetup.nowUsing", { model: modelMutation.data })}
+          </p>
         )}
         {isReady ? (
           <p role="status" className="flex items-center gap-2 text-sm text-success">

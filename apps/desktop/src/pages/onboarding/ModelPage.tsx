@@ -40,6 +40,14 @@ import {
 } from "./modelChoice";
 import { OnboardingStep } from "./OnboardingStep";
 
+/** The backend's confidence word ("high"…) in the app language. */
+function confidenceLabel(value: string, t: ReturnType<typeof useT>): string {
+  if (value === "high") return t("onboarding.model.confidenceHigh");
+  if (value === "medium") return t("onboarding.model.confidenceMedium");
+  if (value === "low") return t("onboarding.model.confidenceLow");
+  return value;
+}
+
 function Tags({ model, entry }: { model: ModelRecommendation; entry?: CatalogueEntry }) {
   const lang = useLanguage();
   return (
@@ -280,7 +288,9 @@ export function ModelPage() {
                       </p>
                     ))}
                     <span className="text-xs text-text-muted">
-                      {t("onboarding.model.confidence", { value: c.model.confidence })}
+                      {t("onboarding.model.confidence", {
+                        value: confidenceLabel(c.model.confidence, t),
+                      })}
                     </span>
                   </div>
                 )}
