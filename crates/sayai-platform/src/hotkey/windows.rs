@@ -20,8 +20,9 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, PostThreadMessageW, SetWindowsHookExW, UnhookWindowsHookEx,
-    KBDLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN,
-    WM_SYSKEYUP,
+    KBDLLHOOKSTRUCT, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
+    WM_KEYUP, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_MOUSEHWHEEL, WM_MOUSEWHEEL, WM_QUIT,
+    WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN,
 };
 
 use super::keymap::{is_injected, physical_key, should_suppress};
@@ -151,6 +152,10 @@ fn hook_thread_main(ready: &Sender<Result<u32, SayAIError>>) {
         let _ = ready.send(Err(internal("Windows refused the keyboard hook")));
         return;
     }
+    // Mouse clicks and wheel turns count as "other input" for a held hotkey (Ctrl+click
+    // must not start Command mode). Optional: without it, keys still work.
+    // SAFETY: as above, a valid `extern "system"` proc and a null module handle.
+    let mouse = unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), null_mut(), 0) };
     // SAFETY: always valid.
     let _ = ready.send(Ok(unsafe { GetCurrentThreadId() }));
 
@@ -158,6 +163,9 @@ fn hook_thread_main(ready: &Sender<Result<u32, SayAIError>>) {
     unsafe {
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {}
+        if !mouse.is_null() {
+            UnhookWindowsHookEx(mouse);
+        }
         UnhookWindowsHookEx(hook);
     }
 }
@@ -186,6 +194,38 @@ fn replay_caps_lock_tap() {
             std::mem::size_of::<INPUT>() as i32,
         );
     }
+}
+
+/// Forwards mouse button presses and wheel turns (not moves) to the listeners.
+unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code >= 0
+        && matches!(
+            wparam as u32,
+            WM_LBUTTONDOWN
+                | WM_RBUTTONDOWN
+                | WM_MBUTTONDOWN
+                | WM_XBUTTONDOWN
+                | WM_MOUSEWHEEL
+                | WM_MOUSEHWHEEL
+        )
+    {
+        // SAFETY: for WH_MOUSE_LL with code >= 0, lparam points to an MSLLHOOKSTRUCT.
+        let info = unsafe { &*(lparam as *const MSLLHOOKSTRUCT) };
+        let event = RawKey {
+            key: super::MOUSE_INPUT,
+            down: true,
+            // Our own "click" voice action is injected: it must not cancel anything.
+            injected: info.flags & LLMHF_INJECTED != 0,
+        };
+        // try_lock: never block the system mouse.
+        if let Ok(hub) = HUB.try_lock() {
+            for (_, tx, _) in &hub.listeners {
+                let _ = tx.send(event);
+            }
+        }
+    }
+    // SAFETY: forwarding the unmodified arguments to the next hook.
+    unsafe { CallNextHookEx(null_mut(), code, wparam, lparam) }
 }
 
 unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {

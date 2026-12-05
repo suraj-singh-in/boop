@@ -43,6 +43,10 @@ pub struct HoldKeyConfig {
     pub cancel_on_other_key: bool,
 }
 
+/// A mouse click or wheel turn, reported like a key press so a held hotkey sees "other
+/// input" (Ctrl+click and Ctrl+scroll must not start Command mode).
+pub const MOUSE_INPUT: PhysicalKey = PhysicalKey::Other(0xFFFF_0001);
+
 /// Runs the detector over `rx` until the sender side is dropped.
 ///
 /// Time comes from a monotonic clock started here; the hold timer is a
@@ -179,5 +183,36 @@ mod tests {
             150,
         );
         assert_eq!(out, [HoldOutput::Tap]);
+    }
+
+    #[test]
+    fn a_mouse_click_while_holding_ctrl_cancels_the_command_hold() {
+        let (tx, rx) = mpsc::channel();
+        let config = HoldKeyConfig {
+            key: Modifier::Ctrl,
+            side: Side::Any,
+            hold_ms: 100,
+            cancel_on_other_key: true,
+        };
+        let worker = thread::spawn(move || {
+            let mut out = Vec::new();
+            run_detector(config, &rx, &mut |o| out.push(o));
+            out
+        });
+        let key = |key, down| RawKey {
+            key,
+            down,
+            injected: false,
+        };
+        tx.send(key(sayai_core::hold_key::PhysicalKey::LCtrl, true))
+            .unwrap();
+        thread::sleep(Duration::from_millis(250));
+        // Ctrl+click (multi-select) after the hold qualified.
+        tx.send(key(MOUSE_INPUT, true)).unwrap();
+        tx.send(key(sayai_core::hold_key::PhysicalKey::LCtrl, false))
+            .unwrap();
+        drop(tx);
+        let out = worker.join().unwrap();
+        assert_eq!(out, [HoldOutput::Pressed, HoldOutput::Cancelled]);
     }
 }

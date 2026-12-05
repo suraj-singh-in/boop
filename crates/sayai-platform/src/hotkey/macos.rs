@@ -126,8 +126,29 @@ fn tap_thread_main(
             CGEventType::KeyDown,
             CGEventType::KeyUp,
             CGEventType::FlagsChanged,
+            // Clicks and scrolling count as "other input" for a held hotkey.
+            CGEventType::LeftMouseDown,
+            CGEventType::RightMouseDown,
+            CGEventType::OtherMouseDown,
+            CGEventType::ScrollWheel,
         ],
         move |_proxy, etype, event| {
+            let injected =
+                event.get_integer_value_field(EventField::EVENT_SOURCE_UNIX_PROCESS_ID) == own_pid;
+            if matches!(
+                etype,
+                CGEventType::LeftMouseDown
+                    | CGEventType::RightMouseDown
+                    | CGEventType::OtherMouseDown
+                    | CGEventType::ScrollWheel
+            ) {
+                let _ = tx.send(RawKey {
+                    key: super::MOUSE_INPUT,
+                    down: true,
+                    injected,
+                });
+                return CallbackResult::Keep;
+            }
             let keycode = event.get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE) as u32;
             let down = match etype {
                 CGEventType::KeyDown => true,
@@ -138,8 +159,6 @@ fn tap_thread_main(
                 // Other types, including "tap disabled" notices: nothing to forward.
                 _ => return CallbackResult::Keep,
             };
-            let injected =
-                event.get_integer_value_field(EventField::EVENT_SOURCE_UNIX_PROCESS_ID) == own_pid;
             // Never block the system event stream: a dead worker just means no events.
             let _ = tx.send(RawKey {
                 key: physical_key(keycode),
