@@ -26,7 +26,7 @@ pub struct HotkeyManager {
     chord: Option<Shortcut>,
     /// The optional notes hotkey (always a key combination).
     note_chord: Option<Shortcut>,
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     hold: Option<sayai_platform::hotkey::HoldKeyListener>,
 }
 
@@ -103,13 +103,13 @@ impl HotkeyManager {
             // Already gone (e.g. plugin shut down) is fine.
             let _ = app.global_shortcut().unregister(s);
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             self.hold = None;
         }
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     fn start_hold(
         &mut self,
         key: Modifier,
@@ -130,7 +130,7 @@ impl HotkeyManager {
         Ok(())
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     fn start_hold(
         &mut self,
         _key: Modifier,
@@ -140,7 +140,7 @@ impl HotkeyManager {
     ) -> Result<(), SayAIError> {
         Err(SayAIError::new(
             ErrorCode::SettingsInvalid,
-            "hold-key triggers are only supported on Windows; choose a key combination",
+            "hold-key triggers are only supported on Windows and macOS; choose a key combination",
         ))
     }
 }

@@ -1,8 +1,10 @@
 //! Text insertion into the focused app (ARCHITECTURE §9).
 //!
 //! The decision logic lives in [`Inserter`], generic over a [`Clipboard`] and a
-//! [`Desktop`], so it is unit-tested with fakes. Only `windows.rs` touches the OS.
+//! [`Desktop`], so it is unit-tested with fakes. Only `windows.rs` and `macos.rs` touch the OS.
 
+#[cfg(target_os = "macos")]
+pub mod macos;
 #[cfg(windows)]
 pub mod windows;
 
@@ -66,7 +68,7 @@ pub trait Clipboard {
 pub enum Foreground {
     /// A normal app at our privilege level.
     Normal,
-    /// One of SayAI's own windows.
+    /// One of Boop's own windows.
     SelfApp,
     /// An elevated (admin) app: Windows silently drops our input (UIPI).
     Elevated,
@@ -80,6 +82,17 @@ pub enum PasteKeys {
     CtrlV,
     /// Terminals and some older apps paste on Shift+Insert but ignore Ctrl+V.
     ShiftInsert,
+}
+
+/// Classifies the frontmost app by process id (macOS: no elevated-app concept, so
+/// there is no `Elevated` result).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn foreground_from_pid(frontmost: Option<u32>, own_pid: u32) -> Foreground {
+    match frontmost {
+        None => Foreground::None,
+        Some(pid) if pid == own_pid => Foreground::SelfApp,
+        Some(_) => Foreground::Normal,
+    }
 }
 
 pub trait Desktop {
@@ -178,14 +191,14 @@ impl<C: Clipboard, D: Desktop> TextInserter for Inserter<C, D> {
                 return InsertResult::with_error(
                     InsertOutcome::SkippedSelfFocused,
                     ErrorCode::TextInsertionSelfFocused,
-                    "SayAI was focused, so the text is shown here instead.",
+                    "Boop was focused, so the text is shown here instead.",
                 )
             }
             Foreground::Elevated => {
                 return self.copy_only(
                     text,
                     ErrorCode::TextInsertionBlocked,
-                    "That app runs as administrator, so SayAI can't type into it. Copied — press Ctrl+V.",
+                    "That app runs as administrator, so Boop can't type into it. Copied — press Ctrl+V.",
                 )
             }
             Foreground::None => {
@@ -536,6 +549,13 @@ mod tests {
         let (w, mut ins) = setup(World::default(), InsertionMethod::Paste);
         ins.insert("   ", tok("s1"));
         assert!(w.borrow().log.is_empty());
+    }
+
+    #[test]
+    fn foreground_from_pid_classifies() {
+        assert_eq!(foreground_from_pid(None, 7), Foreground::None);
+        assert_eq!(foreground_from_pid(Some(7), 7), Foreground::SelfApp);
+        assert_eq!(foreground_from_pid(Some(8), 7), Foreground::Normal);
     }
 
     #[test]

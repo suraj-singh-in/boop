@@ -1,4 +1,4 @@
-//! Pure SayAI domain logic: no I/O, no OS calls, no network.
+//! Pure Boop domain logic: no I/O, no OS calls, no network.
 
 pub mod ai;
 pub mod benchmark;
@@ -20,6 +20,7 @@ pub mod models_preflight;
 pub mod normalize;
 pub mod ollama;
 pub mod paths;
+pub mod permissions;
 pub mod policy;
 pub mod polish;
 pub mod prompts;

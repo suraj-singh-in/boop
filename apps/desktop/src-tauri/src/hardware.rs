@@ -24,10 +24,20 @@ fn model_root<R: Runtime>(app: &AppHandle<R>) -> Result<String, SayAIError> {
         .ok_or_else(|| SayAIError::new(ErrorCode::Internal, "settings are not ready yet"))
 }
 
+/// GPU backends compiled into this build. Only Metal is reported so far (the Vulkan
+/// build, T-053, still reports none).
+fn build_backends() -> Vec<sayai_core::hardware::GpuBackend> {
+    if cfg!(feature = "metal") {
+        vec![sayai_core::hardware::GpuBackend::Metal]
+    } else {
+        Vec::new()
+    }
+}
+
 async fn scan<R: Runtime>(app: &AppHandle<R>) -> Result<HardwareProfile, SayAIError> {
     let root = model_root(app)?;
-    // No GPU backend is compiled into the app yet (whisper Vulkan build: T-053).
-    tauri::async_runtime::spawn_blocking(move || sayai_platform::hardware::probe(&root, &[]))
+    let backends = build_backends();
+    tauri::async_runtime::spawn_blocking(move || sayai_platform::hardware::probe(&root, &backends))
         .await
         .map_err(|e| SayAIError::new(ErrorCode::Internal, format!("hardware scan failed: {e}")))
 }

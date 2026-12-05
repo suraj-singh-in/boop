@@ -3,7 +3,9 @@
 pub mod hardware;
 pub mod hotkey;
 pub mod insertion;
+pub mod permissions;
 pub mod secrets;
+pub mod window;
 
 /// Crate name, used in diagnostics.
 pub const CRATE_NAME: &str = "sayai-platform";

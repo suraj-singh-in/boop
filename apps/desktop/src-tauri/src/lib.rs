@@ -1,4 +1,4 @@
-//! SayAI desktop shell: wires Tauri to the SayAI crates.
+//! Boop desktop shell: wires Tauri to the Boop crates.
 
 pub mod ai_actions;
 #[cfg(test)]
@@ -23,6 +23,7 @@ pub mod models;
 pub mod notes_commands;
 pub mod ollama_setup;
 pub mod overlay;
+pub mod permissions;
 pub mod policy;
 pub mod session;
 pub mod settings_commands;
@@ -54,7 +55,7 @@ use tray::TrayCommand;
 /// Starts the Tauri application. Exits the process if the runtime cannot start.
 pub fn run() {
     let result = tauri::Builder::default()
-        // One SayAI at a time: a second copy would install a second Caps Lock hook and
+        // One Boop at a time: a second copy would install a second Caps Lock hook and
         // paste twice. Starting it again just brings the running window forward.
         // Registered first, as the plugin requires.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -123,6 +124,7 @@ pub fn run() {
             stop_mic_test,
             diagnostics::get_diagnostics,
             diagnostics::open_folder,
+            permissions::mac_permissions,
             hardware::get_hardware_profile,
             hardware::rescan_hardware,
             hardware::list_gpus,
@@ -185,7 +187,7 @@ pub fn run() {
         .run(tauri::generate_context!());
     if let Err(err) = result {
         // No logger exists yet at this point; stderr is the only channel.
-        eprintln!("SayAI failed to start: {err}");
+        eprintln!("Boop failed to start: {err}");
         std::process::exit(1);
     }
 }
@@ -197,9 +199,9 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     if let Ok(dir) = app.path().app_log_dir() {
         app.manage(LogGuard(logging::init(&dir)));
     }
-    tracing::info!(version = env!("CARGO_PKG_VERSION"), "SayAI starting");
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "Boop starting");
     // The database lives in the app-data folder; models live in the chosen model folder.
-    // A database from a newer SayAI is refused here and the app exits with the message.
+    // A database from a newer Boop is refused here and the app exits with the message.
     let db = app_db::open(&app.path().app_data_dir()?)?;
     // Saved settings, or first-run defaults with the suggested folder (ADR-016).
     let settings =
@@ -421,7 +423,15 @@ fn inserter(
     Ok(Arc::new(Mutex::new(inserter)))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn inserter(
+    settings: &AppSettings,
+) -> Result<Arc<Mutex<dyn TextInserter + Send>>, Box<dyn std::error::Error>> {
+    let inserter = sayai_platform::insertion::macos::macos_inserter(settings.insertion.clone())?;
+    Ok(Arc::new(Mutex::new(inserter)))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn inserter(
     _settings: &AppSettings,
 ) -> Result<Arc<Mutex<dyn TextInserter + Send>>, Box<dyn std::error::Error>> {
@@ -444,6 +454,6 @@ mod tests {
         let conf: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(conf["identifier"], "app.sayai.desktop");
-        assert_eq!(conf["productName"], "SayAI");
+        assert_eq!(conf["productName"], "Boop");
     }
 }

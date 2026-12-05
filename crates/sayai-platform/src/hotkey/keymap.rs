@@ -51,7 +51,7 @@ pub fn is_injected(flags: u32) -> bool {
 /// Whether the hook should stop this key event reaching Windows. Only a physical
 /// Caps Lock, and only while it is the trigger: otherwise every dictation would
 /// toggle capitals. Our own replayed tap (injected) passes through. Every other key
-/// always passes — SayAI never swallows typing.
+/// always passes — Boop never swallows typing.
 pub fn should_suppress(key: PhysicalKey, injected: bool, caps_is_trigger: bool) -> bool {
     caps_is_trigger && !injected && key == PhysicalKey::CapsLock
 }

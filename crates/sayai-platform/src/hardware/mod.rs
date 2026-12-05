@@ -4,6 +4,8 @@
 //! the UI shows "Couldn't detect", never "0". Pure helpers live here and are tested
 //! on any OS; OS reads are in `system.rs` (sysinfo) and `windows.rs` (DXGI, disk).
 
+#[cfg(target_os = "macos")]
+mod macos;
 mod system;
 #[cfg(windows)]
 mod windows;
@@ -41,7 +43,7 @@ pub fn vendor_from_pci_id(id: u32) -> GpuVendor {
 /// Turns raw adapters into `GpuInfo`s: drops software renderers ("Microsoft Basic
 /// Render Driver") and duplicates (one GPU can be listed per output), and marks
 /// small-VRAM parts as integrated. `build_backends` are the GPU backends this build
-/// of SayAI was compiled with (empty until whisper's Vulkan build lands).
+/// of Boop was compiled with (empty until whisper's Vulkan build lands).
 pub fn gpus_from_adapters(adapters: &[RawAdapter], build_backends: &[GpuBackend]) -> Vec<GpuInfo> {
     let mut out: Vec<GpuInfo> = Vec::new();
     for a in adapters.iter().filter(|a| !a.software) {
@@ -50,9 +52,14 @@ pub fn gpus_from_adapters(adapters: &[RawAdapter], build_backends: &[GpuBackend]
         if out.iter().any(|g| g.name == name) {
             continue;
         }
-        let integrated = a.dedicated_bytes < INTEGRATED_VRAM_LIMIT;
+        // Apple GPUs share the computer's memory but can use most of it, so they count
+        // as having that much VRAM (the adapter already carries the estimate).
+        let unified = vendor == GpuVendor::Apple;
+        let integrated = !unified && a.dedicated_bytes < INTEGRATED_VRAM_LIMIT;
         // Integrated parts report a token carve-out, not usable VRAM.
-        let dedicated = if integrated {
+        let dedicated = if unified {
+            Fact::known(a.dedicated_bytes, "unified memory (estimate)")
+        } else if integrated {
             Fact::unknown("integrated GPU: shares system memory")
         } else {
             Fact::known(a.dedicated_bytes, "DXGI")
@@ -75,6 +82,26 @@ pub fn gpus_from_adapters(adapters: &[RawAdapter], build_backends: &[GpuBackend]
         });
     }
     out
+}
+
+/// Share of unified memory Metal can use for a model (its recommended working set is
+/// roughly three quarters of RAM).
+const APPLE_GPU_MEMORY_SHARE: (u64, u64) = (3, 4);
+
+/// Builds the Apple GPU adapter from `machdep.cpu.brand_string` and `hw.memsize`.
+/// `None` for Intel Macs (their GPU isn't read yet) and for unreadable values.
+pub fn apple_adapter(cpu_brand: &str, memsize: &str) -> Option<RawAdapter> {
+    let name = cpu_brand.trim();
+    if !name.starts_with("Apple") {
+        return None;
+    }
+    let total: u64 = memsize.trim().parse().ok().filter(|&m| m > 0)?;
+    Some(RawAdapter {
+        name: name.to_string(),
+        pci_vendor_id: 0x106B,
+        dedicated_bytes: total / APPLE_GPU_MEMORY_SHARE.1 * APPLE_GPU_MEMORY_SHARE.0,
+        software: false,
+    })
 }
 
 /// What can run: always the CPU, plus each GPU backend some GPU supports.
@@ -145,9 +172,14 @@ fn read_adapters() -> Result<Vec<RawAdapter>, String> {
     windows::dxgi_adapters()
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 fn read_adapters() -> Result<Vec<RawAdapter>, String> {
-    Err("GPU detection is only implemented on Windows".into())
+    macos::apple_adapters()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn read_adapters() -> Result<Vec<RawAdapter>, String> {
+    Err("GPU detection is only implemented on Windows and macOS".into())
 }
 
 #[cfg(windows)]
@@ -168,7 +200,7 @@ pub fn free_space(path: &str) -> Fact<u64> {
     free_bytes(path)
 }
 
-/// The model folder SayAI suggests on this computer (ADR-016).
+/// The model folder Boop suggests on this computer (ADR-016).
 #[cfg(windows)]
 pub fn suggested_model_root() -> String {
     let system = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
@@ -177,11 +209,24 @@ pub fn suggested_model_root() -> String {
     sayai_core::model_root::suggest_model_root(&windows::list_drives(), &system, &app_data)
 }
 
-/// Non-Windows: the per-user data folder (no drive letters to compare).
+/// Non-Windows: the per-user data folder (no drive letters to compare). The folder
+/// is still called SayAI: it is a storage location that existing installs rely on.
 #[cfg(not(windows))]
 pub fn suggested_model_root() -> String {
-    let base = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-    format!("{base}/.local/share/SayAI/models")
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    unix_model_root(&home, cfg!(target_os = "macos"))
+}
+
+/// Default model folder under `home`: `~/Library/Application Support/SayAI/models` on
+/// macOS, `~/.local/share/SayAI/models` elsewhere.
+#[cfg_attr(windows, allow(dead_code))]
+pub fn unix_model_root(home: &str, macos: bool) -> String {
+    let home = home.trim_end_matches('/');
+    if macos {
+        format!("{home}/Library/Application Support/SayAI/models")
+    } else {
+        format!("{home}/.local/share/SayAI/models")
+    }
 }
 
 /// Probes this computer. Slow-ish (tens of ms): call off the UI thread.
@@ -272,6 +317,47 @@ mod tests {
         assert_eq!(gpus[0].backends, [GpuBackend::Vulkan, GpuBackend::Cuda]);
         assert_eq!(gpus[1].backends, [GpuBackend::Vulkan]);
         assert!(gpus_from_adapters(&raw, &[])[0].backends.is_empty());
+    }
+
+    #[test]
+    fn apple_silicon_reports_unified_memory_as_vram() {
+        let a = apple_adapter("Apple M2 Pro\n", "17179869184\n").unwrap();
+        assert_eq!(a.dedicated_bytes, 12 * GB);
+        let gpus = gpus_from_adapters(&[a], &[GpuBackend::Metal]);
+        assert_eq!(gpus[0].vendor, GpuVendor::Apple);
+        assert!(!gpus[0].integrated);
+        assert_eq!(gpus[0].dedicated_memory_bytes.value(), Some(&(12 * GB)));
+        assert_eq!(gpus[0].backends, [GpuBackend::Metal]);
+        assert_eq!(
+            runtime_capabilities(&gpus),
+            [RuntimeCapability::Cpu, RuntimeCapability::Metal]
+        );
+    }
+
+    #[test]
+    fn metal_only_for_apple_gpus() {
+        let raw = [adapter("RTX", 0x10DE, 8 * GB, false)];
+        let gpus = gpus_from_adapters(&raw, &[GpuBackend::Metal]);
+        assert!(gpus[0].backends.is_empty());
+    }
+
+    #[test]
+    fn intel_mac_and_garbage_give_no_apple_adapter() {
+        assert!(apple_adapter("Intel(R) Core(TM) i7-9750H", "17179869184").is_none());
+        assert!(apple_adapter("Apple M1", "lots").is_none());
+        assert!(apple_adapter("Apple M1", "0").is_none());
+    }
+
+    #[test]
+    fn unix_model_roots() {
+        assert_eq!(
+            unix_model_root("/Users/sam", true),
+            "/Users/sam/Library/Application Support/SayAI/models"
+        );
+        assert_eq!(
+            unix_model_root("/home/sam/", false),
+            "/home/sam/.local/share/SayAI/models"
+        );
     }
 
     #[test]

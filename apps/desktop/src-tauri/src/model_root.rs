@@ -115,7 +115,9 @@ pub fn open_model_folder(settings: State<'_, SettingsState>) -> Result<(), SayAI
     }
     #[cfg(windows)]
     let program = "explorer";
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let program = "open";
+    #[cfg(not(any(windows, target_os = "macos")))]
     let program = "xdg-open";
     std::process::Command::new(program)
         .arg(&root)

@@ -6,7 +6,10 @@
 //! worker runs the detector and its hold timer. Only one listener can run at a time.
 
 pub mod keymap;
+pub mod keymap_mac;
 
+#[cfg(target_os = "macos")]
+mod macos;
 #[cfg(windows)]
 mod windows;
 
@@ -17,6 +20,8 @@ use sayai_core::error::SayAIError;
 use sayai_core::hold_key::{HoldKeyDetector, HoldOutput, PhysicalKey};
 use sayai_core::hotkey::{Modifier, Side};
 
+#[cfg(target_os = "macos")]
+pub use self::macos::HoldKeyListener;
 #[cfg(windows)]
 pub use self::windows::HoldKeyListener;
 
@@ -68,7 +73,7 @@ pub fn run_detector(
     }
 }
 
-/// Starts the global hold-key listener (Windows only).
+/// Starts the global hold-key listener (Windows: low-level hook).
 #[cfg(windows)]
 pub fn start_hold_key_listener(
     config: HoldKeyConfig,
@@ -77,15 +82,24 @@ pub fn start_hold_key_listener(
     windows::start(config, on_event)
 }
 
-/// Hold-keys need a platform hook; only Windows has one so far.
-#[cfg(not(windows))]
+/// Starts the global hold-key listener (macOS: a listen-only CGEventTap).
+#[cfg(target_os = "macos")]
+pub fn start_hold_key_listener(
+    config: HoldKeyConfig,
+    on_event: impl FnMut(HoldOutput) + Send + 'static,
+) -> Result<HoldKeyListener, SayAIError> {
+    macos::start(config, on_event)
+}
+
+/// Hold-keys need a platform hook; only Windows and macOS have one so far.
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn start_hold_key_listener(
     _config: HoldKeyConfig,
     _on_event: impl FnMut(HoldOutput) + Send + 'static,
 ) -> Result<(), SayAIError> {
     Err(SayAIError::new(
         sayai_core::error::ErrorCode::Internal,
-        "hold-key triggers are only supported on Windows",
+        "hold-key triggers are only supported on Windows and macOS",
     ))
 }
 

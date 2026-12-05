@@ -166,12 +166,26 @@ fn set_click_through<R: Runtime>(win: &tauri::WebviewWindow<R>, on: bool) -> tau
     Ok(())
 }
 
+/// Click-through uses Tauri's own call on every non-Windows system (it works on macOS).
 #[cfg(not(windows))]
 fn set_click_through<R: Runtime>(win: &tauri::WebviewWindow<R>, on: bool) -> tauri::Result<()> {
     win.set_ignore_cursor_events(on)
 }
 
-#[cfg(not(windows))]
+/// macOS: `orderFrontRegardless` shows the pill without activating Boop, so the app the
+/// user is dictating into keeps keyboard focus (a plain `show()` would take it).
+#[cfg(target_os = "macos")]
+fn show_no_activate<R: Runtime>(win: &tauri::WebviewWindow<R>) -> tauri::Result<()> {
+    let ns_window = win.ns_window()? as usize;
+    win.run_on_main_thread(move || {
+        // SAFETY: the pointer is this live window's NSWindow, used on the main thread.
+        unsafe {
+            sayai_platform::window::order_front_regardless(ns_window as *mut std::ffi::c_void)
+        };
+    })
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn show_no_activate<R: Runtime>(win: &tauri::WebviewWindow<R>) -> tauri::Result<()> {
     win.show()
 }

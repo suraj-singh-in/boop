@@ -86,12 +86,12 @@ impl<R: Runtime> AppProviders<R> {
         if cfg!(feature = "whisper") {
             return Err(SayAIError::new(
                 ErrorCode::ModelIncompatible,
-                "This build of SayAI cannot run Parakeet models. Choose a Whisper model.",
+                "This build of Boop cannot run Parakeet models. Choose a Whisper model.",
             )
             .with_action(ErrorAction::InstallModel));
         }
         Ok(Arc::new(sayai_stt::MockSttProvider::new(
-            "This is a SayAI test transcript.",
+            "This is a Boop test transcript.",
         )))
     }
 

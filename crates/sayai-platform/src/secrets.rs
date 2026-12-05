@@ -1,5 +1,5 @@
 //! Credential vault access (SECURITY_PRIVACY §4): Windows Credential Manager via
-//! `keyring`, service `SayAI`, account = `secret_ref`. If the vault is unavailable
+//! `keyring`, service `SayAI` (kept after the rename to Boop), account = `secret_ref`. If the vault is unavailable
 //! keys are refused (`SECRET_STORE_UNAVAILABLE`) — never stored in plain text.
 //!
 //! Error messages here never contain the secret.
@@ -18,10 +18,15 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, secret_ref: &str) -> Result<(), SayAIError>;
 }
 
+#[cfg(target_os = "macos")]
+const VAULT_NAME: &str = "The macOS Keychain";
+#[cfg(not(target_os = "macos"))]
+const VAULT_NAME: &str = "Windows Credential Manager";
+
 fn unavailable(what: &str) -> SayAIError {
     SayAIError::new(
         ErrorCode::SecretStoreUnavailable,
-        format!("Windows Credential Manager is unavailable ({what}); the key was not saved"),
+        format!("{VAULT_NAME} is unavailable ({what}); the key was not saved"),
     )
 }
 
@@ -65,7 +70,7 @@ pub fn delete_secret(store: &dyn SecretStore, secret_ref: &str) -> Result<(), Sa
 #[derive(Debug, Default)]
 pub struct VaultStore;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 impl SecretStore for VaultStore {
     fn set(&self, secret_ref: &str, value: &str) -> Result<(), SayAIError> {
         keyring::Entry::new(sayai_core::secrets::SERVICE, secret_ref)
@@ -93,7 +98,7 @@ impl SecretStore for VaultStore {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 impl SecretStore for VaultStore {
     fn set(&self, _: &str, _: &str) -> Result<(), SayAIError> {
         Err(unavailable("not supported on this OS yet"))

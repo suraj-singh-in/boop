@@ -134,7 +134,9 @@ pub fn open_folder<R: Runtime>(app: AppHandle<R>, kind: String) -> Result<(), Sa
     }
     #[cfg(windows)]
     let program = "explorer";
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let program = "open";
+    #[cfg(not(any(windows, target_os = "macos")))]
     let program = "xdg-open";
     std::process::Command::new(program)
         .arg(&path)

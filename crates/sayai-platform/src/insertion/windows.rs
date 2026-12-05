@@ -78,7 +78,7 @@ impl Clipboard for WindowsClipboard {
 }
 
 pub struct WindowsDesktop {
-    /// An elevated SayAI may type into elevated apps.
+    /// An elevated Boop may type into elevated apps.
     self_elevated: bool,
 }
 
