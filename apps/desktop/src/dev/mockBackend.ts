@@ -16,7 +16,8 @@ const MiB = 1024 ** 2;
 /** Preview state for the Ollama set-up card: starts uninstalled so the install flow shows. */
 const ollama = { installed: false, running: false, models: [] as string[] };
 
-const settings: AppSettings = {
+/** Settings of an app that finished onboarding (dev backend, and tests). */
+export const MOCK_SETTINGS: AppSettings = {
   localOnly: false,
   modelRoot: "D:\\SayAI\\models",
   activeSpeechProviderId: "whisper-local",
@@ -39,6 +40,7 @@ const settings: AppSettings = {
   sounds: { enabled: true, volume: 60 },
   hook: { enabled: false },
 };
+let settings: AppSettings = structuredClone(MOCK_SETTINGS);
 
 const history = [
   [

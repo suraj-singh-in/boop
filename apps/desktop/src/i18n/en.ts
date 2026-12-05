@@ -16,6 +16,7 @@ export const en = {
     note: "Note",
     all: "All",
     settingsLoadError: "Couldn't load settings",
+    starting: "Starting Boop…",
   },
   nav: {
     main: "Main",

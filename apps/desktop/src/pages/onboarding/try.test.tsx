@@ -135,9 +135,16 @@ describe("TryPage (S5)", () => {
 });
 
 describe("OnboardingGate", () => {
-  it("sends a first run to onboarding", async () => {
+  it("sends a first run to onboarding without showing the main app first", async () => {
+    let resolve: (s: AppSettings) => void = () => undefined;
+    cmd.getSettings.mockReturnValue(new Promise<AppSettings>((r) => (resolve = r)));
     const router = renderAt("/");
+    // Settings still loading (slow on a fresh install): a start-up screen, not Home.
+    expect(screen.getByRole("status", { name: "Starting Boop…" })).toBeInTheDocument();
+    expect(screen.queryByText("home screen")).not.toBeInTheDocument();
+    resolve(SETTINGS);
     await waitFor(() => expect(router.state.location.pathname).toBe("/onboarding/welcome"));
+    expect(screen.queryByText("home screen")).not.toBeInTheDocument();
   });
 
   it("shows the app once onboarding is complete", async () => {
@@ -149,11 +156,18 @@ describe("OnboardingGate", () => {
     expect(await screen.findByText("home screen")).toBeInTheDocument();
   });
 
-  it("shows the app when settings cannot be read", async () => {
+  it("shows an error with a retry, not the app, when settings cannot be read", async () => {
     cmd.getSettings.mockRejectedValue(new Error("db locked"));
-    const router = renderAt("/");
-    expect(screen.getByText("home screen")).toBeInTheDocument();
-    await waitFor(() => expect(cmd.getSettings).toHaveBeenCalled());
-    expect(router.state.location.pathname).toBe("/");
-  });
+    renderAt("/");
+    expect(
+      await screen.findByText("Couldn't load settings", {}, { timeout: 15_000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("home screen")).not.toBeInTheDocument();
+    cmd.getSettings.mockResolvedValue({
+      ...SETTINGS,
+      ui: { ...SETTINGS.ui, onboardingCompleted: true },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("home screen")).toBeInTheDocument();
+  }, 20_000);
 });
