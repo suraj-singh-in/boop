@@ -2,7 +2,9 @@
 //! launching. Apps open only from the OS's own app list, never through a shell; key
 //! chords that open the Run box or power menu are refused (`voice_control::validate`).
 
-use sayai_core::error::{ErrorCode, SayAIError};
+#[cfg(not(any(windows, target_os = "macos")))]
+use sayai_core::error::ErrorCode;
+use sayai_core::error::SayAIError;
 use sayai_core::voice_control::{ComputerAction, NamedShortcut, VoiceKey, VoiceModifier};
 
 pub mod apps;
