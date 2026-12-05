@@ -262,6 +262,20 @@ export function GeneralSettingsPage() {
             }
           />
         </Row>
+        <Row
+          title={t("settings.general.openNoteWhenDone")}
+          hint={t("settings.general.openNoteWhenDoneHint")}
+        >
+          <Switch
+            label={t("settings.general.openNoteWhenDone")}
+            hideLabel
+            checked={s.ui.openNoteWhenDone}
+            disabled={save.isPending}
+            onCheckedChange={(openNoteWhenDone) =>
+              update((x) => ({ ...x, ui: { ...x.ui, openNoteWhenDone } }))
+            }
+          />
+        </Row>
         <Row title={t("settings.general.theme")}>
           <Select
             label={t("settings.general.theme")}

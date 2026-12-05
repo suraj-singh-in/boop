@@ -28,6 +28,7 @@ const settings: AppSettings = {
     closeToTray: true,
     onboardingCompleted: true,
     appLanguage: "en",
+    openNoteWhenDone: true,
   },
   whisper: { unloadAfterIdleMinutes: 10, device: { kind: "auto" } },
   text: { removeFillers: true, vocabulary: ["SayAI"] },

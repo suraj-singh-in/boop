@@ -1,10 +1,18 @@
-import { Outlet } from "react-router";
+import { useEffect } from "react";
+import { Outlet, useNavigate } from "react-router";
+import { onEvent } from "@/lib/ipc/events";
 import { Sidebar } from "@/components/Sidebar";
 import { Toaster } from "@/components/toast/Toaster";
 import { DiagnosticsDialog } from "@/features/diagnostics/DiagnosticsDialog";
 
 /** Main window frame: sidebar + an inset content panel (S6 layout). */
 export function Shell() {
+  const navigate = useNavigate();
+  // A note finished transcribing: Rust brought the window forward; show the note.
+  useEffect(() => {
+    const off = onEvent("open_note", (id) => void navigate(`/notes/${id}`));
+    return () => void off.then((f) => f()).catch(() => undefined);
+  }, [navigate]);
   return (
     <div className="flex h-screen bg-sidebar text-text">
       <Sidebar />

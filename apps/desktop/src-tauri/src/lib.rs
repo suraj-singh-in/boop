@@ -398,7 +398,7 @@ fn run_cli<R: tauri::Runtime>(app: &AppHandle<R>, command: cli::CliCommand) {
     }
 }
 
-fn show_main<R: tauri::Runtime>(app: &AppHandle<R>) {
+pub(crate) fn show_main<R: tauri::Runtime>(app: &AppHandle<R>) {
     if let Some(win) = app.get_webview_window("main") {
         // Best effort: a window mid-close can refuse these.
         let _ = win.show();

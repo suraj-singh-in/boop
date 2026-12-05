@@ -220,6 +220,9 @@ export const en = {
       appLanguageHindi: "हिन्दी (Hindi)",
       launchAtLogin: "Launch at login",
       launchAtLoginHint: "Start SayAI in the tray when you sign in to Windows.",
+      openNoteWhenDone: "Open notes when ready",
+      openNoteWhenDoneHint:
+        "When a note finishes transcribing, SayAI opens it. Turn off to just save it.",
       closeToTray: "Close to tray",
       closeToTrayHint:
         "Closing the window keeps SayAI running so the hotkey still works. Turn off to quit instead.",
@@ -572,6 +575,7 @@ export const en = {
     resume: "Resume",
     stop: "Stop",
     dictateHint: "Dictate",
+    stopAndInsert: "Stop and insert",
     startDictation: "Start dictation",
     startNote: "Start a note",
   },

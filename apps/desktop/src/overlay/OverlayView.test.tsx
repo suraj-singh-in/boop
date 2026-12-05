@@ -13,7 +13,9 @@ const model = (m: Partial<OverlayModel>): OverlayModel => {
 const bars = () => [...document.querySelectorAll<HTMLElement>("[data-bar]")];
 
 const controls = () =>
-  ["Cancel", "Pause", "Resume", "Stop"].filter((n) => screen.queryByRole("button", { name: n }));
+  ["Stop and insert", "Cancel", "Pause", "Resume", "Stop"].filter((n) =>
+    screen.queryByRole("button", { name: n }),
+  );
 
 const scaleOf = (b: HTMLElement | undefined) =>
   `${Math.round(Number(/scaleY\(([\d.]+)\)/.exec(b?.style.transform ?? "")?.[1] ?? NaN) * 100)}%`;
@@ -37,13 +39,13 @@ describe("OverlayView", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("listening: red dot, waveform, Local badge, only Cancel", () => {
+  it("listening: red dot, waveform, Local badge, Stop and Cancel", () => {
     render(<OverlayView model={model({ phase: "listening", elapsedMs: 4000 })} />);
     expect(screen.getByRole("status")).toHaveTextContent("Listening · 0:04");
     expect(screen.getByTestId("rec-dot")).toBeInTheDocument();
     expect(bars()).toHaveLength(24);
     expect(screen.getByText("Local")).toBeInTheDocument();
-    expect(controls()).toEqual(["Cancel"]);
+    expect(controls()).toEqual(["Stop and insert", "Cancel"]);
   });
 
   it("waveform bars follow levels", () => {

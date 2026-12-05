@@ -10,4 +10,8 @@ onboardingCompleted: boolean,
 /**
  * Interface language (T-115): "en" or "hi".
  */
-appLanguage: string, };
+appLanguage: string, 
+/**
+ * When a note finishes transcribing, bring SayAI forward with the note open.
+ */
+openNoteWhenDone: boolean, };

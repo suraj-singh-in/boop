@@ -158,6 +158,11 @@ export function OverlayView({
         {model.providerBadge}
       </span>
 
+      {phase === "listening" && (
+        <ControlButton label={t("overlay.stopAndInsert")} onClick={onStop}>
+          <Square aria-hidden="true" className={ICON} />
+        </ControlButton>
+      )}
       {(phase === "listening" || phase === "processing") && (
         <ControlButton label={t("overlay.cancel")} onClick={onCancel}>
           <X aria-hidden="true" className={ICON} />

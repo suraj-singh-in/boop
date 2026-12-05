@@ -132,6 +132,9 @@ pub struct UiSettings {
     /// Interface language (T-115): "en" or "hi".
     #[serde(default = "default_app_language")]
     pub app_language: String,
+    /// When a note finishes transcribing, bring SayAI forward with the note open.
+    #[serde(default = "yes")]
+    pub open_note_when_done: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -292,6 +295,7 @@ impl AppSettings {
                 close_to_tray: true,
                 onboarding_completed: false,
                 app_language: default_app_language(),
+                open_note_when_done: true,
             },
             whisper: WhisperSettings {
                 unload_after_idle_minutes: 10,

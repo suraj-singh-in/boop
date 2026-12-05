@@ -31,6 +31,8 @@ export interface EventMap {
   /** Pieces transcribed while importing an audio file (T-106). */
   import_progress: { done: number; total: number };
   /** A newer signed release exists (start-up check, T-117). */
+  /** A note finished: open it (payload: note id). */
+  open_note: string;
   /** The cursor entered/left the overlay mini bar. */
   overlay_hover: boolean;
   update_available: { version: string; currentVersion: string; notes?: string | null };

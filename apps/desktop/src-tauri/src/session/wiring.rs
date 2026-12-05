@@ -239,10 +239,28 @@ pub struct DbHistory<R: Runtime> {
     pub db: crate::app_db::Db,
 }
 
+/// Event: open this note in the main window (payload: note id).
+pub const OPEN_NOTE: &str = "open_note";
+
 impl<R: Runtime> HistorySink for DbHistory<R> {
     fn save(&self, s: &FinishedSession<'_>) -> Result<(), SayAIError> {
-        let retention = self.app.state::<SettingsState>().get().retention.history;
-        save_finished(&self.db, retention, s)
+        let settings = self.app.state::<SettingsState>().get();
+        save_finished(&self.db, settings.retention.history, s)?;
+        // A finished note opens in SayAI (setting, on by default).
+        if s.mode == CaptureMode::Note && settings.ui.open_note_when_done {
+            let note_id: Option<String> = {
+                let conn = self.db.lock().unwrap_or_else(|p| p.into_inner());
+                conn.query_row("SELECT id FROM notes WHERE session_id = ?1", [s.id], |r| {
+                    r.get(0)
+                })
+                .ok()
+            };
+            if let Some(id) = note_id {
+                crate::show_main(&self.app);
+                let _ = tauri::Emitter::emit(&self.app, OPEN_NOTE, id);
+            }
+        }
+        Ok(())
     }
 }
 
