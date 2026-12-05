@@ -334,3 +334,39 @@ fn ai_cmd_running_actions_cancel_by_id() {
     let running = Arc::new(ai_actions::RunningActions::default());
     assert!(!running.cancel("unknown"));
 }
+
+/// Regression: choosing a provider with settings saved to the same database must not
+/// deadlock ("Use" in the Ollama card hung forever: the database lock was still held
+/// while saving settings, which takes it again).
+#[test]
+fn ai_cmd_select_with_database_backed_settings_does_not_deadlock() {
+    let mut c = sayai_store::db::open_in_memory().unwrap();
+    sayai_store::migrate::migrate(&mut c, sayai_store::migrate::MIGRATIONS).unwrap();
+    let db = std::sync::Arc::new(std::sync::Mutex::new(c));
+    let settings = SettingsState::new(AppSettings::defaults(r"C:\m", "en"), Some(db.clone()));
+    let (tx, rx) = std::sync::mpsc::channel();
+    let worker_db = db.clone();
+    std::thread::spawn(move || {
+        let ai = ai_providers::select_in(&worker_db, &settings, OLLAMA_ID);
+        let speech = crate::speech_providers::select_in(
+            &worker_db,
+            &settings,
+            crate::model_manager::WHISPER_PROVIDER_ID,
+        );
+        let _ = tx.send((
+            ai.is_ok(),
+            speech.is_ok(),
+            settings.get().active_ai_provider_id,
+        ));
+    });
+    let (ai_ok, speech_ok, active) = rx
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("selecting a provider deadlocked");
+    assert!(ai_ok && speech_ok);
+    assert_eq!(active.as_deref(), Some(OLLAMA_ID));
+    // Saved for the next start too.
+    let saved = sayai_store::repo::settings::load(&db.lock().unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.active_ai_provider_id.as_deref(), Some(OLLAMA_ID));
+}

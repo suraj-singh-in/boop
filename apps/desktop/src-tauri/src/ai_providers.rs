@@ -383,6 +383,18 @@ pub fn accept_disclosure(conn: &Connection, id: &str) -> Result<(), SayAIError> 
 /// Sets the default AI provider (`activeAiProviderId`).
 pub fn select(conn: &Connection, settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
     ai_row(conn, id)?;
+    set_active(settings, id)
+}
+
+/// Like [`select`], for the app's shared database. The database lock is held only for
+/// the check: saving settings locks the same database again, and holding the lock
+/// across it deadlocked the app ("Use" in the Ollama card never finished).
+pub fn select_in(db: &Db, settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
+    ai_row(&lock(db), id)?;
+    set_active(settings, id)
+}
+
+fn set_active(settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
     let mut next = settings.get();
     next.active_ai_provider_id = Some(id.to_string());
     settings.replace(next)
@@ -516,7 +528,7 @@ pub async fn select_ai_provider(
     settings: State<'_, SettingsState>,
     id: String,
 ) -> Result<(), SayAIError> {
-    select(&lock(&db), &settings, &id)
+    select_in(&db, &settings, &id)
 }
 
 /// "Test": lists the provider's models. Blocked in Local-only for online providers;
