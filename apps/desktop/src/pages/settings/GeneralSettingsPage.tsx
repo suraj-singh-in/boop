@@ -23,6 +23,7 @@ import {
   PASTE_DELAY_RANGE,
   pasteMethodOptions,
   RESTORE_DELAY_RANGE,
+  commandHotkeyProblem,
   hotkeyConflict,
   noteHotkeyProblem,
   parseRangedInt,
@@ -192,6 +193,56 @@ export function GeneralSettingsPage() {
               }
             >
               {t("settings.general.useNotesDefault")}
+            </Button>
+          )}
+        </Row>
+        <Row
+          title={t("settings.general.commandHotkey")}
+          hint={t("settings.general.commandHotkeyHint")}
+        >
+          {s.hotkeys.command ? (
+            <>
+              <HotkeyRecorder
+                label={t("settings.general.commandHotkey")}
+                value={s.hotkeys.command}
+                disabled={save.isPending}
+                checkConflict={(v) =>
+                  commandHotkeyProblem(v, s.hotkeys.dictate, s.hotkeys.note, lang)
+                }
+                onChange={(command) =>
+                  update(
+                    (x) => ({ ...x, hotkeys: { ...x.hotkeys, command } }),
+                    t("settings.general.hotkeySaved"),
+                  )
+                }
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t("settings.general.turnOffCommandHotkey")}
+                onClick={() =>
+                  update(
+                    (x) => ({ ...x, hotkeys: { ...x.hotkeys, command: null } }),
+                    t("settings.general.commandHotkeyOff"),
+                  )
+                }
+              >
+                {t("settings.general.turnOff")}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={save.isPending}
+              onClick={() =>
+                update(
+                  (x) => ({ ...x, hotkeys: { ...x.hotkeys, command: "Ctrl+Alt+Space" } }),
+                  t("settings.general.commandDefaultSet"),
+                )
+              }
+            >
+              {t("settings.general.turnOnCommand")}
             </Button>
           )}
         </Row>

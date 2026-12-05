@@ -31,15 +31,17 @@ function pillLabel(model: OverlayModel, t: TFunction): string {
   const time = formatDuration(model.elapsedMs);
   switch (model.phase) {
     case "listening":
-      return t("overlay.listening", { time });
+      return model.mode === "command"
+        ? t("overlay.commandListening", { time })
+        : t("overlay.listening", { time });
     case "note":
       return t("overlay.note", { time });
     case "paused":
       return t("overlay.paused", { time });
     case "processing":
-      return t("overlay.processing");
+      return model.mode === "command" ? t("overlay.commandProcessing") : t("overlay.processing");
     case "inserted":
-      return t("overlay.inserted");
+      return model.mode === "command" ? t("overlay.commandDone") : t("overlay.inserted");
     case "copied":
       return t("overlay.copied");
     case "error":

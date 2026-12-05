@@ -19,6 +19,7 @@ import { hi16 } from "./hi/hi16";
 import { hi17 } from "./hi/hi17";
 import { hi18 } from "./hi/hi18";
 import { hi19 } from "./hi/hi19";
+import { hi20 } from "./hi/hi20";
 
 /**
  * Hindi interface text, split by screen so each part can be translated on its own (T-116).
@@ -45,4 +46,5 @@ export const hi = mergeDeep(
   hi17,
   hi18,
   hi19,
+  hi20,
 ) as Messages;

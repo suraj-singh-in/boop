@@ -24,6 +24,20 @@ To type using your voice:
 
 The text will be typed into the application where your cursor is currently located. You can change the hotkey or switch to "Press to start" mode in Settings › General › Dictation hotkey. A small waveform overlay will appear at the bottom of the screen while you are recording.
 
+## Command mode
+
+Command mode edits text with your voice. It needs an AI provider (Ollama on your computer, or an API key) set up in Settings › AI.
+
+1. Select text in any app.
+2. Hold **Ctrl+Alt+Space** (the default Command hotkey) and say what to do, for example:
+   - "make this shorter"
+   - "translate to Hindi"
+   - "turn into bullet points"
+   - "reply politely saying yes"
+3. Release the keys. Boop copies your selection, sends it with your spoken instruction to your selected AI provider, and pastes the result over the selection.
+
+If nothing is selected, Boop writes new text at the cursor instead. Your clipboard is restored afterwards. Change or turn off the hotkey in Settings › General › Command hotkey.
+
 ## Notes
 
 For longer recordings, you can create notes:

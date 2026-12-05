@@ -62,10 +62,10 @@ beforeEach(() => {
 
 describe("hotkeyInstruction", () => {
   it("describes hold and toggle modes with readable key names", () => {
-    expect(hotkeyInstruction({ dictate: "CapsLock", mode: "hold" })).toBe(
+    expect(hotkeyInstruction({ dictate: "CapsLock", command: null, mode: "hold" })).toBe(
       'Hold Caps Lock and say: "Boop is ready". Let go when you\'re done.',
     );
-    expect(hotkeyInstruction({ dictate: "Ctrl+Shift+Space", mode: "toggle" })).toBe(
+    expect(hotkeyInstruction({ dictate: "Ctrl+Shift+Space", command: null, mode: "toggle" })).toBe(
       'Press Ctrl + Shift + Space, say: "Boop is ready", then press Ctrl + Shift + Space again.',
     );
   });

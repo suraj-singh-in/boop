@@ -51,7 +51,7 @@ function build(
   patch: Partial<OverlayModel> = {},
 ): OverlayModel {
   const next = { ...prev, ...patch, phase };
-  return { ...next, label: phaseLabel(phase, next.elapsedMs, next.error) };
+  return { ...next, label: phaseLabel(phase, next.elapsedMs, next.error, next.mode) };
 }
 
 function hidden(prev: OverlayModel): OverlayModel {
