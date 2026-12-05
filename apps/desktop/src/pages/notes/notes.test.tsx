@@ -287,6 +287,27 @@ describe("NoteEditorPage (S10)", () => {
     expect(screen.getByText("first part")).toBeInTheDocument();
   });
 
+  it("shows the title and text a recording gave an untitled, empty note", async () => {
+    cmd.getNote.mockResolvedValue({ ...NOTE, title: "Untitled note", bodyMarkdown: "" });
+    renderAt("/notes/n1");
+    expect(await screen.findByLabelText("Title")).toHaveValue("Untitled note");
+    await userEvent.click(screen.getByRole("button", { name: "Record" }));
+    emitState({ sessionId: "rec-1", mode: "note", status: "capturing", elapsedMs: 1_000 });
+    // The backend filled the blank note when the recording was saved.
+    cmd.getNote.mockResolvedValue({
+      ...NOTE,
+      title: "Note 2026-12-04",
+      bodyMarkdown: "Ship the build on Friday.",
+      sessionId: "rec-1",
+      transcriptId: "t-rec-1",
+    });
+    emitState({ sessionId: "rec-1", mode: "note", status: "completed" });
+    await waitFor(() => expect(screen.getByLabelText("Title")).toHaveValue("Note 2026-12-04"));
+    expect(screen.getByLabelText("Your notes")).toHaveValue("Ship the build on Friday.");
+    // Showing it is not an edit: nothing is written back.
+    expect(cmd.updateNote).not.toHaveBeenCalled();
+  });
+
   it("shows a recording error (e.g. no model)", async () => {
     cmd.startCapture.mockRejectedValue(new Error("No speech model is installed."));
     renderAt("/notes/n1");
