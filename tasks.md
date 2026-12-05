@@ -572,6 +572,11 @@ Accept: parity table in docs/perf-log.md all ✓ or deferred with reason.
 ### [ ] T-H08 · HUMAN · Update signing key and release hosting
 Run `pnpm -C apps/desktop tauri signer generate`, keep the private key in a password manager, give Claude the public key and the URL where releases will be hosted (e.g. GitHub Releases).
 
+### [ ] T-121 · SUBAGENT · AI setup step: Ollama check/install, suggested model for this PC, API keys (onboarding + Settings › AI)
+### [x] T-122 · CLAUDE · Developer feedback: sidebar without engine chip/hotkey hint; note times; audible sound cues
+### [ ] T-123 · CLAUDE · Rename the product to Boop (user-visible everywhere; storage names kept — see progress.log)
+### [ ] T-124 · CLAUDE · Installers: Windows NSIS/MSI built locally; macOS dmg via CI/build-mac.sh
+
 ---
 
 ## Phase 10 — macOS and Linux (T-130 – T-149)
@@ -582,10 +587,10 @@ List every Windows-only path (hotkey hook, insertion, hardware probe, credential
 ### [ ] T-131 · CLAUDE · macOS hotkeys (CGEventTap) + Accessibility permission onboarding step
 ### [ ] T-132 · CLAUDE · macOS text insertion (CGEvent paste, clipboard restore)
 ### [ ] T-133 · CLAUDE · macOS Metal Whisper build + hardware probe (sysctl, Metal devices)
-### [ ] T-134 · CLAUDE · macOS bundle (dmg, notarization documented — HUMAN Apple ID)
+### [x] T-134 · CLAUDE · macOS bundle (dmg, notarization documented — HUMAN Apple ID)
 ### [ ] T-135 · CLAUDE · Linux X11 (xdotool/enigo) + Wayland (wtype/ydotool) insertion, global hotkeys via evdev/portal
 ### [ ] T-136 · CLAUDE · Linux packages (deb, rpm, AppImage) + Vulkan/CPU
-### [ ] T-137 · CLAUDE · Cross-platform CI matrix
+### [~] T-137 · CLAUDE · Cross-platform CI matrix (installers workflow done; test matrix pending)
 
 ---
 
