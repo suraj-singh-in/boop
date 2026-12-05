@@ -41,9 +41,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      # sherpa-onnx (Parakeet) downloads its libraries into the user cache folder, outside
+      # target/. Cache that folder with the build, or a restored build skips the download
+      # and the link fails ("library onnxruntime not found"). The key changed (v2) so the
+      # earlier, incomplete caches are not reused.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
+          key: ${{ matrix.target }}-v2
+          cache-directories: |
+            ~/Library/Caches/sherpa-rs
+            ~/AppData/Local/sherpa-rs
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
       - name: Short target folder (whisper.cpp path limit on Windows, ADR-011)
