@@ -40,7 +40,7 @@ export const MOCK_SETTINGS: AppSettings = {
   sounds: { enabled: true, volume: 60 },
   hook: { enabled: false },
 };
-let settings: AppSettings = structuredClone(MOCK_SETTINGS);
+const settings: AppSettings = structuredClone(MOCK_SETTINGS);
 
 const history = [
   [
