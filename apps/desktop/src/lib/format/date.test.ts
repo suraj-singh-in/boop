@@ -1,9 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { formatRelativeDate } from "./date";
+import { formatDateTime, formatRelativeDate } from "./date";
 
 const now = new Date(2026, 11, 3, 14, 30); // Dec 3 2026 14:30 local
 const iso = (y: number, mo: number, d: number, h = 0, mi = 0): string =>
   new Date(y, mo, d, h, mi).toISOString();
+
+describe("formatRelativeDate with time (notes list)", () => {
+  it("adds the time to weekday and date forms only", () => {
+    expect(formatRelativeDate(iso(2026, 10, 30, 10, 0), now, "en", true)).toBe("Monday, 10:00 AM");
+    expect(formatRelativeDate(iso(2026, 10, 1, 18, 7), now, "en", true)).toBe("1 Nov, 6:07 PM");
+    expect(formatRelativeDate(iso(2026, 11, 3, 9, 5), now, "en", true)).toBe("Today at 9:05 AM");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("full date and time", () => {
+    expect(formatDateTime(iso(2026, 11, 5, 14, 5))).toBe("5 Dec 2026, 2:05 PM");
+  });
+  it("bad date → empty", () => {
+    expect(formatDateTime("nope")).toBe("");
+  });
+});
 
 describe("formatRelativeDate", () => {
   it("Just now", () => {

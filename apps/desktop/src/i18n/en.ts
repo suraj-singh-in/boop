@@ -929,6 +929,7 @@ export const en = {
     formatSrt: "Subtitles (.srt)",
   },
   noteEditor: {
+    created: "Created {date}",
     openError: "Couldn't open this note",
     deleted: "Note deleted.",
     exportedTo: "Exported to {path}",

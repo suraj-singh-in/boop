@@ -47,10 +47,13 @@ beforeEach(() => {
 });
 
 describe("Sidebar footer (UI_SPEC §5)", () => {
-  it("shows the provider chip and the hotkey hint", async () => {
+  it("shows no engine name or hotkey hint for a local provider", async () => {
     renderSidebar();
-    expect(await screen.findByText("Hold Caps Lock to dictate")).toBeInTheDocument();
-    expect(await screen.findByTestId("provider-chip")).toHaveTextContent("Local");
+    expect(await screen.findByRole("link", { name: "Settings" })).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId("provider-chip")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Whisper/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/to dictate/)).not.toBeInTheDocument();
     expect(screen.queryByText("Local-only mode")).not.toBeInTheDocument();
   });
 
@@ -64,7 +67,6 @@ describe("Sidebar footer (UI_SPEC §5)", () => {
     ]);
     renderSidebar();
     expect(await screen.findByText("Local-only mode")).toBeInTheDocument();
-    expect(screen.getByText("Press Ctrl + Shift + Space to dictate")).toBeInTheDocument();
     expect(await screen.findByText("Cloud · Groq")).toBeInTheDocument();
   });
 });

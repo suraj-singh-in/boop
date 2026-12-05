@@ -81,7 +81,7 @@ export function NotesPage() {
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate font-medium text-text">{n.title}</span>
                 <span className="shrink-0 text-xs text-text-muted">
-                  {formatRelativeDate(n.updatedAt, now, lang)}
+                  {formatRelativeDate(n.updatedAt, now, lang, true)}
                 </span>
               </span>
               <span className="line-clamp-1 text-sm text-text-secondary">

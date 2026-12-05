@@ -12,6 +12,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useLanguage, useT } from "@/i18n";
+import { formatDateTime } from "@/lib/format/date";
 import { formatDuration } from "@/lib/format/duration";
 import { save } from "@tauri-apps/plugin-dialog";
 import {
@@ -209,6 +210,9 @@ function NoteEditor({ note }: { note: Note }) {
             aria-describedby={titleError ? "note-title-error" : undefined}
             className="w-full rounded-nav border border-transparent bg-transparent px-1 py-1 text-xl font-semibold text-text hover:border-border focus-visible:border-border-strong focus-visible:outline-2 focus-visible:outline-primary"
           />
+          <p className="px-1 text-xs text-text-muted" data-testid="note-created">
+            {t("noteEditor.created", { date: formatDateTime(note.createdAt, lang) })}
+          </p>
           {titleError && (
             <p id="note-title-error" role="alert" className="px-1 text-sm text-danger">
               {titleError}

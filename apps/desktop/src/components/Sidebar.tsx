@@ -5,7 +5,6 @@ import { Logo } from "@/components/Logo";
 import { useQuery } from "@tanstack/react-query";
 import { SETTINGS_QUERY_KEY, SPEECH_PROVIDERS_KEY } from "@/app/queryKeys";
 import { Badge } from "@/components/ui/Badge";
-import { keyDisplayName } from "@/components/ui/hotkeyFormat";
 import { useT, type DottedKey } from "@/i18n";
 import { getSettings, listSpeechProviders } from "@/lib/ipc/commands";
 
@@ -51,7 +50,6 @@ export function Sidebar() {
   const providers = useQuery({ queryKey: SPEECH_PROVIDERS_KEY, queryFn: listSpeechProviders });
   const localOnly = settings.data?.localOnly ?? false;
   const active = providers.data?.find((p) => p.isActive);
-  const hotkey = settings.data?.hotkeys.dictate.split("+").map(keyDisplayName).join(" + ");
   return (
     <nav
       aria-label={t("nav.main")}
@@ -66,27 +64,11 @@ export function Sidebar() {
         ))}
       </ul>
       <div className="mt-auto flex flex-col gap-3">
-        {active && (
+        {/* Only an online provider is called out: audio leaves this PC. */}
+        {active?.location === "cloud" && (
           <div className="px-3" data-testid="provider-chip">
-            {active.location === "cloud" ? (
-              <Badge variant="cloud" provider={active.displayName} />
-            ) : (
-              <span className="flex items-center gap-1.5 text-xs text-text-secondary">
-                <Badge variant="local" />
-                Whisper
-              </span>
-            )}
+            <Badge variant="cloud" provider={active.displayName} />
           </div>
-        )}
-        {hotkey && (
-          <p className="px-3 text-xs text-text-muted">
-            {t(
-              settings.data?.hotkeys.mode === "toggle" ? "nav.pressToDictate" : "nav.holdToDictate",
-              {
-                hotkey,
-              },
-            )}
-          </p>
         )}
         {localOnly && (
           <p className="flex items-center gap-2 px-3 text-xs text-text-muted">
