@@ -8,6 +8,7 @@ pub mod openai_compat;
 pub mod parakeet;
 pub mod provider;
 pub mod registry;
+pub mod tuning;
 #[cfg(feature = "whisper")]
 pub mod whisper_local;
 

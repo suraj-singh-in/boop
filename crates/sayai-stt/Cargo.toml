@@ -34,3 +34,7 @@ vulkan = ["whisper", "whisper-rs/vulkan"]
 metal = ["whisper", "whisper-rs/metal"]
 # Parakeet on CPU via sherpa-onnx (T-108, ADR-019). Downloads prebuilt sherpa-onnx DLLs at build.
 parakeet = ["dep:sherpa-rs"]
+
+[[example]]
+name = "cpu_window_bench"
+required-features = ["whisper"]

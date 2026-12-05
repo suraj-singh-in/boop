@@ -243,6 +243,7 @@ unsafe extern "C" fn abort_trampoline(data: *mut std::ffi::c_void) -> bool {
 fn run(
     ctx: &WhisperContext,
     threads: i32,
+    on_cpu: bool,
     job: &Job,
 ) -> Result<Vec<TranscriptSegment>, SayAIError> {
     let failed = |e: whisper_rs::WhisperError| {
@@ -259,6 +260,14 @@ fn run(
     params.set_no_context(true);
     params.set_single_segment(false);
     params.set_n_threads(threads);
+    // CPU only: on a GPU the full window is already fast, and it is the most accurate.
+    if on_cpu {
+        if let Some(ctx_frames) =
+            crate::tuning::audio_ctx_for(job.req.audio.len(), job.req.sample_rate_hz)
+        {
+            params.set_audio_ctx(ctx_frames);
+        }
+    }
     params.set_print_progress(false);
     params.set_print_realtime(false);
     params.set_print_special(false);
@@ -320,6 +329,7 @@ fn worker(
         .threads
         .map_or_else(default_threads, |t| t.max(1) as i32);
     let mut ctx: Option<WhisperContext> = None;
+    let mut on_cpu = true;
     loop {
         // While loaded, wake up after the idle period to unload; otherwise just wait.
         let next = if ctx.is_some() {
@@ -346,6 +356,7 @@ fn worker(
         if ctx.is_none() {
             match load(cfg) {
                 Ok((c, backend)) => {
+                    on_cpu = backend == "cpu";
                     *backend_slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(backend);
                     ctx = Some(c);
                 }
@@ -356,7 +367,7 @@ fn worker(
             }
         }
         let result = match &ctx {
-            Some(c) => run(c, threads, &job),
+            Some(c) => run(c, threads, on_cpu, &job),
             None => Err(SayAIError::new(ErrorCode::Internal, "model not loaded")),
         };
         // The requester may have gone away (cancelled); nothing to do then.

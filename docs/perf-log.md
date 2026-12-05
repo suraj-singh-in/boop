@@ -166,3 +166,16 @@ privacy test suite, cloud disclosure.
 
 Load: 8–10 s (once; warm-up at start-up). Threads 4 vs 7: no real difference.
 Languages: 25 European languages incl. English — **no Hindi**, so Hindi/Hinglish stay on Whisper.
+
+## CPU Whisper: build optimisation and sized window (2026-12-06)
+
+Machine: Ryzen 7 4800H, Whisper base.en, CPU only, 7 threads, `cpu_window_bench` example.
+
+| Clip | VS-generator build (no /O2), full window | Ninja build (/O2), full window | Ninja build, sized window (`audio_ctx`) |
+|---|---|---|---|
+| hello_en_3s (3.2 s) | 8290 ms | 1090 ms | **296 ms** (384 frames) |
+| bench_en_10s (11.6 s) | 8745 ms | 1204 ms | **582 ms** (704 frames) |
+| note_en_20s (24 s) | 9424 ms | 1460 ms | 1516 ms (full window kept) |
+
+- **Build:** cmake-rs with the Visual Studio generator leaves `CMAKE_C_FLAGS_RELEASE` without `/O2`, so whisper.cpp is compiled unoptimised. Local release builds use Ninja (`scripts/vulkan-env.bat`) and get `/O2`. The CI Windows release used the VS generator, so GitHub installers shipped unoptimised whisper (and no Vulkan).
+- **Sized window:** `sayai_stt::tuning::audio_ctx_for`, used on CPU only: 3.7× faster on 3 s clips, 2× on 12 s. Text is the same or better ("say AI" was "CDI" with the full window). Clips of 24 s or more keep the full window.
