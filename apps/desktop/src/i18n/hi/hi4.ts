@@ -65,8 +65,7 @@ export const hi4: DeepPartial<Pick<Messages, "settings">> = {
       description: "माइक्रोफ़ोन, लेवल टेस्ट और आवाज़ें।",
       soundsTitle: "आवाज़ें",
       soundCues: "साउंड क्यूज़",
-      soundCuesHint:
-        "रिकॉर्डिंग शुरू और बंद होने पर एक हल्की आवाज़, और कुछ गलत होने पर एक कम टोन।",
+      soundCuesHint: "रिकॉर्डिंग शुरू और बंद होने पर एक हल्की आवाज़, और कुछ गलत होने पर एक कम टोन।",
       volume: "वॉल्यूम",
       play: "प्ले करें",
     },
