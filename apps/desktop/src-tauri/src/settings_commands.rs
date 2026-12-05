@@ -45,14 +45,25 @@ pub fn update_settings(
     if next.hotkeys != previous.hotkeys {
         let mut manager = hotkeys.lock().unwrap_or_else(|p| p.into_inner());
         let handler = crate::trigger_handler(&app, &coordinator, next.hotkeys.mode);
-        let applied = manager.apply(&app, &next.hotkeys, handler).and_then(|()| {
-            manager.apply_note(
-                &app,
-                next.hotkeys.note.as_deref(),
-                crate::note_handler(&coordinator),
-            )
-        });
+        let applied = manager
+            .apply(&app, &next.hotkeys, handler)
+            .and_then(|()| {
+                manager.apply_note(
+                    &app,
+                    next.hotkeys.note.as_deref(),
+                    crate::note_handler(&coordinator),
+                )
+            })
+            .and_then(|()| {
+                manager.apply_command(
+                    &app,
+                    next.hotkeys.command.as_deref(),
+                    crate::command_handler(&coordinator),
+                )
+            });
         if let Err(e) = applied {
+            // Shown to the user as a short message; the log keeps the reason.
+            tracing::warn!(err = %e, "hotkey change failed; previous hotkeys restored");
             let restore = crate::trigger_handler(&app, &coordinator, previous.hotkeys.mode);
             // Best effort: the previous bindings worked a moment ago.
             let _ = manager.apply(&app, &previous.hotkeys, restore);
@@ -60,6 +71,11 @@ pub fn update_settings(
                 &app,
                 previous.hotkeys.note.as_deref(),
                 crate::note_handler(&coordinator),
+            );
+            let _ = manager.apply_command(
+                &app,
+                previous.hotkeys.command.as_deref(),
+                crate::command_handler(&coordinator),
             );
             return Err(e);
         }
@@ -174,7 +190,10 @@ mod settings_cmd {
         );
 
         let mut good = state.get();
+        // Ctrl for dictation clashes with the Ctrl Command key until that is changed.
         good.hotkeys.dictate = "Ctrl".into();
+        assert!(state.replace(good.clone()).is_err());
+        good.hotkeys.command = None;
         state.replace(good).unwrap();
         let saved = sayai_store::repo::settings::load(&db.lock().unwrap())
             .unwrap()

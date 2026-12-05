@@ -41,3 +41,5 @@ apps/desktop/src-tauri/redist/
 .agents/
 .claude/skills/
 skills-lock.json
+
+brag-output/

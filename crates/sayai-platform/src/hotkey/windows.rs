@@ -1,4 +1,8 @@
 //! `WH_KEYBOARD_LL` hook thread for hold-keys.
+//!
+//! Several listeners can run at once (Caps Lock for dictation, Ctrl for Command mode):
+//! one hook is installed for the first and removed after the last; it forwards every
+//! key event to each listener, and each runs its own detector.
 
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,30 +27,57 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::keymap::{is_injected, physical_key, should_suppress};
 use super::{run_detector, HoldKeyConfig, RawKey};
 
-/// Where the hook callback forwards events. The hook proc has no user pointer, so
-/// this is global; it also enforces one listener at a time.
-static SENDER: Mutex<Option<Sender<RawKey>>> = Mutex::new(None);
+/// The listeners the hook forwards to, and the hook thread while any exist. The hook
+/// proc has no user pointer, so this is global.
+struct Hub {
+    next_id: u64,
+    /// (listener id, its detector's channel, whether its trigger is Caps Lock).
+    listeners: Vec<(u64, Sender<RawKey>, bool)>,
+    /// (thread id, handle) of the hook thread.
+    hook: Option<(u32, JoinHandle<()>)>,
+}
 
-/// Set while Caps Lock is the trigger: the hook then blocks physical Caps Lock
-/// events (a hold must not toggle capitals; taps are replayed).
+static HUB: Mutex<Hub> = Mutex::new(Hub {
+    next_id: 0,
+    listeners: Vec::new(),
+    hook: None,
+});
+
+/// Set while a listener's trigger is Caps Lock: the hook then blocks physical Caps
+/// Lock events (a hold must not toggle capitals; taps are replayed).
 static CAPS_IS_TRIGGER: AtomicBool = AtomicBool::new(false);
 
-/// Runs while alive; dropping it removes the hook and stops both threads.
+fn refresh_caps(hub: &Hub) {
+    let caps = hub.listeners.iter().any(|(_, _, caps)| *caps);
+    CAPS_IS_TRIGGER.store(caps, Ordering::Release);
+}
+
+/// Runs while alive; dropping it stops its detector, and the hook with the last one.
 pub struct HoldKeyListener {
-    hook_thread_id: u32,
-    hook_thread: Option<JoinHandle<()>>,
+    id: u64,
     worker: Option<JoinHandle<()>>,
 }
 
 impl Drop for HoldKeyListener {
     fn drop(&mut self) {
-        // SAFETY: posting WM_QUIT to a thread id we created; harmless if it already exited.
-        unsafe {
-            PostThreadMessageW(self.hook_thread_id, WM_QUIT, 0, 0);
-        }
-        // Panics in these threads have already been reported; nothing to recover.
-        if let Some(h) = self.hook_thread.take() {
-            let _ = h.join();
+        let hook = {
+            let Ok(mut hub) = HUB.lock() else { return };
+            // Dropping our sender ends the worker's recv loop.
+            hub.listeners.retain(|(id, _, _)| *id != self.id);
+            refresh_caps(&hub);
+            if hub.listeners.is_empty() {
+                hub.hook.take()
+            } else {
+                None
+            }
+        };
+        if let Some((thread_id, handle)) = hook {
+            // SAFETY: posting WM_QUIT to a thread id we created; harmless if it exited.
+            unsafe {
+                PostThreadMessageW(thread_id, WM_QUIT, 0, 0);
+            }
+            // Panics in these threads have already been reported; nothing to recover.
+            let _ = handle.join();
         }
         if let Some(h) = self.worker.take() {
             let _ = h.join();
@@ -63,17 +94,31 @@ pub(super) fn start(
     mut on_event: impl FnMut(HoldOutput) + Send + 'static,
 ) -> Result<HoldKeyListener, SayAIError> {
     let (tx, rx) = mpsc::channel::<RawKey>();
-    {
-        let mut slot = SENDER
-            .lock()
-            .map_err(|_| internal("hotkey state poisoned"))?;
-        if slot.is_some() {
-            return Err(internal("a hold-key listener is already running"));
-        }
-        *slot = Some(tx);
-    }
     let caps = config.key == Modifier::CapsLock;
-    CAPS_IS_TRIGGER.store(caps, Ordering::Release);
+    let mut hub = HUB.lock().map_err(|_| internal("hotkey state poisoned"))?;
+
+    // The shared hook: installed with the first listener.
+    if hub.hook.is_none() {
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<u32, SayAIError>>();
+        let hook_thread = std::thread::Builder::new()
+            .name("sayai-keyhook".into())
+            .spawn(move || hook_thread_main(&ready_tx))
+            .map_err(|_| internal("cannot start the keyboard hook thread"))?;
+        match ready_rx.recv() {
+            Ok(Ok(thread_id)) => hub.hook = Some((thread_id, hook_thread)),
+            Ok(Err(e)) => {
+                let _ = hook_thread.join();
+                return Err(e);
+            }
+            Err(_) => return Err(internal("keyboard hook thread exited early")),
+        }
+    }
+
+    let id = hub.next_id;
+    hub.next_id += 1;
+    hub.listeners.push((id, tx, caps));
+    refresh_caps(&hub);
+    drop(hub);
 
     let worker = std::thread::Builder::new()
         .name("sayai-holdkey".into())
@@ -87,27 +132,15 @@ pub(super) fn start(
                 on_event(out);
             });
         })
-        .map_err(|_| internal("cannot start the hotkey worker"))?;
-
-    let (ready_tx, ready_rx) = mpsc::channel::<Result<u32, SayAIError>>();
-    let hook_thread = std::thread::Builder::new()
-        .name("sayai-keyhook".into())
-        .spawn(move || hook_thread_main(&ready_tx))
-        .map_err(|_| internal("cannot start the keyboard hook thread"))?;
-
-    match ready_rx.recv() {
-        Ok(Ok(hook_thread_id)) => Ok(HoldKeyListener {
-            hook_thread_id,
-            hook_thread: Some(hook_thread),
-            worker: Some(worker),
-        }),
-        Ok(Err(e)) => {
-            let _ = hook_thread.join();
-            let _ = worker.join();
-            Err(e)
-        }
-        Err(_) => Err(internal("keyboard hook thread exited early")),
-    }
+        .map_err(|_| {
+            // Unregister (and stop the hook if we were the only listener).
+            drop(HoldKeyListener { id, worker: None });
+            internal("cannot start the hotkey worker")
+        })?;
+    Ok(HoldKeyListener {
+        id,
+        worker: Some(worker),
+    })
 }
 
 fn hook_thread_main(ready: &Sender<Result<u32, SayAIError>>) {
@@ -115,7 +148,6 @@ fn hook_thread_main(ready: &Sender<Result<u32, SayAIError>>) {
     // and a null module handle is allowed for low-level hooks.
     let hook = unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook_proc), null_mut(), 0) };
     if hook.is_null() {
-        clear_sender();
         let _ = ready.send(Err(internal("Windows refused the keyboard hook")));
         return;
     }
@@ -127,16 +159,6 @@ fn hook_thread_main(ready: &Sender<Result<u32, SayAIError>>) {
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {}
         UnhookWindowsHookEx(hook);
-    }
-    // Dropping the sender ends the worker's recv loop.
-    clear_sender();
-}
-
-fn clear_sender() {
-    // Stop blocking Caps Lock first, so the key works again the moment we stop.
-    CAPS_IS_TRIGGER.store(false, Ordering::Release);
-    if let Ok(mut slot) = SENDER.lock() {
-        *slot = None;
     }
 }
 
@@ -180,8 +202,8 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
                 injected: is_injected(kb.flags),
             };
             // try_lock: never block the system keyboard; contention only happens during start/stop.
-            if let Ok(slot) = SENDER.try_lock() {
-                if let Some(tx) = slot.as_ref() {
+            if let Ok(hub) = HUB.try_lock() {
+                for (_, tx, _) in &hub.listeners {
                     let _ = tx.send(event);
                 }
             }
@@ -197,4 +219,40 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
     // Every other key passes through untouched: Ctrl etc. keep working everywhere.
     // SAFETY: forwarding the unmodified arguments to the next hook.
     unsafe { CallNextHookEx(null_mut(), code, wparam, lparam) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sayai_core::hotkey::Side;
+
+    fn config(key: Modifier) -> HoldKeyConfig {
+        HoldKeyConfig {
+            key,
+            side: Side::Any,
+            hold_ms: 300,
+            cancel_on_other_key: false,
+        }
+    }
+
+    /// Dictation (Caps Lock) and Command mode (Ctrl) listen at the same time on one hook.
+    #[test]
+    fn two_listeners_share_one_hook() {
+        let caps = start(config(Modifier::CapsLock), |_| {}).expect("first listener");
+        let ctrl = start(config(Modifier::Ctrl), |_| {}).expect("second listener");
+        {
+            let hub = HUB.lock().unwrap();
+            assert_eq!(hub.listeners.len(), 2);
+            assert!(hub.hook.is_some());
+        }
+        assert!(CAPS_IS_TRIGGER.load(Ordering::Acquire));
+        drop(caps);
+        // Caps Lock is no longer blocked once its listener is gone; the hook stays.
+        assert!(!CAPS_IS_TRIGGER.load(Ordering::Acquire));
+        assert!(HUB.lock().unwrap().hook.is_some());
+        drop(ctrl);
+        let hub = HUB.lock().unwrap();
+        assert!(hub.listeners.is_empty());
+        assert!(hub.hook.is_none(), "the hook goes with the last listener");
+    }
 }

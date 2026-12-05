@@ -17,6 +17,8 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 const DEFAULT_HOLD_MS: u32 = 300;
 
 pub type SignalHandler = Arc<dyn Fn(TriggerSignal) + Send + Sync>;
+/// Command-mode key: held, let go, or cancelled by another key.
+pub type CommandHandler = Arc<dyn Fn(crate::session::coordinator::CommandSignal) + Send + Sync>;
 /// Called when the notes hotkey is pressed (start or stop a note).
 pub type NoteHandler = Arc<dyn Fn() + Send + Sync>;
 
@@ -26,6 +28,11 @@ pub struct HotkeyManager {
     chord: Option<Shortcut>,
     /// The optional notes hotkey (always a key combination).
     note_chord: Option<Shortcut>,
+    /// The optional Command-mode hotkey as a key combination…
+    command_chord: Option<Shortcut>,
+    /// …or as a hold key (default: Ctrl alone).
+    #[cfg(any(windows, target_os = "macos"))]
+    command_hold: Option<sayai_platform::hotkey::HoldKeyListener>,
     #[cfg(any(windows, target_os = "macos"))]
     hold: Option<sayai_platform::hotkey::HoldKeyListener>,
 }
@@ -97,6 +104,85 @@ impl HotkeyManager {
         Ok(())
     }
 
+    /// Registers the optional Command-mode hotkey, replacing the previous one: a hold
+    /// key (default Ctrl alone, 0.5 s; another key during the hold cancels it, so Ctrl
+    /// shortcuts keep working) or a key combination held while speaking.
+    pub fn apply_command<R: Runtime>(
+        &mut self,
+        app: &AppHandle<R>,
+        command: Option<&str>,
+        on_signal: CommandHandler,
+    ) -> Result<(), SayAIError> {
+        use crate::session::coordinator::CommandSignal;
+        if let Some(s) = self.command_chord.take() {
+            let _ = app.global_shortcut().unregister(s);
+        }
+        #[cfg(any(windows, target_os = "macos"))]
+        {
+            self.command_hold = None;
+        }
+        let Some(hotkey) = command.map(str::trim).filter(|s| !s.is_empty()) else {
+            return Ok(());
+        };
+        match parse_hotkey(hotkey)? {
+            binding @ HotkeyBinding::Chord { .. } => {
+                let shortcut = to_shortcut(&binding)?;
+                app.global_shortcut()
+                    .on_shortcut(shortcut, move |_app, _shortcut, event| {
+                        on_signal(match event.state {
+                            ShortcutState::Pressed => CommandSignal::Pressed,
+                            ShortcutState::Released => CommandSignal::Released,
+                        });
+                    })
+                    .map_err(|_| taken(hotkey))?;
+                self.command_chord = Some(shortcut);
+                Ok(())
+            }
+            HotkeyBinding::HoldKey { key, side } => self.start_command_hold(key, side, on_signal),
+        }
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
+    fn start_command_hold(
+        &mut self,
+        key: Modifier,
+        side: sayai_core::hotkey::Side,
+        on_signal: CommandHandler,
+    ) -> Result<(), SayAIError> {
+        use crate::session::coordinator::CommandSignal;
+        use sayai_platform::hotkey::{start_hold_key_listener, HoldKeyConfig};
+        let config = HoldKeyConfig {
+            key,
+            side,
+            hold_ms: sayai_core::settings::COMMAND_HOLD_MS,
+            cancel_on_other_key: true,
+        };
+        let listener = start_hold_key_listener(config, move |out| {
+            on_signal(match out {
+                HoldOutput::Pressed => CommandSignal::Pressed,
+                HoldOutput::Released => CommandSignal::Released,
+                HoldOutput::Cancelled => CommandSignal::Cancelled,
+                // A quick Ctrl tap is just Ctrl.
+                HoldOutput::Tap => return,
+            });
+        })?;
+        self.command_hold = Some(listener);
+        Ok(())
+    }
+
+    #[cfg(not(any(windows, target_os = "macos")))]
+    fn start_command_hold(
+        &mut self,
+        _key: Modifier,
+        _side: sayai_core::hotkey::Side,
+        _on_signal: CommandHandler,
+    ) -> Result<(), SayAIError> {
+        Err(SayAIError::new(
+            ErrorCode::SettingsInvalid,
+            "hold-key triggers are only supported on Windows and macOS; choose a key combination",
+        ))
+    }
+
     /// Removes the active trigger, if any.
     pub fn clear<R: Runtime>(&mut self, app: &AppHandle<R>) {
         if let Some(s) = self.chord.take() {
@@ -118,12 +204,18 @@ impl HotkeyManager {
         on_signal: SignalHandler,
     ) -> Result<(), SayAIError> {
         use sayai_platform::hotkey::{start_hold_key_listener, HoldKeyConfig};
-        let listener = start_hold_key_listener(HoldKeyConfig { key, side, hold_ms }, move |out| {
+        let config = HoldKeyConfig {
+            key,
+            side,
+            hold_ms,
+            cancel_on_other_key: false,
+        };
+        let listener = start_hold_key_listener(config, move |out| {
             on_signal(match out {
                 HoldOutput::Pressed => TriggerSignal::Pressed,
                 HoldOutput::Released => TriggerSignal::Released,
                 // A quick tap is the key's normal use (Caps Lock is replayed by the hook).
-                HoldOutput::Tap => return,
+                HoldOutput::Tap | HoldOutput::Cancelled => return,
             });
         })?;
         self.hold = Some(listener);

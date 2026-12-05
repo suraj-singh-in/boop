@@ -42,7 +42,12 @@ pub fn load_or_init_settings(
     suggested_root: impl FnOnce() -> String,
 ) -> Result<AppSettings, SayAIError> {
     let conn = lock(db);
-    if let Some(saved) = settings_repo::load(&conn)? {
+    if let Some(mut saved) = settings_repo::load(&conn)? {
+        let before = saved.clone();
+        saved.upgrade();
+        if saved != before {
+            settings_repo::save(&conn, &saved)?;
+        }
         return Ok(saved);
     }
     let defaults = AppSettings::defaults(suggested_root(), "en");

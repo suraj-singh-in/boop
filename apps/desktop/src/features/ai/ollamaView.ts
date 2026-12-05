@@ -16,6 +16,11 @@ export function isValidModelName(name: string): boolean {
   return /^[A-Za-z0-9.:\-_/]{1,64}$/.test(name);
 }
 
+/** Installed models that can write text (embedding-only models can't), sorted. */
+export function chatModels(installed: string[]): string[] {
+  return installed.filter((m) => !/embed/i.test(m)).sort((a, b) => a.localeCompare(b));
+}
+
 /** Ollama lists an untagged pull as `name:latest`. */
 export function hasModel(installed: string[], name: string): boolean {
   return installed.includes(name) || (!name.includes(":") && installed.includes(`${name}:latest`));

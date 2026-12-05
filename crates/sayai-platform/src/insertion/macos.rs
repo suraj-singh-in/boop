@@ -104,4 +104,20 @@ impl Desktop for MacDesktop {
     fn sleep_ms(&mut self, ms: u32) {
         std::thread::sleep(Duration::from_millis(u64::from(ms)));
     }
+
+    fn send_copy(&mut self) -> Result<(), String> {
+        // No modifier-state check on macOS yet: give the user a moment to let go of
+        // the hotkey so Cmd+C isn't combined with it.
+        std::thread::sleep(Duration::from_millis(250));
+        let mut e = Self::enigo()?;
+        e.key(Key::Meta, Direction::Press)
+            .map_err(|x| x.to_string())?;
+        let c = e
+            .key(Key::Unicode('c'), Direction::Click)
+            .map_err(|x| x.to_string());
+        let up = e
+            .key(Key::Meta, Direction::Release)
+            .map_err(|x| x.to_string());
+        c.and(up)
+    }
 }

@@ -39,6 +39,8 @@ pub struct HoldKeyConfig {
     pub key: Modifier,
     pub side: Side,
     pub hold_ms: u32,
+    /// Command mode on Ctrl: another key pressed during the hold cancels it.
+    pub cancel_on_other_key: bool,
 }
 
 /// Runs the detector over `rx` until the sender side is dropped.
@@ -51,7 +53,8 @@ pub fn run_detector(
     rx: &Receiver<RawKey>,
     on_event: &mut dyn FnMut(HoldOutput),
 ) {
-    let mut detector = HoldKeyDetector::new(config.key, config.side, config.hold_ms);
+    let mut detector = HoldKeyDetector::new(config.key, config.side, config.hold_ms)
+        .cancel_on_other_key(config.cancel_on_other_key);
     let start = Instant::now();
     let now_ms = || start.elapsed().as_millis() as u64;
     loop {
@@ -125,6 +128,7 @@ mod tests {
             key: Modifier::Ctrl,
             side: Side::Any,
             hold_ms,
+            cancel_on_other_key: false,
         };
         let worker = thread::spawn(move || {
             let mut out = Vec::new();

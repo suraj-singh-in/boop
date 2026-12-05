@@ -115,6 +115,8 @@ fn perf_release_to_insert_p50_p90() {
         policy: Arc::new(PolicyGate::new(true)),
         history: None,
         polisher: None,
+        commander: None,
+        control: None,
     });
     let mut times = Vec::new();
     for run in 0..21 {

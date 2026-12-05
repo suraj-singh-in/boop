@@ -70,5 +70,6 @@ export const ACTIONS: ActionChip[] = [
 
 export function actionLabel(a: TextAction, t: TFunction): string {
   const chip = ACTIONS.find((c) => c.action === a);
+  if (a === "command") return t("ai.command");
   return (chip ? t(chip.labelKey) : a).replace("…", "");
 }

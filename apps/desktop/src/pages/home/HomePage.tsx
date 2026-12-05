@@ -1,4 +1,9 @@
-import { HISTORY_KEY, SPEECH_PROVIDERS_KEY, USAGE_STATS_KEY } from "@/app/queryKeys";
+import {
+  HISTORY_KEY,
+  SETTINGS_QUERY_KEY,
+  SPEECH_PROVIDERS_KEY,
+  USAGE_STATS_KEY,
+} from "@/app/queryKeys";
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Clock, FileText, Mic, NotebookPen, Plus } from "lucide-react";
@@ -11,7 +16,14 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Card } from "@/components/ui/Card";
 import { formatRelativeDate } from "@/lib/format/date";
 import { useLanguage, useT } from "@/i18n";
-import { createNote, getUsageStats, listSpeechProviders, searchHistory } from "@/lib/ipc/commands";
+import { hotkeyLabel } from "@/overlay/overlayLabel";
+import {
+  createNote,
+  getSettings,
+  getUsageStats,
+  listSpeechProviders,
+  searchHistory,
+} from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
 import { clockTime, greetingKey, groupByDay, homeTiles, startOfWeek } from "./homeStats";
@@ -40,6 +52,8 @@ export function HomePage() {
     queryFn: () => searchHistory("", { limit: 5, offset: 0 }),
   });
   const providers = useQuery({ queryKey: SPEECH_PROVIDERS_KEY, queryFn: listSpeechProviders });
+  const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
+  const commandHotkey = settings.data?.hotkeys.command;
   const newNote = useMutation({
     mutationFn: () => createNote("", ""),
     onSuccess: (note) => void navigate(`/notes/${note.id}`),
@@ -116,6 +130,15 @@ export function HomePage() {
           )}
         </div>
       </Card>
+
+      {commandHotkey && (
+        <p
+          data-testid="command-tip"
+          className="mb-8 rounded-card border border-border bg-surface-muted px-4 py-3 text-sm text-text-secondary"
+        >
+          {t("home.commandTip", { hotkey: hotkeyLabel(commandHotkey) })}
+        </p>
+      )}
 
       <section aria-label={t("home.recent")} className="mb-8">
         {recent.isPending ? (

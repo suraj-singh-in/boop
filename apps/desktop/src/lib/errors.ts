@@ -20,6 +20,8 @@ export interface ErrorCopy {
    * provider, the limit…), so it is shown instead of `text` when present.
    */
   useBackendMessage: boolean;
+  /** The capture pill shows the backend message instead of `short` (it says what to do). */
+  shortFromBackend?: boolean;
   fix?: ErrorFix;
 }
 
@@ -55,7 +57,10 @@ const AI: FixMeta = { labelKey: "errors.fix.ai", label: en.errors.fix.ai, to: "/
 type CodeKey = Exclude<keyof typeof en.errors, "fix" | "generic" | "genericShort">;
 
 /** Per code: whether the backend message is shown, and which screen fixes it. The words live in `en.errors`. */
-const META: Record<CodeKey, { useBackendMessage: boolean; fix?: FixMeta }> = {
+const META: Record<
+  CodeKey,
+  { useBackendMessage: boolean; shortFromBackend?: boolean; fix?: FixMeta }
+> = {
   MIC_PERMISSION_DENIED: { useBackendMessage: false, fix: SETTINGS_AUDIO },
   INPUT_DEVICE_UNAVAILABLE: { useBackendMessage: false, fix: SETTINGS_AUDIO },
   AUDIO_STREAM_FAILED: { useBackendMessage: false, fix: SETTINGS_AUDIO },
@@ -88,6 +93,7 @@ const META: Record<CodeKey, { useBackendMessage: boolean; fix?: FixMeta }> = {
   AI_PROVIDER_TIMEOUT: { useBackendMessage: false, fix: AI },
   SECRET_STORE_UNAVAILABLE: { useBackendMessage: false },
   LOCAL_ONLY_POLICY_BLOCKED: { useBackendMessage: false, fix: PRIVACY },
+  VOICE_COMMAND_FAILED: { useBackendMessage: true, shortFromBackend: true },
   DB_ERROR: { useBackendMessage: false },
   INTERNAL: { useBackendMessage: false },
 };
@@ -100,6 +106,7 @@ export const ERROR_COPY: Record<ErrorCode, ErrorCopy> = Object.fromEntries(
       short: en.errors[code].short,
       text: en.errors[code].text,
       useBackendMessage: meta.useBackendMessage,
+      ...(meta.shortFromBackend ? { shortFromBackend: true } : {}),
       ...(meta.fix ? { fix: { label: meta.fix.label, to: meta.fix.to } } : {}),
     };
     return [code, copy];
@@ -128,5 +135,6 @@ export function fixFor(err: SayAIError): ErrorFix | undefined {
 /** A few words for the capture pill. */
 export function shortFor(err: SayAIError): string {
   if (!known(err.code)) return translate(lang(), "errors.genericShort");
+  if (META[err.code].shortFromBackend && err.message.trim()) return err.message.trim();
   return translate(lang(), `errors.${err.code}.short` as DottedKey);
 }

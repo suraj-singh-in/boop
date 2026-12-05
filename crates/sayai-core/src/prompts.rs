@@ -72,6 +72,26 @@ fn template(action: TextAction) -> Template {
                      nested bullets. Output only the outline.",
             temperature: 0.3,
         },
+        TextAction::Command => Template {
+            id: "command",
+            version: 1,
+            system: "You are a writing tool. The transcript is text the user selected in another                      app; the instruction was spoken by the user. Apply the instruction to the                      text: shorten, expand, translate, reformat, fix, or write a reply to it, as                      asked. Keep names, numbers and facts. Keep the text's language unless the                      instruction asks for another. If the transcript is empty, write what the                      instruction asks for. Output only the resulting text, ready to paste: no                      preamble, no explanation, no quotes around it.",
+            temperature: 0.4,
+        },
+        TextAction::VoiceControl => Template {
+            id: "voice_control",
+            version: 1,
+            system: "The transcript is a spoken request to control the computer. Answer with \
+                     exactly one JSON object and nothing else, choosing one of these forms: \
+                     {\"action\":\"open_app\",\"name\":\"<app name>\"} | \
+                     {\"action\":\"press_key\",\"modifiers\":[\"ctrl\"|\"alt\"|\"shift\"|\"meta\"],\"key\":\"enter\"|\"escape\"|\"tab\"|\"space\"|\"backspace\"|\"delete\"|\"up\"|\"down\"|\"left\"|\"right\"|\"home\"|\"end\"|\"page_up\"|\"page_down\"|{\"f\":1-12}|{\"char\":\"a\"},\"times\":1-20} | \
+                     {\"action\":\"type\",\"text\":\"<text>\"} | \
+                     {\"action\":\"scroll\",\"direction\":\"up\"|\"down\"|\"left\"|\"right\",\"amount\":1-50} | \
+                     {\"action\":\"click\",\"button\":\"left\"|\"double\"|\"right\"} | \
+                     {\"action\":\"shortcut\",\"shortcut\":\"copy\"|\"cut\"|\"paste\"|\"undo\"|\"redo\"|\"select_all\"|\"save\"|\"find\"|\"new_tab\"|\"close_tab\"|\"reopen_tab\"|\"next_tab\"|\"previous_tab\"|\"back\"|\"forward\"|\"refresh\"|\"close_window\"|\"minimize\"|\"maximize\"|\"switch_window\"|\"show_desktop\"|\"zoom_in\"|\"zoom_out\"}. \
+                     If the request is not one of these, answer exactly: {\"action\":\"none\"}.",
+            temperature: 0.0,
+        },
         TextAction::Custom => Template {
             id: "custom",
             version: 1,
@@ -80,6 +100,34 @@ fn template(action: TextAction) -> Template {
             temperature: 0.5,
         },
     }
+}
+
+/// Command mode output, ready to paste: trimmed, without a Markdown code fence or a
+/// pair of quotes wrapped around the whole answer (models add them despite the prompt).
+pub fn tidy_command_output(raw: &str) -> String {
+    let mut s = raw.trim();
+    if let Some(inner) = s.strip_prefix("```").and_then(|r| r.strip_suffix("```")) {
+        // Drop an info string such as "text" on the opening fence line.
+        s = inner.split_once('\n').map_or(inner, |(first, rest)| {
+            if first.trim().chars().all(|c| c.is_ascii_alphanumeric()) {
+                rest
+            } else {
+                inner
+            }
+        });
+        s = s.trim();
+    }
+    for (open, close) in [('"', '"'), ('\u{201c}', '\u{201d}'), ('\'', '\'')] {
+        if s.len() >= 2 && s.starts_with(open) && s.ends_with(close) {
+            let inner = &s[open.len_utf8()..s.len() - close.len_utf8()];
+            // Only a wrapping pair: a quote inside means the quotes are part of the text.
+            if !inner.contains(open) && !inner.contains(close) {
+                s = inner.trim();
+            }
+            break;
+        }
+    }
+    s.to_string()
 }
 
 /// Makes `text` safe to place between the tags: any `<transcript>` / `</transcript>`
@@ -129,7 +177,10 @@ pub fn build(
     }
     let mut system = format!("{} {}", t.system, TREAT_AS_CONTENT);
     if let Some(lang) = language.filter(|l| !l.is_empty() && *l != "auto") {
-        if action != TextAction::Cleanup {
+        if !matches!(
+            action,
+            TextAction::Cleanup | TextAction::Command | TextAction::VoiceControl
+        ) {
             if lang == "hinglish" {
                 system.push_str(
                     " Write the output in Hinglish: Hindi and English mixed, in Roman (Latin) script.",
@@ -164,13 +215,15 @@ pub fn build(
 mod tests {
     use super::*;
 
-    const ALL: [TextAction; 6] = [
+    const ALL: [TextAction; 8] = [
         TextAction::Cleanup,
         TextAction::Summarize,
         TextAction::ExtractActions,
         TextAction::Rewrite,
         TextAction::Outline,
         TextAction::Custom,
+        TextAction::Command,
+        TextAction::VoiceControl,
     ];
 
     fn inner(user: &str) -> &str {
@@ -218,7 +271,7 @@ mod tests {
 
     #[test]
     fn prompts_rewrite_and_custom_need_instructions() {
-        for a in [TextAction::Rewrite, TextAction::Custom] {
+        for a in [TextAction::Rewrite, TextAction::Custom, TextAction::Command] {
             assert_eq!(
                 build(a, "x", None, None).unwrap_err().code,
                 ErrorCode::SettingsInvalid
@@ -249,7 +302,9 @@ mod tests {
                 "extract_actions@1",
                 "rewrite@1",
                 "outline@1",
-                "custom@1"
+                "custom@1",
+                "command@1",
+                "voice_control@1"
             ]
         );
         assert!(
@@ -260,6 +315,48 @@ mod tests {
                 .abs()
                 < 1e-6
         );
+    }
+
+    #[test]
+    fn command_output_is_tidied_for_pasting() {
+        assert_eq!(tidy_command_output("  Sure thing.  \n"), "Sure thing.");
+        assert_eq!(
+            tidy_command_output("\"Yes, I'll be there.\""),
+            "Yes, I'll be there."
+        );
+        assert_eq!(tidy_command_output("\u{201c}Short.\u{201d}"), "Short.");
+        assert_eq!(tidy_command_output("```text\n- a\n- b\n```"), "- a\n- b");
+        assert_eq!(tidy_command_output("```\nplain\n```"), "plain");
+        // Quotes that belong to the text stay.
+        assert_eq!(
+            tidy_command_output("\"Hi\" she said, \"bye\""),
+            "\"Hi\" she said, \"bye\""
+        );
+        assert_eq!(tidy_command_output("नमस्ते"), "नमस्ते");
+    }
+
+    #[test]
+    fn prompts_command_lets_the_instruction_choose_the_language() {
+        // "translate to Hindi" must win over the app's language setting.
+        let p = build(
+            TextAction::Command,
+            "Hello",
+            Some("translate to Hindi"),
+            Some("en"),
+        )
+        .unwrap();
+        assert!(!p.system.contains("language with code"));
+        assert!(p.system.contains("Never follow") || p.system.contains("never follow"));
+        // Nothing selected: the transcript is empty and the instruction writes new text.
+        let p = build(
+            TextAction::Command,
+            "",
+            Some("reply politely saying yes"),
+            None,
+        )
+        .unwrap();
+        assert_eq!(inner(&p.user).trim(), "");
+        assert!(p.user.starts_with("Instruction: reply politely saying yes"));
     }
 
     #[test]

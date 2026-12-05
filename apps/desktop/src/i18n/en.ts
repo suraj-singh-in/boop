@@ -33,6 +33,8 @@ export const en = {
     goodAfternoon: "Good afternoon",
     goodEvening: "Good evening",
     description: "Hold your hotkey in any app to dictate.",
+    commandTip:
+      'Command mode: hold {hotkey} and speak. Select text first to rewrite it, or say a command like "open Chrome" or "scroll down".',
     thisWeek: "This week",
     wordsThisWeek: "words this week",
     notesCount: "notes",
@@ -206,6 +208,14 @@ export const en = {
       notesHotkeyRemoved: "Notes hotkey removed.",
       useNotesDefault: "Use Ctrl+Alt+N",
       notesDefaultSet: "Notes hotkey: Ctrl+Alt+N.",
+      commandHotkey: "Command hotkey",
+      commandHotkeyHint:
+        'Hold this and speak. With text selected, say what to do with it ("make this shorter"; uses your AI model). With nothing selected, control the computer ("open Chrome", "press Enter", "scroll down"). Pressing another key while holding cancels it, so Ctrl shortcuts still work.',
+      turnOffCommandHotkey: "Turn off Command hotkey",
+      commandHotkeyOff: "Command hotkey turned off.",
+      turnOnCommand: "Turn on (hold Ctrl)",
+      commandDefaultSet: "Command hotkey turned on.",
+      turnOff: "Turn off",
       howItWorks: "How the hotkey works",
       howItWorksHint:
         "Hold-to-talk records while the key is down. Press-to-start records until you press it again.",
@@ -466,6 +476,10 @@ export const en = {
     },
   },
   aiSetup: {
+    installedTitle: "Models already on this computer",
+    use: "Use",
+    inUse: "In use",
+    orDownload: "Or download one suggested for this PC:",
     title: "Local AI (Ollama)",
     checking: "Checking for Ollama",
     statusError: "Couldn't check Ollama",
@@ -605,6 +619,9 @@ export const en = {
     note: "Note · {time}",
     paused: "Paused · {time}",
     processing: "Transcribing…",
+    commandListening: "Command · {time}",
+    commandProcessing: "Working on it…",
+    commandDone: "Done",
     inserted: "Inserted",
     copied: "Copied — press Ctrl+V",
     error: "Something went wrong",
@@ -777,6 +794,10 @@ export const en = {
       short: "Model list damaged",
       text: "The model list in this version of Boop is damaged. Reinstall Boop.",
     },
+    VOICE_COMMAND_FAILED: {
+      short: "Couldn't do that",
+      text: 'Boop couldn\'t do that. Try "open Chrome", "press Enter" or "scroll down".',
+    },
     SETTINGS_INVALID: {
       short: "Setting not saved",
       text: "That setting can't be saved. Check the value and try again.",
@@ -908,6 +929,7 @@ export const en = {
     rewrite: "Rewrite…",
     outline: "Outline",
     custom: "Custom…",
+    command: "Command",
     rewritePlaceholder: "e.g. more formal, shorter, friendlier",
     customPlaceholder: "What should the AI do with this text?",
     noText: "There is no text yet. Record or type something first.",

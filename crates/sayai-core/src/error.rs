@@ -44,6 +44,9 @@ pub enum ErrorCode {
     AiProviderTimeout,
     SecretStoreUnavailable,
     LocalOnlyPolicyBlocked,
+    /// Voice control couldn't do what was said (unknown app, phrase not understood).
+    /// The message is written for the user and shown as is.
+    VoiceCommandFailed,
     DbError,
     Internal,
 }

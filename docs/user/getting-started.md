@@ -24,6 +24,38 @@ To type using your voice:
 
 The text will be typed into the application where your cursor is currently located. You can change the hotkey or switch to "Press to start" mode in Settings › General › Dictation hotkey. A small waveform overlay will appear at the bottom of the screen while you are recording.
 
+## Command mode
+
+Hold **Ctrl** on its own for half a second and speak; let go when you are done. What happens depends on whether text is selected.
+
+**With text selected: edit it.** This needs an AI provider (Ollama on your computer, or an API key) set up in Settings › AI.
+
+- "make this shorter"
+- "translate to Hindi"
+- "turn into bullet points"
+- "reply politely saying yes"
+
+Boop copies your selection, sends it with your instruction to your AI provider, and pastes the result over it. Your clipboard is restored afterwards.
+
+**With nothing selected: control the computer.** This works without AI, for people who can't use a keyboard (or don't want to):
+
+| Say | Does |
+|---|---|
+| "open Chrome", "open Notepad" | Starts an app from your Start menu (Windows) or Applications folder (Mac) |
+| "press Enter", "press control shift T", "press tab three times" | Presses keys |
+| "type hello world" | Types the words |
+| "scroll down", "scroll up a lot", "page down" | Scrolls |
+| "click", "double click", "right click" | Clicks where the mouse pointer is |
+| "copy", "paste", "undo", "select all", "save" | Common shortcuts (Ctrl on Windows, Cmd on Mac) |
+| "new tab", "close tab", "go back", "refresh" | Browser shortcuts |
+| "switch window", "minimize", "maximize", "close window", "show desktop" | Windows |
+
+If you say something else and an AI provider is set up, Boop asks it to pick one of the actions above; anything outside this list is refused. Boop never runs programs or scripts other than opening an installed app.
+
+**Ctrl shortcuts still work.** Pressing any other key while holding Ctrl (Ctrl+C, Ctrl+V, even slowly) cancels Command mode. Holding Ctrl for a mouse action (Ctrl+scroll) records nothing and stays silent.
+
+On a Mac, allow Boop under System Settings › Privacy & Security › **Accessibility**. Change the key or turn Command mode off in Settings › General › Command hotkey.
+
 ## Notes
 
 For longer recordings, you can create notes:

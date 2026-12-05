@@ -183,6 +183,8 @@ fn action_label(a: sayai_core::ai::TextAction) -> &'static str {
         TextAction::Rewrite => "Rewrite",
         TextAction::Outline => "Outline",
         TextAction::Custom => "AI result",
+        TextAction::Command => "Command",
+        TextAction::VoiceControl => "Voice control",
     }
 }
 

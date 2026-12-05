@@ -11,7 +11,8 @@ use sayai_stt::{ProviderRegistry, SpeechProvider};
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::coordinator::{
-    ActiveProvider, FinishedSession, HistorySink, PolishFuture, Polisher, ProviderResolver,
+    ActiveProvider, Commander, FinishedSession, HistorySink, PolishFuture, Polisher,
+    ProviderResolver,
 };
 use crate::model_manager::{ModelManager, WHISPER_PROVIDER_ID};
 use crate::model_root::SettingsState;
@@ -287,6 +288,98 @@ impl<R: Runtime> Polisher for AppPolisher<R> {
                 instructions: None,
                 language,
                 model_id: crate::ai_providers::model_for(&row, sayai_core::ai::TextAction::Cleanup),
+            };
+            let (out, _) = sayai_ai::run_to_text(
+                provider.as_ref(),
+                req,
+                tokio_util::sync::CancellationToken::new(),
+            )
+            .await?;
+            Ok(out)
+        })
+    }
+}
+
+/// Command mode for the app: runs the spoken instruction on the selected text with the
+/// user's chosen AI provider (Settings › AI), under the Local-only policy and the
+/// online-provider disclosure.
+pub struct AppCommander<R: Runtime> {
+    pub app: AppHandle<R>,
+    pub db: crate::app_db::Db,
+    pub registry: Arc<sayai_ai::AiRegistry>,
+    pub policy: Arc<crate::policy::PolicyGate>,
+}
+
+impl<R: Runtime> AppCommander<R> {
+    /// The user's chosen AI provider, checked against Local-only and the disclosure.
+    fn prepared(
+        &self,
+    ) -> Result<
+        (
+            Arc<dyn sayai_ai::AiProvider>,
+            sayai_store::repo::providers::ProviderConfigRow,
+        ),
+        SayAIError,
+    > {
+        let settings = self.app.state::<SettingsState>().get();
+        let provider_id = settings
+            .active_ai_provider_id
+            .clone()
+            .or(settings.auto_polish.provider_id.clone());
+        provider_id
+            .ok_or_else(|| {
+                SayAIError::new(
+                    ErrorCode::AiProviderUnavailable,
+                    "Command mode needs an AI model. Set one up in Settings › AI.",
+                )
+            })
+            .and_then(|id| {
+                let conn = self.db.lock().unwrap_or_else(|p| p.into_inner());
+                crate::ai_providers::prepare(&conn, &self.registry, &self.policy, &id, true)
+            })
+    }
+}
+
+impl<R: Runtime> Commander for AppCommander<R> {
+    fn to_action(&self, phrase: &str) -> PolishFuture {
+        use sayai_core::ai::TextAction;
+        let prepared = self.prepared();
+        let text = phrase.to_string();
+        Box::pin(async move {
+            let (provider, row) = prepared?;
+            let req = sayai_ai::TextActionRequest {
+                action: TextAction::VoiceControl,
+                max_output_tokens: 200,
+                text,
+                instructions: None,
+                language: None,
+                model_id: crate::ai_providers::model_for(&row, TextAction::VoiceControl),
+            };
+            let (out, _) = sayai_ai::run_to_text(
+                provider.as_ref(),
+                req,
+                tokio_util::sync::CancellationToken::new(),
+            )
+            .await?;
+            Ok(out)
+        })
+    }
+
+    fn run(&self, instruction: &str, selection: &str) -> PolishFuture {
+        use sayai_core::ai::TextAction;
+        let prepared = self.prepared();
+        let (instruction, text) = (instruction.to_string(), selection.to_string());
+        Box::pin(async move {
+            let (provider, row) = prepared?;
+            let req = sayai_ai::TextActionRequest {
+                action: TextAction::Command,
+                // Room for a translation or an expanded version of the selection.
+                max_output_tokens: u32::try_from(text.len() + 512).unwrap_or(4096).min(8192),
+                text,
+                instructions: Some(instruction),
+                // The instruction decides the output language.
+                language: None,
+                model_id: crate::ai_providers::model_for(&row, TextAction::Command),
             };
             let (out, _) = sayai_ai::run_to_text(
                 provider.as_ref(),

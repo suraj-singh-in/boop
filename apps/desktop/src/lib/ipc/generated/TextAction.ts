@@ -3,4 +3,4 @@
 /**
  * What to do with a transcript or note (UI_SPEC §8 action chips).
  */
-export type TextAction = "cleanup" | "summarize" | "extract_actions" | "rewrite" | "outline" | "custom";
+export type TextAction = "cleanup" | "summarize" | "extract_actions" | "rewrite" | "outline" | "custom" | "command" | "voice_control";

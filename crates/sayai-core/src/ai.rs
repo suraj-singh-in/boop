@@ -16,6 +16,11 @@ pub enum TextAction {
     Rewrite,
     Outline,
     Custom,
+    /// Command mode: apply a spoken instruction to the selected text (or, with nothing
+    /// selected, write what it asks for).
+    Command,
+    /// Voice control fallback (ADR-020): map a spoken phrase to one computer action, as JSON.
+    VoiceControl,
 }
 
 impl TextAction {
@@ -27,12 +32,14 @@ impl TextAction {
             Self::Rewrite => "rewrite",
             Self::Outline => "outline",
             Self::Custom => "custom",
+            Self::Command => "command",
+            Self::VoiceControl => "voice_control",
         }
     }
 
-    /// Rewrite and Custom need the user's instructions (tone, or the prompt itself).
+    /// Rewrite, Custom and Command need the user's instructions.
     pub fn needs_instructions(self) -> bool {
-        matches!(self, Self::Rewrite | Self::Custom)
+        matches!(self, Self::Rewrite | Self::Custom | Self::Command)
     }
 }
 
@@ -67,6 +74,8 @@ mod tests {
             TextAction::Rewrite,
             TextAction::Outline,
             TextAction::Custom,
+            TextAction::Command,
+            TextAction::VoiceControl,
         ] {
             assert_eq!(serde_json::to_value(a).unwrap(), a.as_str());
         }
@@ -76,6 +85,7 @@ mod tests {
     fn only_rewrite_and_custom_need_instructions() {
         assert!(TextAction::Rewrite.needs_instructions());
         assert!(TextAction::Custom.needs_instructions());
+        assert!(TextAction::Command.needs_instructions());
         assert!(!TextAction::Cleanup.needs_instructions());
         assert!(!TextAction::Summarize.needs_instructions());
     }

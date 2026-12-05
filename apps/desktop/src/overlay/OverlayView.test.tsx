@@ -7,7 +7,10 @@ import { OverlayView } from "./OverlayView";
 
 const model = (m: Partial<OverlayModel>): OverlayModel => {
   const merged = { ...initialOverlayModel, ...m };
-  return { ...merged, label: m.label ?? phaseLabel(merged.phase, merged.elapsedMs, merged.error) };
+  return {
+    ...merged,
+    label: m.label ?? phaseLabel(merged.phase, merged.elapsedMs, merged.error, merged.mode),
+  };
 };
 
 const bars = () => [...document.querySelectorAll<HTMLElement>("[data-bar]")];
@@ -82,6 +85,20 @@ describe("OverlayView", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Inserted");
     expect(screen.getByTestId("icon-inserted")).toBeInTheDocument();
     expect(controls()).toEqual([]);
+  });
+
+  it("command mode: Command label, Working on it, Done", () => {
+    const { rerender } = render(
+      <OverlayView model={model({ phase: "listening", mode: "command", elapsedMs: 4000 })} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Command · 0:04");
+    rerender(<OverlayView model={model({ phase: "processing", mode: "command" })} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Working on it…");
+    rerender(<OverlayView model={model({ phase: "inserted", mode: "command" })} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Done");
+    expect(phaseLabel("listening", 4000, undefined, "command")).toBe("Command · 0:04");
+    expect(phaseLabel("processing", 0, undefined, "command")).toBe("Working on it…");
+    expect(phaseLabel("inserted", 0, undefined, "command")).toBe("Done");
   });
 
   it("copied: clipboard icon and hint", () => {

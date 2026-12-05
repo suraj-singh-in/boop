@@ -98,6 +98,14 @@ jobs:
           path: dist
           pattern: installers-*
           merge-multiple: true
+      # The artifacts keep the bundle folders (dmg/, msi/, nsis/): gather the files
+      # into one flat folder, or the release finds folders instead of installers.
+      - name: Gather installer files
+        shell: bash
+        run: |
+          mkdir -p release-files
+          find dist -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.dmg" \) -exec cp {} release-files/ \;
+          ls -la release-files
       - name: Release name and notes
         id: meta
         shell: bash
@@ -109,14 +117,14 @@ jobs:
             tag="v${version}-build.${GITHUB_RUN_NUMBER}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          count=$(find dist -type f | wc -l)
+          count=$(find release-files -type f | wc -l)
           echo "count=$count" >> "$GITHUB_OUTPUT"
           {
             echo "Boop ${version}: build ${GITHUB_RUN_NUMBER} from ${GITHUB_SHA:0:7}."
             echo
             echo "| Download | For |"
             echo "|---|---|"
-            for f in dist/*; do
+            for f in release-files/*; do
               n=$(basename "$f")
               case "$n" in
                 *-setup.exe) echo "| \`$n\` | Windows 10/11 (installer) |" ;;
@@ -143,5 +151,5 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Boop ${{ steps.meta.outputs.tag }}
           body_path: notes.md
-          files: dist/*
+          files: release-files/*
           make_latest: true

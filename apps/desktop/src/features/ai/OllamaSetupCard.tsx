@@ -20,7 +20,7 @@ import {
 import { onEvent, type EventMap } from "@/lib/ipc/events";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { OllamaProgress } from "@/lib/ipc/generated/OllamaProgress";
-import { hasModel, isValidModelName, progressPercent, sizeLabel } from "./ollamaView";
+import { chatModels, hasModel, isValidModelName, progressPercent, sizeLabel } from "./ollamaView";
 
 const OLLAMA_ID = "ollama";
 const OLLAMA_NAME = "Ollama (this computer)";
@@ -106,6 +106,10 @@ export function OllamaSetupCard({ className }: OllamaSetupCardProps) {
     row.cleanupModel === model &&
     row.generalModel === model;
   const installed = hasModel(status.data?.models ?? [], model);
+  /** The model being set up right now (an installed one, or the suggestion). */
+  const target = modelMutation.variables ?? model;
+  const isActiveModel = (m: string) =>
+    row?.isActive === true && row.cleanupModel === m && row.generalModel === m;
 
   let body;
   if (status.isPending) {
@@ -170,12 +174,48 @@ export function OllamaSetupCard({ className }: OllamaSetupCardProps) {
   } else {
     const busy = modelMutation.isPending;
     const pp = pull.progress;
+    const onDisk = chatModels(status.data.models);
     body = (
       <div className="flex flex-col items-start gap-3">
         <p role="status" className="text-sm text-text-secondary">
           {t("aiSetup.running")}
         </p>
-        {other === null && suggestion.data && (
+        {onDisk.length > 0 && (
+          <div className="w-full">
+            <p className="text-sm font-medium text-text">{t("aiSetup.installedTitle")}</p>
+            <ul
+              aria-label={t("aiSetup.installedTitle")}
+              className="mt-2 divide-y divide-border rounded-card border border-border"
+            >
+              {onDisk.map((m) => (
+                <li key={m} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <span className="truncate font-mono text-text">{m}</span>
+                  {isActiveModel(m) ? (
+                    <span className="flex shrink-0 items-center gap-1 text-success">
+                      <CircleCheck aria-hidden="true" className="h-4 w-4" />
+                      {t("aiSetup.inUse")}
+                    </span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={t("aiSetup.useModel", { model: m })}
+                      disabled={busy}
+                      loading={busy && target === m}
+                      onClick={() => modelMutation.mutate(m)}
+                    >
+                      {t("aiSetup.use")}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {onDisk.length > 0 && other === null && suggestion.data && !installed && (
+          <p className="text-sm text-text-secondary">{t("aiSetup.orDownload")}</p>
+        )}
+        {other === null && suggestion.data && !(installed && onDisk.length > 0) && (
           <div className="w-full rounded-card border border-border p-3 text-sm">
             <p className="font-medium text-text">
               {t("aiSetup.suggestTitle")}:{" "}
@@ -203,16 +243,17 @@ export function OllamaSetupCard({ className }: OllamaSetupCardProps) {
             <CircleCheck aria-hidden="true" className="h-4 w-4" />
             {t("aiSetup.ready", { model })}
           </p>
-        ) : busy ? (
+        ) : busy && !hasModel(status.data.models, target) ? (
           <div className="w-full" aria-live="polite">
-            <ProgressBar label={t("aiSetup.downloading", { model })} {...pct(pp)} />
+            <ProgressBar label={t("aiSetup.downloading", { model: target })} {...pct(pp)} />
             <p className="mt-1 text-sm text-text-muted">
-              {t("aiSetup.downloading", { model })}
+              {t("aiSetup.downloading", { model: target })}
               {pp?.status ? ` (${pp.status})` : ""}
             </p>
           </div>
         ) : (
-          model !== "" && (
+          model !== "" &&
+          !(installed && onDisk.length > 0 && other === null) && (
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 icon={installed ? undefined : <Download className="h-4 w-4" />}
@@ -232,7 +273,7 @@ export function OllamaSetupCard({ className }: OllamaSetupCardProps) {
             </div>
           )
         )}
-        {installed && !isReady && !busy && (
+        {installed && !isReady && !busy && onDisk.length === 0 && (
           <p className="text-sm text-text-muted">{t("aiSetup.haveIt", { model })}</p>
         )}
         {modelMutation.isError && (

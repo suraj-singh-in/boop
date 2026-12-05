@@ -37,7 +37,13 @@ const SETTINGS = {
   modelRoot: "D:\\SayAI\\models",
   activeSpeechProviderId: "whisper-local",
   language: "en",
-  hotkeys: { dictate: "CapsLock", note: "Ctrl+Alt+N", mode: "hold", holdMs: 300 },
+  hotkeys: {
+    dictate: "CapsLock",
+    note: "Ctrl+Alt+N",
+    command: "Ctrl",
+    mode: "hold",
+    holdMs: 300,
+  },
   ui: { theme: "system", launchAtLogin: false, closeToTray: true, onboardingCompleted: true },
   overlay: { position: "bottom_center" },
   insertion: {
@@ -119,6 +125,24 @@ describe("GeneralSettingsPage (S12)", () => {
     fireEvent.keyDown(box, { key: "F8", code: "F8" });
     await waitFor(() => expect(lastSaved()?.hotkeys.dictate).toBe("F8"));
     expect(lastSaved()?.hotkeys.note).toBe("Ctrl+Alt+N");
+  });
+
+  it("command hotkey: shows, rejects clashes, turns off and back on", async () => {
+    renderAt("/settings/general");
+    expect(await screen.findByRole("button", { name: "Change Command hotkey" })).toHaveTextContent(
+      "Ctrl",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Change Command hotkey" }));
+    const box = screen.getByRole("textbox", { name: /press the new shortcut/ });
+    fireEvent.keyDown(box, { key: "n", code: "KeyN", ctrlKey: true, altKey: true });
+    expect(screen.getByRole("alert")).toHaveTextContent("Already used");
+    fireEvent.keyDown(box, { key: "k", code: "KeyK", ctrlKey: true, altKey: true });
+    await waitFor(() => expect(lastSaved()?.hotkeys.command).toBe("Ctrl+Alt+K"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Turn off Command hotkey" }));
+    await waitFor(() => expect(lastSaved()?.hotkeys.command).toBeNull());
+    await userEvent.click(await screen.findByRole("button", { name: /Turn on/ }));
+    await waitFor(() => expect(lastSaved()?.hotkeys.command).toBe("Ctrl"));
   });
 
   it("saves mode, language, launch at login and close to tray", async () => {

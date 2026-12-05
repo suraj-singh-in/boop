@@ -101,10 +101,32 @@ pub trait Desktop {
     fn send_paste(&mut self, keys: PasteKeys) -> Result<(), String>;
     fn type_text(&mut self, text: &str) -> Result<(), String>;
     fn sleep_ms(&mut self, ms: u32);
+    /// Sends the copy shortcut (Ctrl+C / Cmd+C) to the focused window (Command mode).
+    fn send_copy(&mut self) -> Result<(), String> {
+        Err("copying the selection is not supported here".into())
+    }
+    /// Whether Ctrl, Alt, Shift or Win/Cmd is held down right now. A copy sent while the
+    /// user still holds the hotkey's modifiers would arrive as e.g. Ctrl+Alt+C.
+    fn modifiers_down(&mut self) -> bool {
+        false
+    }
 }
+
+/// Clipboard text that marks "nothing was copied" while probing for a selection.
+const PROBE: &str = "\u{2063}boop-selection-probe\u{2063}";
+/// How long to wait for the user to let go of the hotkey's modifiers.
+const MODIFIER_WAIT_MS: u32 = 1_500;
+/// How long the target app may take to put the selection on the clipboard.
+const COPY_WAIT_MS: u32 = 600;
+const POLL_MS: u32 = 20;
 
 pub trait TextInserter {
     fn insert(&mut self, text: &str, token: InsertToken) -> InsertResult;
+    /// Command mode: the text selected in the focused app, copied without changing the
+    /// user's clipboard. `None` when nothing is selected or it can't be read.
+    fn capture_selection(&mut self) -> Option<String> {
+        None
+    }
 }
 
 pub struct Inserter<C: Clipboard, D: Desktop> {
@@ -173,7 +195,47 @@ impl<C: Clipboard, D: Desktop> Inserter<C, D> {
     }
 }
 
+impl<C: Clipboard, D: Desktop> Inserter<C, D> {
+    /// Copies the selection: waits for the hotkey's modifiers to be released, puts a
+    /// probe on the clipboard, sends Ctrl+C, waits for the clipboard to change, then
+    /// puts the user's clipboard back.
+    fn copy_selection(&mut self) -> Option<String> {
+        let mut waited = 0;
+        while self.desktop.modifiers_down() && waited < MODIFIER_WAIT_MS {
+            self.desktop.sleep_ms(POLL_MS);
+            waited += POLL_MS;
+        }
+        if self.desktop.foreground() != Foreground::Normal {
+            return None;
+        }
+        let snapshot = self.clipboard.snapshot();
+        self.clipboard.set_text(PROBE).ok()?;
+        let mut copied = None;
+        if self.desktop.send_copy().is_ok() {
+            let mut waited = 0;
+            while waited < COPY_WAIT_MS {
+                self.desktop.sleep_ms(POLL_MS);
+                waited += POLL_MS;
+                match self.clipboard.get_text() {
+                    Some(t) if t != PROBE => {
+                        copied = Some(t);
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        // A failed restore only loses the old clipboard; the selection is still read.
+        let _ = self.clipboard.restore(snapshot);
+        copied.filter(|t| !t.trim().is_empty())
+    }
+}
+
 impl<C: Clipboard, D: Desktop> TextInserter for Inserter<C, D> {
+    fn capture_selection(&mut self) -> Option<String> {
+        self.copy_selection()
+    }
+
     fn insert(&mut self, text: &str, token: InsertToken) -> InsertResult {
         // Idempotency: a retried finalize must never paste twice.
         if !self.used.insert(token) {
@@ -238,6 +300,8 @@ pub struct MockInserter {
     pub inserted: Vec<(String, InsertToken)>,
     /// Outcome to report (default `Pasted`).
     pub outcome: Option<InsertOutcome>,
+    /// What `capture_selection` returns (Command mode).
+    pub selection: Option<String>,
 }
 
 impl TextInserter for MockInserter {
@@ -251,6 +315,10 @@ impl TextInserter for MockInserter {
         }
         self.inserted.push((text.to_string(), token));
         InsertResult::ok(self.outcome.unwrap_or(InsertOutcome::Pasted))
+    }
+
+    fn capture_selection(&mut self) -> Option<String> {
+        self.selection.clone()
     }
 }
 
@@ -272,6 +340,10 @@ mod tests {
         type_fails: bool,
         clipboard_fails: bool,
         foreground: Option<Foreground>,
+        /// What Ctrl+C copies (None: nothing selected, clipboard unchanged).
+        selection: Option<String>,
+        /// Polls of modifiers_down that still report "held".
+        modifiers_held_polls: u32,
     }
 
     type Shared = Rc<RefCell<World>>;
@@ -333,6 +405,23 @@ mod tests {
             }
             w.log.push(format!("type:{text}"));
             Ok(())
+        }
+        fn send_copy(&mut self) -> Result<(), String> {
+            let mut w = self.0.borrow_mut();
+            w.log.push("copy".into());
+            if let Some(sel) = w.selection.clone() {
+                w.clipboard = Some(sel);
+            }
+            Ok(())
+        }
+        fn modifiers_down(&mut self) -> bool {
+            let mut w = self.0.borrow_mut();
+            if w.modifiers_held_polls > 0 {
+                w.modifiers_held_polls -= 1;
+                w.log.push("held".into());
+                return true;
+            }
+            false
         }
         fn sleep_ms(&mut self, ms: u32) {
             let mut w = self.0.borrow_mut();
@@ -564,5 +653,60 @@ mod tests {
         assert_eq!(m.insert("a", tok("s1")).outcome, InsertOutcome::Pasted);
         assert_eq!(m.insert("a", tok("s1")).outcome, InsertOutcome::Failed);
         assert_eq!(m.inserted.len(), 1);
+    }
+
+    #[test]
+    fn selection_is_copied_after_modifiers_and_clipboard_is_restored() {
+        let (w, mut ins) = setup(
+            World {
+                clipboard: Some("old clipboard".into()),
+                selection: Some("Long selected paragraph".into()),
+                modifiers_held_polls: 2,
+                ..World::default()
+            },
+            InsertionMethod::Paste,
+        );
+        assert_eq!(
+            ins.capture_selection().as_deref(),
+            Some("Long selected paragraph")
+        );
+        let log = w.borrow().log.clone();
+        let copy_at = log.iter().position(|l| l == "copy").unwrap();
+        let last_held = log.iter().rposition(|l| l == "held").unwrap();
+        assert!(
+            last_held < copy_at,
+            "copy only after the keys are up: {log:?}"
+        );
+        assert_eq!(w.borrow().clipboard.as_deref(), Some("old clipboard"));
+    }
+
+    #[test]
+    fn no_selection_gives_none_and_keeps_the_clipboard() {
+        let (w, mut ins) = setup(
+            World {
+                clipboard: Some("keep me".into()),
+                ..World::default()
+            },
+            InsertionMethod::Paste,
+        );
+        assert_eq!(ins.capture_selection(), None);
+        assert_eq!(w.borrow().clipboard.as_deref(), Some("keep me"));
+        // Whitespace-only selections count as nothing.
+        w.borrow_mut().selection = Some("  \n ".into());
+        assert_eq!(ins.capture_selection(), None);
+    }
+
+    #[test]
+    fn selection_is_not_read_from_boop_itself() {
+        let (w, mut ins) = setup(
+            World {
+                selection: Some("x".into()),
+                foreground: Some(Foreground::SelfApp),
+                ..World::default()
+            },
+            InsertionMethod::Paste,
+        );
+        assert_eq!(ins.capture_selection(), None);
+        assert!(!w.borrow().log.iter().any(|l| l == "copy"));
     }
 }

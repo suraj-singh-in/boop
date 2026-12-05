@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/queryClient";
 import type { HistoryEntry, Note, SpeechProviderInfo } from "@/lib/ipc/commands";
+import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { UsageStats } from "@/lib/ipc/generated/UsageStats";
 import {
   clockTime,
@@ -23,6 +24,7 @@ const cmd = vi.hoisted(() => ({
   searchHistory: vi.fn<() => Promise<HistoryEntry[]>>(),
   listSpeechProviders: vi.fn<() => Promise<SpeechProviderInfo[]>>(),
   createNote: vi.fn<() => Promise<Note>>(),
+  getSettings: vi.fn<() => Promise<AppSettings>>(),
 }));
 vi.mock("@/lib/ipc/commands", () => cmd);
 
@@ -84,6 +86,9 @@ beforeEach(() => {
   cmd.getUsageStats.mockResolvedValue(STATS);
   cmd.searchHistory.mockResolvedValue([entry(1), entry(2, { processingLocation: "cloud" })]);
   cmd.listSpeechProviders.mockResolvedValue([LOCAL]);
+  cmd.getSettings.mockResolvedValue({
+    hotkeys: { dictate: "CapsLock", command: "Ctrl", mode: "hold" },
+  } as unknown as AppSettings);
   cmd.createNote.mockResolvedValue({
     id: "n9",
     sessionId: null,
@@ -172,6 +177,23 @@ describe("HomePage (S6)", () => {
     expect(screen.getByText("Cloud · online")).toBeInTheDocument();
     await userEvent.click(screen.getByText("Dictation number 2"));
     expect(router.state.location.pathname).toBe("/history/t2");
+  });
+
+  it("shows the command mode tip only when the hotkey is set", async () => {
+    renderHome();
+    expect(await screen.findByTestId("command-tip")).toHaveTextContent(
+      "Command mode: hold Ctrl and speak.",
+    );
+  });
+
+  it("hides the command tip when command mode is off", async () => {
+    cmd.getSettings.mockResolvedValue({
+      hotkeys: { dictate: "CapsLock", command: null, mode: "hold" },
+    } as unknown as AppSettings);
+    renderHome();
+    await screen.findByText("Dictation number 1");
+    await waitFor(() => expect(cmd.getSettings).toHaveBeenCalled());
+    expect(screen.queryByTestId("command-tip")).not.toBeInTheDocument();
   });
 
   it("empty history shows a hint", async () => {

@@ -72,6 +72,17 @@ export function noteHotkeyProblem(
   return hotkeyConflict(candidate, dictate, lang);
 }
 
+/** The command hotkey is a key combination (never a hold key) and differs from the other two. */
+export function commandHotkeyProblem(
+  candidate: string,
+  dictate: string,
+  note: string | undefined,
+  lang: Language = "en",
+): string | null {
+  // A hold key (Ctrl, the default) or a key combination: both work.
+  return hotkeyConflict(candidate, dictate, lang) ?? hotkeyConflict(candidate, note, lang);
+}
+
 export const PASTE_DELAY_RANGE = { min: 0, max: 500 } as const;
 export const RESTORE_DELAY_RANGE = { min: 100, max: 2000 } as const;
 
