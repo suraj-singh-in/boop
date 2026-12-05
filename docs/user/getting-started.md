@@ -1,12 +1,12 @@
-# Getting started with SayAI
+# Getting started with Boop
 
 ## Install
 
-Run the SayAI installer to install the application on your Windows 10 or 11 (64-bit) computer. You do not need to create an account or provide an email address.
+Run the Boop installer to install the application on your Windows 10 or 11 (64-bit) computer. You do not need to create an account or provide an email address.
 
 ## First-run setup
 
-When you open SayAI for the first time, you will see a short setup:
+When you open Boop for the first time, you will see a short setup:
 
 1. Welcome screen.
 2. Microphone check.
@@ -65,26 +65,26 @@ You can perform AI actions like Clean up, Summarize, Action items, Rewrite, Outl
 
 - By default, these use Ollama running locally on your computer.
 - To use Ollama, install it from ollama.com and run `ollama pull gemma2:2b`.
-- You can also add Claude (online) in Settings › AI by pasting your Anthropic API key. SayAI stores it in Windows Credential Manager.
+- You can also add Claude (online) in Settings › AI by pasting your Anthropic API key. Boop stores it in Windows Credential Manager.
 - **Auto-polish** (Settings › AI) cleans filler words and punctuation before the text is typed. If it takes longer than 8 seconds, the original text is used.
 
 ## Tray and start-up
 
-- SayAI can start automatically when you sign in to Windows (Settings › General › Launch at login).
-- Closing the window keeps SayAI in the system tray so your hotkeys still work (Settings › General › Close to tray).
+- Boop can start automatically when you sign in to Windows (Settings › General › Launch at login).
+- Closing the window keeps Boop in the system tray so your hotkeys still work (Settings › General › Close to tray).
 - To fully quit, use the tray icon menu.
 
 ## Post-processing program
 
-Advanced, off by default. In Settings › General › Post-processing program you can choose an `.exe` that SayAI runs after every dictation or note. SayAI sends your finished text to the program on standard input (stdin, UTF-8) and uses what the program prints on standard output (stdout) instead.
+Advanced, off by default. In Settings › General › Post-processing program you can choose an `.exe` that Boop runs after every dictation or note. Boop sends your finished text to the program on standard input (stdin, UTF-8) and uses what the program prints on standard output (stdout) instead.
 
-- The program has 10 seconds. If it fails, takes longer, or prints nothing, SayAI uses your original text and tells you.
+- The program has 10 seconds. If it fails, takes longer, or prints nothing, Boop uses your original text and tells you.
 - It runs on your computer, even in Local-only mode, so make sure the program itself does not send your text anywhere you do not want.
-- Only choose programs you trust: it sees everything you dictate. Scripts such as `.bat` files do not work directly, because SayAI starts the program without a shell.
-- SayAI logs only whether the program worked and how long it took, never your text.
+- Only choose programs you trust: it sees everything you dictate. Scripts such as `.bat` files do not work directly, because Boop starts the program without a shell.
+- Boop logs only whether the program worked and how long it took, never your text.
 
 ## Custom words and filler words
-- Settings › Speech › **Custom words**: add names and terms (product names, colleagues) so SayAI
+- Settings › Speech › **Custom words**: add names and terms (product names, colleagues) so Boop
   spells them right. Paste many at once, separated by commas or new lines.
 - "Um", "uh" and similar fillers are removed automatically.
 
@@ -94,7 +94,7 @@ Advanced, off by default. In Settings › General › Post-processing program yo
 - Settings › General › Overlay: move the recording pill to another corner, or hide it.
 
 ## Import audio files
-On the Notes page, click **Import audio…** and choose a WAV, MP3, M4A, OGG or FLAC file. SayAI
+On the Notes page, click **Import audio…** and choose a WAV, MP3, M4A, OGG or FLAC file. Boop
 transcribes it on your computer and opens it as a new note. Long recordings work too (up to 2 hours).
 
 ## Keep recordings
@@ -107,12 +107,12 @@ Settings › General › Pasting: choose Ctrl+V (default), Shift+Insert (termina
 typing the text, and add a short wait before pasting for apps that need it.
 
 ## Quick switches in the tray
-Right-click the tray icon to change the spoken language or the speech model without opening SayAI.
+Right-click the tray icon to change the spoken language or the speech model without opening Boop.
 
 ## Command line
-`sayai-desktop.exe --toggle` starts or stops dictation in the running SayAI (also `--start`,
+`sayai-desktop.exe --toggle` starts or stops dictation in the running Boop (also `--start`,
 `--stop`, `--cancel`, `--note`). Use it from shortcuts, AutoHotkey or a Stream Deck.
-`--start-hidden` starts SayAI in the tray.
+`--start-hidden` starts Boop in the tray.
 
 ## Graphics card
 Settings › Speech › Processor: Automatic (recommended), CPU only, or a specific graphics card.
@@ -121,7 +121,7 @@ Settings › Speech › Processor: Automatic (recommended), CPU only, or a speci
 Settings › General › App language: English or हिन्दी (Hindi).
 
 ## Updates
-Settings › General › Updates › Check for updates. SayAI also tells you when a new version is
+Settings › General › Updates › Check for updates. Boop also tells you when a new version is
 available. Updates are signed and verified before installing.
 
 ## Diagnostics

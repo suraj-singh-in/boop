@@ -1,4 +1,4 @@
-# Agent workflow — building SayAI with Claude Code + a local model
+# Agent workflow — building Boop with Claude Code + a local model
 
 This is the guide for **you, the developer**. It explains how the build runs with as little of your time as possible.
 
@@ -84,8 +84,8 @@ The first time Claude runs a new kind of command, Claude Code may ask for permis
 | T-H02 | Now | Figma sign-in in Claude Code |
 | T-H03 | Before Phase 2 ends | Record 4 short WAV clips |
 | T-H04 | Phase 2 and 5 | Try dictation in Notepad, VS Code, Chrome, Word, Slack/Teams, elevated Notepad; note results |
-| T-H05 | Optional, Phase 5 | Create a Groq/OpenAI key and enter it **in SayAI's Settings**, never in a file |
-| T-H06 | Optional, Phase 7 | Enter a Claude API key in SayAI's Settings (for the app's AI features; separate from your Claude Code subscription) |
+| T-H05 | Optional, Phase 5 | Create a Groq/OpenAI key and enter it **in Boop's Settings**, never in a file |
+| T-H06 | Optional, Phase 7 | Enter a Claude API key in Boop's Settings (for the app's AI features; separate from your Claude Code subscription) |
 
 ## 7. Troubleshooting
 

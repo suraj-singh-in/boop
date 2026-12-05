@@ -55,7 +55,7 @@ Exit: `spec.md` §14 checklist ticked; privacy tests PRIV-01–07 pass; signed N
 ## Post-MVP (P1 order)
 
 1. Live captions window (streaming segments).
-2. Ask SayAI (voice question → AI answer).
+2. Ask Boop (voice question → AI answer).
 3. Personal dictionary, snippets, per-app styles.
 4. Modifier-only hold keys (e.g. Ctrl+Win) via low-level keyboard hook.
 5. Audio file import.

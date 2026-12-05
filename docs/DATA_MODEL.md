@@ -4,7 +4,7 @@
 
 SQLite is the source of truth for settings metadata, provider configs, model installs and history. Model weights and optional audio live on disk. Credentials live only in the OS credential store.
 
-- Database file: `%APPDATA%\SayAI\sayai.db` (Tauri `app_data_dir`).
+- Database file: `%APPDATA%\Boop\sayai.db` (Tauri `app_data_dir`).
 - Pragmas on open: `journal_mode=WAL`, `foreign_keys=ON`, `synchronous=NORMAL`, `busy_timeout=5000`.
 - Migrations: `crates/sayai-store/migrations/NNNN_name.sql`, forward-only, each run in a transaction and recorded in `schema_migrations`. The app refuses to start (with a clear error) if the DB is from a newer version.
 - Times: ISO 8601 UTC text. IDs: UUID v7 text. Booleans: INTEGER 0/1.
@@ -171,7 +171,7 @@ Maintained by the repository layer on insert/update/delete (not triggers, to kee
 ## Retention rules
 - `retention.history = 'none'`: dictation transcripts are not persisted (the session row is kept without text for diagnostics, or not at all — decide in T-041; default: not at all). Notes are always kept until the user deletes them.
 - `'30d'` / `'7d'`: a cleanup task runs at startup and every 6 hours, deleting dictation sessions older than the limit (notes excluded).
-- Audio retention is off by default. When on, files live under `%APPDATA%\SayAI\audio\` (or a user-approved folder) and are deleted with their session.
+- Audio retention is off by default. When on, files live under `%APPDATA%\Boop\audio\` (or a user-approved folder) and are deleted with their session.
 - Deleting a model never deletes transcripts.
 - No table stores API keys, bearer tokens or other secrets. A test dumps the whole DB after configuring providers and asserts the test key string is absent.
 - SQLite encryption at rest is **not** in the MVP; documentation must not claim it.

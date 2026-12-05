@@ -4,7 +4,7 @@
 
 ## 1. Strategy
 
-SayAI never promises that a model will run well based only on RAM or a GPU name. Real performance depends on memory bandwidth, drivers, thermals, runtime build, quantization and language. SayAI therefore:
+Boop never promises that a model will run well based only on RAM or a GPU name. Real performance depends on memory bandwidth, drivers, thermals, runtime build, quantization and language. Boop therefore:
 
 1. Uses **conservative feasibility rules** with explicit unknowns.
 2. **Explains** every recommendation and states its confidence.

@@ -11,10 +11,10 @@ File key `OSyqFNSZvCaWlvOfigwauW` · starting node `7002:5433`
 The Figma file is a community recreation of Wispr Flow's interface. Use it for **layout, spacing, hierarchy, interaction patterns and component structure**. Do **not** copy:
 - the Wispr Flow name, logo, wordmark or mascot;
 - illustrations, product screenshots or marketing copy;
-- the exact brand colour palette, if it is Wispr Flow's identity (derive SayAI's own primary colour; neutrals and spacing scales are fine to reuse).
+- the exact brand colour palette, if it is Wispr Flow's identity (derive Boop's own primary colour; neutrals and spacing scales are fine to reuse).
 
-SayAI identity (initial):
-- **Name:** SayAI. **Logo:** simple speech-wave mark + "SayAI" wordmark (placeholder SVG in T-060; replace later).
+Boop identity (initial):
+- **Name:** Boop. **Logo:** simple speech-wave mark + "Boop" wordmark (placeholder SVG in T-060; replace later).
 - **Primary colour:** chosen in T-002 as a hue clearly different from the reference file's brand colour; must pass WCAG AA on light and dark backgrounds.
 - **Fonts:** Inter (UI) and JetBrains Mono (model IDs, paths), both open-licensed and bundled.
 
@@ -57,7 +57,7 @@ Read 2026-12-03 through Chrome (Figma MCP not authenticated), so values are meas
 | S3 | No frame — build from components | – | |
 | S4 | No frame — build from components | – | Option cards follow the 3-card chooser in `Wisperflow_Styles_Responsive` |
 | S5 | No frame — build from components | – | Modal-card; the "You're all set!" frame is the closest layout |
-| S6 | Wisperflow_Home_Responsive | 13032:2705 | Sidebar + header ("Welcome back" + stat chips) + highlight card + "TODAY" time-stamped list. SayAI: no "Pro" badge, no referral items. **Built (T-079):** stat chips in the header (words this week · notes · ≈ time saved, the S6 "tiles" as chips), highlight card = New note call to action (serif heading, dark button), list grouped Today / Yesterday / Earlier with clock times, provider card at the bottom. Greeting has no user name (no account). |
+| S6 | Wisperflow_Home_Responsive | 13032:2705 | Sidebar + header ("Welcome back" + stat chips) + highlight card + "TODAY" time-stamped list. Boop: no "Pro" badge, no referral items. **Built (T-079):** stat chips in the header (words this week · notes · ≈ time saved, the S6 "tiles" as chips), highlight card = New note call to action (serif heading, dark button), list grouped Today / Yesterday / Earlier with clock times, provider card at the bottom. Greeting has no user name (no account). |
 | S7 | No frame — build from components | – | Reuse S6 list rows (time · text), add search + filters |
 | S8 | No frame — build from components | – | |
 | S9 | No frame — build from components | – | Sidebar has a "Notes" item; list = S6 rows |
@@ -73,7 +73,7 @@ Screens without a matching frame are built from the extracted components and tok
 
 ## 4. Design tokens (filled by T-002)
 
-Source of truth: `apps/desktop/src/styles/tokens.css` (Tailwind 4 `@theme`, light + dark; there is no `tailwind.config.ts`). *ref* = read from the Figma file; *own* = SayAI choice. The dark theme is SayAI's own (the reference has no dark frames). Values read visually are marked *approx.*
+Source of truth: `apps/desktop/src/styles/tokens.css` (Tailwind 4 `@theme`, light + dark; there is no `tailwind.config.ts`). *ref* = read from the Figma file; *own* = Boop choice. The dark theme is Boop's own (the reference has no dark frames). Values read visually are marked *approx.*
 
 | Token | Light | Dark | Source |
 |---|---|---|---|
@@ -116,7 +116,7 @@ A small pill window (~280×56, radius pill, `--shadow-overlay`), bottom-centre b
 | Processing | Spinner | "Transcribing…" (+ "Polishing…" when Auto-polish runs) | ✕ cancel |
 | Inserted | Check | "Inserted" (fades after 1.5 s) | – |
 | Copied | Clipboard icon | "Copied — press Ctrl+V" | – |
-| Error | Warning icon | Short message, e.g. "Microphone disconnected" | "Open SayAI" |
+| Error | Warning icon | Short message, e.g. "Microphone disconnected" | "Open Boop" |
 
 Always show the provider badge at the right edge: **Local** (neutral) or **Cloud · {name}** (cloud colour + cloud icon). Recording state uses icon + text + motion, not colour alone. Respect reduced motion (static bars).
 
@@ -134,7 +134,7 @@ Card grid: CPU (name, cores), Memory (total, available), Graphics (each GPU: nam
 - Primary button: "Download 547 MB" → D3 confirm (source host, license, checksum ✓) → progress inline: bar, %, MB/s, time left, Cancel. On interruption: "Download paused — Resume".
 
 ### S5 — Try it
-Big key-cap illustration of the hotkey; "Hold Caps Lock and say: 'SayAI is ready'" (shows the configured hotkey). The result appears in a text box on this screen (when SayAI's own window is focused, insertion is skipped and the UI shows the text from the `transcript_completed` event instead). Success → "You're set". Link to change hotkey or switch to toggle mode.
+Big key-cap illustration of the hotkey; "Hold Caps Lock and say: 'Boop is ready'" (shows the configured hotkey). The result appears in a text box on this screen (when Boop's own window is focused, insertion is skipped and the UI shows the text from the `transcript_completed` event instead). Success → "You're set". Link to change hotkey or switch to toggle mode.
 
 ### S6 — Home
 Greeting; three stat tiles (words dictated this week, notes, time saved estimate = words ÷ 40 wpm − dictation time; label as an estimate); "New note" primary button; recent items list (5); provider status card with "Change".

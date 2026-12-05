@@ -44,7 +44,7 @@ export interface TranscriptDocument {
   createdAt: string;
 }
 
-/** The text SayAI shows/inserts: edited > polished > normalized. */
+/** The text Boop shows/inserts: edited > polished > normalized. */
 export type DisplayTextRule = 'edited>polished>normalized';
 ```
 

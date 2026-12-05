@@ -1,4 +1,4 @@
-# SayAI — Product Specification
+# Boop — Product Specification
 
 **Version:** 1.1
 **Date:** 2026-12-03
@@ -11,9 +11,9 @@
 
 ## 1. Summary
 
-SayAI turns speech into text and useful work. The core experience is system-wide dictation: the user holds a hotkey, speaks, releases, and SayAI transcribes the audio and inserts clean text at the cursor in whatever app is focused. The same capture mechanism powers **notes** (longer recordings turned into timestamped notes), later **live captions**, and later **voice commands**.
+Boop turns speech into text and useful work. The core experience is system-wide dictation: the user holds a hotkey, speaks, releases, and Boop transcribes the audio and inserts clean text at the cursor in whatever app is focused. The same capture mechanism powers **notes** (longer recordings turned into timestamped notes), later **live captions**, and later **voice commands**.
 
-SayAI stands out through:
+Boop stands out through:
 
 - **Hardware-aware model recommendations** that explain themselves.
 - **A model manager** that downloads to a folder the user chooses and verifies every file.
@@ -29,7 +29,7 @@ SayAI stands out through:
 - G1. Dictation as convenient as a keyboard shortcut, across common desktop apps.
 - G2. Local speech recognition that non-ML users can set up in minutes.
 - G3. Model recommendations based on measured device capability, not marketing labels.
-- G4. Install, switch, update and remove models without reinstalling SayAI.
+- G4. Install, switch, update and remove models without reinstalling Boop.
 - G5. Online transcription as an explicit alternative, through one stable interface.
 - G6. One capture/session mechanism for dictation, notes and (later) captions and commands.
 - G7. AI processing that is optional and independent of speech recognition.
@@ -94,7 +94,7 @@ SayAI stands out through:
 ### 5.2 P1 — next, after MVP is stable
 
 - Live captions window (partial/final segments, always-on-top option).
-- "Ask SayAI": hold a second hotkey, ask a question by voice, get an AI answer in a panel.
+- "Ask Boop": hold a second hotkey, ask a question by voice, get an AI answer in a panel.
 - Audio file import and batch transcription.
 - Personal dictionary / custom vocabulary (used as the whisper initial prompt and in Auto-polish).
 - Snippets (voice shortcuts that expand to saved text) and per-app writing styles.
@@ -125,15 +125,15 @@ SayAI stands out through:
 
 ### 7.1 First launch and model setup
 
-1. User installs and opens SayAI. No account is requested.
-2. Onboarding screen 1: what SayAI does; "Your voice stays on this computer unless you choose an online provider."
+1. User installs and opens Boop. No account is requested.
+2. Onboarding screen 1: what Boop does; "Your voice stays on this computer unless you choose an online provider."
 3. Screen 2: microphone permission and selection, with a live level meter and 3-second test.
-4. Screen 3: SayAI scans hardware (locally, nothing uploaded) and shows a summary: CPU, RAM, GPU + VRAM, free disk, with "unknown" where detection failed.
+4. Screen 3: Boop scans hardware (locally, nothing uploaded) and shows a summary: CPU, RAM, GPU + VRAM, free disk, with "unknown" where detection failed.
 5. Screen 4: recommendation card: one recommended model plus alternatives labelled **Faster**, **More accurate**, **Smaller**, **English-only**. Each shows size, resource class, "why recommended" and warnings. A secondary option, "Use an online provider instead", is always available.
-6. User picks a destination folder (suggested default: `X:\SayAI\models` on the roomiest non-system drive, e.g. `D:\SayAI\models`, else `%LOCALAPPDATA%\SayAI\models` — ADR-016; changeable any time in Settings). SayAI checks that it is writable and has enough space.
+6. User picks a destination folder (suggested default: `X:\Boop\models` on the roomiest non-system drive, e.g. `D:\Boop\models`, else `%LOCALAPPDATA%\Boop\models` — ADR-016; changeable any time in Settings). Boop checks that it is writable and has enough space.
 7. User reviews size, source host, license and checksum status, then starts the download.
 8. Progress shows percentage, speed, remaining size, cancel. Interrupted downloads resume when the server supports it.
-9. After verification, the model is activated and a test dictation is offered ("Hold Caps Lock and say: 'SayAI is ready'").
+9. After verification, the model is activated and a test dictation is offered ("Hold Caps Lock and say: 'Boop is ready'").
 10. Screen 5: hotkey confirmation and a short tip on hold-to-talk vs toggle.
 
 ### 7.2 Push-to-talk dictation
@@ -144,7 +144,7 @@ SayAI stands out through:
 4. Audio is finalized; VAD trims leading/trailing silence with padding so speech is not cut.
 5. The selected STT provider transcribes.
 6. Local normalization runs. If Auto-polish is on, the cleanup action runs through the selected AI provider (and is skipped with a notice if Local-only blocks a cloud AI provider).
-7. SayAI inserts the text into the focused app and saves the transcript to history.
+7. Boop inserts the text into the focused app and saves the transcript to history.
 8. The overlay briefly shows "Inserted" with Undo-friendly hint, "Copy" and "Open in history".
 
 Hold time under 300 ms is treated as an accidental tap and cancelled. Toggle mode (press once to start, again to stop) is available in Settings.
@@ -153,11 +153,11 @@ Hold time under 300 ms is treated as an accidental tap and cancelled. Toggle mod
 
 1. User opens Settings → Speech → Providers → Add online provider.
 2. User picks a preset (OpenAI, Groq, Custom) and enters an API key and, for Custom, a base URL and model name.
-3. SayAI shows exactly what is sent (the recorded audio of each session), to whom, and links the provider's policy.
+3. Boop shows exactly what is sent (the recorded audio of each session), to whom, and links the provider's policy.
 4. User runs a connection test (a short silent or sample clip).
 5. User chooses the provider as default or per-session from the overlay/provider picker.
 6. All UI shows a cloud badge while that provider is in use.
-7. If the provider fails, SayAI offers Retry or "Transcribe locally instead". It never switches silently in either direction.
+7. If the provider fails, Boop offers Retry or "Transcribe locally instead". It never switches silently in either direction.
 
 ### 7.4 Notes
 
@@ -221,10 +221,10 @@ Hold time under 300 ms is treated as an accidental tap and cancelled. Toggle mod
 
 ### FR-08 Text insertion
 - Insert only after finalization (streaming insertion is P2).
-- Default method: clipboard snapshot → set text → send Ctrl+V → wait → restore the snapshot only if the clipboard still holds SayAI's text.
+- Default method: clipboard snapshot → set text → send Ctrl+V → wait → restore the snapshot only if the clipboard still holds Boop's text.
 - Fallback: simulated typing (for short texts) when paste is unsupported; final fallback: "Copied — press Ctrl+V".
 - Idempotency token per session prevents double insertion on retry or repeated hotkey events.
-- Detect when the focused window belongs to SayAI itself and do not insert there.
+- Detect when the focused window belongs to Boop itself and do not insert there.
 
 ### FR-09 History and notes
 - Store transcript text, segments, language, provider/model, processing location, timestamps and edited text.
@@ -297,7 +297,7 @@ Mic capture, global hotkeys, accessibility permissions and insertion differ per 
 
 - [x] Fresh install and onboarding work without an account. _(onboarding T-065..T-068, no account anywhere; installer run on a clean profile is HUMAN (T-095))_
 - [x] Hardware scan completes or degrades with clear unknowns. _(T-032/T-033/T-066)_
-- [x] Custom model folder works (including a different drive such as `D:`). _(in daily use at D:\SayAI\models)_
+- [x] Custom model folder works (including a different drive such as `D:`). _(in daily use at D:\Boop\models)_
 - [x] Download is verified and survives interruption. _(T-036 resume + SHA-256 tests; PRIV-05)_
 - [x] Local transcription works with the network disabled. _(PRIV-01 suite; Wi-Fi-off manual run is T-H04)_
 - [~] Push-to-talk inserts into Notepad, VS Code, Chrome (Gmail/Docs text areas), Word, Slack/Teams desktop. _(deferred to HUMAN T-H04: Notepad/Chrome used by the developer; Word and Slack/Teams not yet checked)_

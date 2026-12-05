@@ -1,4 +1,4 @@
-# Product Requirements Document — SayAI MVP
+# Product Requirements Document — Boop MVP
 
 **Version:** 1.1 · 2026-12-03
 
@@ -8,9 +8,9 @@ Desktop users want to dictate anywhere, but most tools either hide model choices
 
 ## 2. Positioning
 
-**SayAI is the configurable, local-first voice layer for your desktop.** It starts with fast, reliable dictation and grows into notes, captions and AI-assisted work on one capture engine.
+**Boop is the configurable, local-first voice layer for your desktop.** It starts with fast, reliable dictation and grows into notes, captions and AI-assisted work on one capture engine.
 
-Reference experience: tools like Wispr Flow set the bar for "hold a key, talk, polished text appears". SayAI matches that interaction, then adds model choice, hardware-aware recommendations, local processing and bring-your-own providers. SayAI uses its own name, logo and visual identity (see `UI_SPEC.md` §1).
+Reference experience: tools like Wispr Flow set the bar for "hold a key, talk, polished text appears". Boop matches that interaction, then adds model choice, hardware-aware recommendations, local processing and bring-your-own providers. Boop uses its own name, logo and visual identity (see `UI_SPEC.md` §1).
 
 ## 3. Personas and jobs
 
@@ -32,7 +32,7 @@ Each story maps to spec requirements (`spec.md` §5.1).
 | US-02 | As a user with a small C: drive, I choose where models are stored (e.g. `D:\models`). | P0-05 |
 | US-03 | As a user, I can cancel, retry or resume a download without corrupting anything. | P0-05 |
 | US-04 | As a user, I hold a hotkey, speak, release, and text appears in the app I'm using. | P0-10, P0-12 |
-| US-05 | As a user, I always see when SayAI is listening and which provider will process my voice. | P0-21 |
+| US-05 | As a user, I always see when Boop is listening and which provider will process my voice. | P0-21 |
 | US-06 | As a user on weak hardware, I connect an online provider (OpenAI/Groq/custom) and use it only when I select it. | P0-08 |
 | US-07 | As a user, I turn on Auto-polish so filler words and punctuation are fixed before insertion. | P0-14 |
 | US-08 | As a user, I record a longer note and get a timestamped transcript. | P0-16 |
@@ -57,7 +57,7 @@ Each story maps to spec requirements (`spec.md` §5.1).
 | AI actions | P0 | Claude + OpenAI-compatible chat (Ollama), text-only |
 | Auto-polish | P0 | Off by default; cleanup action before insertion |
 | Live captions | P1 | Same session engine, streaming segments |
-| Ask SayAI (voice Q&A) | P1 | Second hotkey → AI answer panel |
+| Ask Boop (voice Q&A) | P1 | Second hotkey → AI answer panel |
 | Dictionary, snippets, styles | P1 | Vocabulary + text expansion + per-app tone |
 | File import | P1 | Batch transcription of audio files |
 | Voice commands / tools | P2 | Permissioned intents + confirmation |

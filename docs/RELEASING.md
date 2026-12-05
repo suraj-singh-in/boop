@@ -1,4 +1,4 @@
-# Releasing SayAI (Windows)
+# Releasing Boop (Windows)
 
 ## Build the installers
 
@@ -21,9 +21,9 @@ WiX 3.14) from GitHub into `%LOCALAPPDATA%\tauri`. If that download times out
 
 ## What install and uninstall do
 
-- Installs to `%LOCALAPPDATA%\Programs\SayAI` (NSIS) with Start-menu entry and uninstaller.
+- Installs to `%LOCALAPPDATA%\Programs\Boop` (NSIS) with Start-menu entry and uninstaller.
 - "Launch at login" is a switch in Settings › General (off by default).
-- Uninstall removes the program. Models stay in the model folder (default `D:\SayAI\models`,
+- Uninstall removes the program. Models stay in the model folder (default `D:\Boop\models`,
   outside the install folder). The NSIS uninstaller offers "Delete the application data"
   (unticked by default), which removes settings and history from `%APPDATA%\app.sayai.desktop`.
 
@@ -53,7 +53,7 @@ Unsigned installers trigger a SmartScreen warning. To sign:
 
 ## Automatic updates (T-117)
 
-SayAI's updater turns itself on only when `tauri.release.conf.json` has a real key and an
+Boop's updater turns itself on only when `tauri.release.conf.json` has a real key and an
 `https://` endpoint (placeholders keep it off; dev builds never check).
 
 1. HUMAN (T-H08): `pnpm -C apps/desktop tauri signer generate -w %USERPROFILE%\.tauri\sayai.key`.
@@ -66,5 +66,5 @@ SayAI's updater turns itself on only when `tauri.release.conf.json` has a real k
    folder gains `.sig` files.
 4. Publish the installer, its `.sig` and a `latest.json`:
    `{ "version": "0.2.0", "notes": "…", "pub_date": "2026-12-20T00:00:00Z", "platforms": { "windows-x86_64": { "signature": "<contents of .sig>", "url": "https://…/SayAI_0.2.0_x64-setup.exe" } } }`.
-5. Installed apps check 20 s after start and show "SayAI 0.2.0 is available"; users install from
+5. Installed apps check 20 s after start and show "Boop 0.2.0 is available"; users install from
    Settings › General › Updates. The signature is verified before anything runs.

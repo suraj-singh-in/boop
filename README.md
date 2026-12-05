@@ -1,9 +1,9 @@
-# SayAI
+# Boop
 
 **Local-first voice-to-text and AI desktop assistant.**
 Product and engineering blueprint · v1.1 · 3 December 2026
 
-SayAI is a desktop app for system-wide dictation, notes, transcription and AI-assisted writing. You hold a hotkey, speak, let go, and clean text appears wherever your cursor is. Speech recognition runs **on your machine** by default. SayAI looks at your hardware, recommends a speech model that fits, and downloads it to a folder you choose. If you'd rather use an online service, you can connect one through a single common provider layer. AI features (clean-up, summaries, action items, rewrites) are optional and work with a local model through Ollama or with your own Claude API key.
+Boop is a desktop app for system-wide dictation, notes, transcription and AI-assisted writing. You hold a hotkey, speak, let go, and clean text appears wherever your cursor is. Speech recognition runs **on your machine** by default. Boop looks at your hardware, recommends a speech model that fits, and downloads it to a folder you choose. If you'd rather use an online service, you can connect one through a single common provider layer. AI features (clean-up, summaries, action items, rewrites) are optional and work with a local model through Ollama or with your own Claude API key.
 
 > **Status:** specification + agent build kit. No application code exists yet. Building starts from [`tasks.md`](tasks.md).
 
@@ -43,7 +43,7 @@ SayAI is a desktop app for system-wide dictation, notes, transcription and AI-as
 
 ## MVP in one paragraph
 
-A user installs SayAI on Windows, sees what hardware they have and which speech model is recommended (and why), picks a download folder such as `D:\models\sayai`, downloads and verifies the model, picks a microphone, holds a hotkey to dictate into any app, and finds every transcript in a searchable history. They can start a **Note** session that records a longer stretch of speech into a timestamped note. They can optionally switch speech recognition to an online provider through the **OpenAI-compatible speech layer** (OpenAI, Groq or a self-hosted server), and run AI actions (clean up, summarize, action items, rewrite, outline) on any transcript with a **local Ollama model** or **their own Claude API key**.
+A user installs Boop on Windows, sees what hardware they have and which speech model is recommended (and why), picks a download folder such as `D:\models\sayai`, downloads and verifies the model, picks a microphone, holds a hotkey to dictate into any app, and finds every transcript in a searchable history. They can start a **Note** session that records a longer stretch of speech into a timestamped note. They can optionally switch speech recognition to an online provider through the **OpenAI-compatible speech layer** (OpenAI, Groq or a self-hosted server), and run AI actions (clean up, summarize, action items, rewrite, outline) on any transcript with a **local Ollama model** or **their own Claude API key**.
 
 ## Stack
 

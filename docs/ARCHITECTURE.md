@@ -177,7 +177,7 @@ Each field is `Known(value, source)` or `Unknown(reason)`. VRAM is never guessed
 
 Lifecycle: `queued → checking_space → downloading → verifying → installing → ready`, with terminal `cancelled` or `failed`.
 
-- Root folder chosen by user (onboarding and Settings, `set_model_root`). Suggested default (ADR-016): `X:\SayAI\models` on the non-system fixed drive with the most free space (≥ 10 GB), else `%LOCALAPPDATA%\SayAI\models`.
+- Root folder chosen by user (onboarding and Settings, `set_model_root`). Suggested default (ADR-016): `X:\Boop\models` on the non-system fixed drive with the most free space (≥ 10 GB), else `%LOCALAPPDATA%\Boop\models`.
 - Paths: `<root>/.partial/<artifact_id>.partial` → `<root>/whisper/<file_name>`. File names come from the catalogue but are validated against `^[A-Za-z0-9._-]{1,128}$` and canonicalized under the root (no traversal, no absolute paths, no reserved Windows names).
 - Preflight: writable, free space ≥ size × 1.1 + 200 MB.
 - HTTP: follow redirects (Hugging Face uses them), Range resume when `Accept-Ranges: bytes` and the ETag matches the saved one; otherwise restart.
@@ -192,20 +192,20 @@ Lifecycle: `queued → checking_space → downloading → verifying → installi
 `trait TextInserter { fn insert(&self, text: &str, token: InsertToken) -> Result<InsertOutcome, SayAIError>; }`
 
 Windows implementation, in order:
-1. If the foreground window belongs to SayAI → return `Skipped(SelfFocused)`; the UI shows the text instead.
+1. If the foreground window belongs to Boop → return `Skipped(SelfFocused)`; the UI shows the text instead.
 2. **Paste method (default):** snapshot clipboard (text and image if present; other formats noted as not restorable) → write text → `enigo` Ctrl+V → wait `paste_restore_delay_ms` (default 400) → if clipboard still equals our text, restore snapshot; else leave it (user copied something newer).
 3. **Type method** (setting, or fallback when paste fails, max 2,000 chars): `enigo` text typing.
 4. **Copy-only fallback:** leave text on the clipboard and show "Copied — press Ctrl+V".
 
 Idempotency: the coordinator keeps a set of used `InsertToken`s (session ID) for the app lifetime; a second insert with the same token is a no-op.
 
-Elevated (admin) windows cannot receive input from a non-elevated SayAI; detect `ERROR_ACCESS_DENIED`-style failures and fall back to copy-only with an explanation.
+Elevated (admin) windows cannot receive input from a non-elevated Boop; detect `ERROR_ACCESS_DENIED`-style failures and fall back to copy-only with an explanation.
 
 ## 10. Windows and overlay
 
 - **Main window:** normal decorated window (or custom title bar per Figma), hidden to tray on close (configurable).
 - **Overlay window (`overlay`):** separate Tauri window, transparent, no decorations, always on top, skip taskbar, does not take focus (`focused: false`; if the window still activates, apply `WS_EX_NOACTIVATE` via the `windows` crate). Positioned bottom-centre of the active monitor (configurable). Shown on capture start, hidden ~1.5 s after completion.
-- **Tray:** icon variants for idle / recording / processing / error; menu: Start note, Open SayAI, Local-only toggle, Quit.
+- **Tray:** icon variants for idle / recording / processing / error; menu: Start note, Open Boop, Local-only toggle, Quit.
 
 ## 11. IPC design
 

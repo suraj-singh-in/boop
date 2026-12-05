@@ -3,22 +3,22 @@
 ## Microphone not working
 1. Go to Windows Settings › Privacy & security › Microphone.
 2. Turn on "Let desktop apps access your microphone".
-3. In SayAI Settings › Audio, select your microphone.
+3. In Boop Settings › Audio, select your microphone.
 4. Click "Test for 3 seconds" to verify.
 
 ## Hotkey does nothing
 1. Check if another application is using the same key.
 2. Pick a different key in Settings › General.
-3. Ensure SayAI is running (check the system tray icon).
+3. Ensure Boop is running (check the system tray icon).
 
 ## Text not typed into an administrator app
 Windows blocks apps from typing into windows run as administrator.
-1. SayAI will put the text on your clipboard instead.
+1. Boop will put the text on your clipboard instead.
 2. Look for the "Couldn't paste here" message.
 3. Press Ctrl+V to paste the text.
 
-## Text not typed because SayAI was in front
-If SayAI was the active window during recording, the text is saved in your History. You can open it from there.
+## Text not typed because Boop was in front
+If Boop was the active window during recording, the text is saved in your History. You can open it from there.
 
 ## Slow transcription or GPU errors
 1. Update your graphics drivers.

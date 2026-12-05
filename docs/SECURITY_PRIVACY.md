@@ -37,12 +37,12 @@ Host classification uses the parsed URL host after DNS-independent checks (liter
 
 ## 4. Secrets
 
-- Stored with the `keyring` crate: Windows Credential Manager (service `SayAI`, account = `secret_ref`, e.g. `provider/claude`). macOS Keychain and Linux Secret Service later.
+- Stored with the `keyring` crate: Windows Credential Manager (service `Boop`, account = `secret_ref`, e.g. `provider/claude`). macOS Keychain and Linux Secret Service later.
 - SQLite stores only `secret_ref`.
 - The UI sends a key once (`set_secret`) and can afterwards only see whether one exists (`has_secret`) and a mask like `sk-ant-…a1b2` (last 4 characters computed in Rust at save time and stored as non-secret display metadata).
 - Keys never appear in logs, crash reports, frontend persisted state, exports or error details. A `tracing` redaction layer masks patterns like `sk-…`, `gsk_…`, `Bearer …` as defence in depth.
 - Keys are only sent to the configured provider's host over HTTPS (HTTP allowed only for loopback endpoints).
-- If the credential vault is unavailable, SayAI refuses to save keys (`SECRET_STORE_UNAVAILABLE`) rather than falling back to plaintext.
+- If the credential vault is unavailable, Boop refuses to save keys (`SECRET_STORE_UNAVAILABLE`) rather than falling back to plaintext.
 
 ## 5. Audio and recording consent
 
@@ -54,7 +54,7 @@ Host classification uses the parsed URL host after DNS-independent checks (liter
 
 ## 6. Network disclosure
 
-Before first use of a cloud provider, a disclosure dialog shows: provider name and host, what is sent (audio clips for STT; transcript text for AI), why, and a link to the provider's privacy policy. The user must confirm once per provider. Each session/result records provider identity and processing location. SayAI never fails over between local and cloud silently.
+Before first use of a cloud provider, a disclosure dialog shows: provider name and host, what is sent (audio clips for STT; transcript text for AI), why, and a link to the provider's privacy policy. The user must confirm once per provider. Each session/result records provider identity and processing location. Boop never fails over between local and cloud silently.
 
 ## 7. Model catalogue and downloads
 
@@ -82,7 +82,7 @@ Before first use of a cloud provider, a disclosure dialog shows: provider name a
 | Clipboard contents overwritten | Snapshot + conditional restore; setting to use typing instead |
 | Recording without awareness | Mandatory overlay + tray state; explicit start only |
 | Compromised/misconfigured endpoint | HTTPS required for non-loopback; host shown in disclosure; test-connection step |
-| Keystroke injection into the wrong window | Insert only at finalization; skip SayAI's own windows; insertion result shown |
+| Keystroke injection into the wrong window | Insert only at finalization; skip Boop's own windows; insertion result shown |
 | Prompt injection inside transcripts | Delimited content, no tool use, text-only output |
 | Malicious local process reading the DB | Out of scope for MVP (same-user access); documented honestly |
 

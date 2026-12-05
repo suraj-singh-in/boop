@@ -1,6 +1,6 @@
-# SayAI future plan
+# Boop future plan
 
-Where SayAI goes after the Phase 9 power features (tasks.md) and macOS/Linux (Phase 10). Goal: the best
+Where Boop goes after the Phase 9 power features (tasks.md) and macOS/Linux (Phase 10). Goal: the best
 open-source dictation app — private by default, as smart as the paid cloud tools (Wispr Flow,
 Superwhisper, Aqua), and great for Indian languages. Ideas here are not commitments; each becomes
 a task with an Accept line when we pick it up.
@@ -65,7 +65,7 @@ a task with an Accept line when we pick it up.
 ## 6. Developers and power users
 
 - **Local HTTP/WebSocket API** (opt-in, localhost only) so other apps can request transcription.
-- **MCP server** so Claude/agents can use SayAI's transcription and history (with consent).
+- **MCP server** so Claude/agents can use Boop's transcription and history (with consent).
 - **Plugin/hook marketplace** built on the post-processing hook (Phase 9 T-114).
 - **IDE extensions** (VS Code) for code dictation with symbol awareness.
 - **Portable mode** (run from USB, data next to the exe).

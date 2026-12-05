@@ -54,7 +54,7 @@ Fast gate (`bash scripts/check.sh`) must stay under ~3 minutes on the developer 
 | REC-02 | Unknown RAM/GPU | Confidence low, warnings present, no invented numbers | Unit |
 | INS-01 | Target app rejects input (elevated window) | Copy-only fallback + explanation | Manual |
 | INS-02 | Clipboard changed during restore delay | Newer clipboard kept | Unit (fake clipboard) |
-| INS-03 | SayAI window focused | `skipped_self_focused` | Unit |
+| INS-03 | Boop window focused | `skipped_self_focused` | Unit |
 | AI-01 | Invalid Claude key | `CLOUD_PROVIDER_AUTH_FAILED`; key not logged | Unit (wiremock) + log scan |
 | AI-02 | Anthropic SSE stream | Deltas joined correctly; usage captured | Unit |
 | AI-03 | Ollama not running | `AI_PROVIDER_UNAVAILABLE` with "Start Ollama" hint | Unit |
