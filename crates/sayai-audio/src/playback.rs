@@ -57,10 +57,29 @@ pub fn resample_linear(input: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
         .collect()
 }
 
-/// Volume 0–100 → gain, on a perceptual (squared) curve.
+/// Volume 0–100 → gain. Linear: the cues are short and already mastered near full
+/// scale, and a squared curve made the default (60) too quiet to notice.
 pub fn gain_for_volume(volume: u8) -> f32 {
-    let v = f32::from(volume.min(100)) / 100.0;
-    v * v
+    f32::from(volume.min(100)) / 100.0
+}
+
+/// Silence played before a cue. Speakers and headsets that were asleep drop the first
+/// few milliseconds of a new stream, which would clip a 200 ms cue to nothing.
+const LEAD_IN: Duration = Duration::from_millis(60);
+/// Longest we wait for a speaker to play a cue before giving up.
+const MAX_WAIT: Duration = Duration::from_secs(3);
+
+/// The cue as played: `LEAD_IN` of silence, then the samples resampled to the device rate
+/// with the gain applied.
+pub fn prepare(sound: &Sound, rate: u32, gain: f32) -> Vec<f32> {
+    let lead = (f64::from(rate) * LEAD_IN.as_secs_f64()) as usize;
+    let mut out = vec![0.0; lead];
+    out.extend(
+        resample_linear(&sound.samples, sound.sample_rate_hz, rate)
+            .into_iter()
+            .map(|s| (s * gain).clamp(-1.0, 1.0)),
+    );
+    out
 }
 
 fn failed(e: impl std::fmt::Display) -> SayAIError {
@@ -93,22 +112,25 @@ fn play_blocking(sound: &Sound, gain: f32) -> Result<(), SayAIError> {
     let rate = supported.sample_rate();
     let channels = usize::from(supported.channels().max(1));
     let config = supported.config();
-    let samples: Arc<[f32]> = resample_linear(&sound.samples, sound.sample_rate_hz, rate)
-        .into_iter()
-        .map(|s| (s * gain).clamp(-1.0, 1.0))
-        .collect::<Vec<_>>()
-        .into();
+    let samples: Arc<[f32]> = prepare(sound, rate, gain).into();
     let length = samples.len();
+    let pos = Arc::new(AtomicUsize::new(0));
+    let p = Arc::clone(&pos);
     let stream = match supported.sample_format() {
-        cpal::SampleFormat::F32 => build::<f32>(&device, &config, channels, samples),
-        cpal::SampleFormat::I16 => build::<i16>(&device, &config, channels, samples),
-        cpal::SampleFormat::U16 => build::<u16>(&device, &config, channels, samples),
-        cpal::SampleFormat::I32 => build::<i32>(&device, &config, channels, samples),
+        cpal::SampleFormat::F32 => build::<f32>(&device, &config, channels, samples, p),
+        cpal::SampleFormat::I16 => build::<i16>(&device, &config, channels, samples, p),
+        cpal::SampleFormat::U16 => build::<u16>(&device, &config, channels, samples, p),
+        cpal::SampleFormat::I32 => build::<i32>(&device, &config, channels, samples, p),
         other => return Err(failed(format!("unsupported speaker format {other:?}"))),
     }?;
     stream.play().map_err(failed)?;
-    let secs = length as f64 / f64::from(rate.max(1));
-    std::thread::sleep(Duration::from_secs_f64(secs) + Duration::from_millis(120));
+    // Keep the stream alive until the device has actually pulled every sample (a slow
+    // speaker can start late), then a little longer for its own buffer to drain.
+    let started = std::time::Instant::now();
+    while pos.load(Ordering::Relaxed) < length && started.elapsed() < MAX_WAIT {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    std::thread::sleep(Duration::from_millis(150));
     Ok(())
 }
 
@@ -117,11 +139,11 @@ fn build<T>(
     config: &cpal::StreamConfig,
     channels: usize,
     samples: Arc<[f32]>,
+    pos: Arc<AtomicUsize>,
 ) -> Result<cpal::Stream, SayAIError>
 where
     T: SizedSample + FromSample<f32> + Send + 'static,
 {
-    let pos = AtomicUsize::new(0);
     device
         .build_output_stream(
             *config,
@@ -162,7 +184,19 @@ mod tests {
         assert_eq!(gain_for_volume(0), 0.0);
         assert_eq!(gain_for_volume(100), 1.0);
         assert_eq!(gain_for_volume(200), 1.0);
-        assert!((gain_for_volume(50) - 0.25).abs() < 1e-6);
+        assert!((gain_for_volume(50) - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn prepared_cue_starts_with_silence_and_keeps_its_level() {
+        let s = Sound {
+            sample_rate_hz: 48_000,
+            samples: vec![0.8; 480].into(),
+        };
+        let out = prepare(&s, 48_000, 0.5);
+        assert_eq!(out.len(), 2_880 + 480, "60 ms lead-in at 48 kHz");
+        assert!(out[..2_880].iter().all(|v| *v == 0.0));
+        assert!(out[2_880..].iter().all(|v| (*v - 0.4).abs() < 1e-6));
     }
 
     #[test]
@@ -177,6 +211,9 @@ mod tests {
             assert_eq!(s.sample_rate_hz, 44_100);
             assert!(s.duration() < Duration::from_millis(400), "{name} is short");
             assert!(s.samples.iter().all(|v| v.abs() <= 1.0));
+            // Loud enough to hear at the default volume (they were once mastered at 0.3).
+            let peak = s.samples.iter().fold(0.0_f32, |m, v| m.max(v.abs()));
+            assert!(peak > 0.8, "{name} peak {peak}");
         }
     }
 }
