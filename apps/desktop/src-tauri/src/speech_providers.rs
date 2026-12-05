@@ -403,11 +403,27 @@ pub fn delete(
 
 /// Makes `id` the provider used for dictation.
 pub fn select(conn: &Connection, settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
+    check_selectable(conn, id)?;
+    set_active(settings, id)
+}
+
+/// Like [`select`], for the app's shared database: the lock is held only for the
+/// check, because saving settings locks the same database again (deadlock otherwise).
+pub fn select_in(db: &Db, settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
+    check_selectable(&lock(db), id)?;
+    set_active(settings, id)
+}
+
+fn check_selectable(conn: &Connection, id: &str) -> Result<(), SayAIError> {
     let exists = id == WHISPER_PROVIDER_ID
         || providers::get(conn, id)?.is_some_and(|r| r.provider_type == "speech" && r.is_enabled);
     if !exists {
         return Err(invalid("that speech provider is not set up"));
     }
+    Ok(())
+}
+
+fn set_active(settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
     let mut next = settings.get();
     next.active_speech_provider_id = id.to_string();
     settings.replace(next)
@@ -539,7 +555,7 @@ pub async fn select_speech_provider(
     settings: State<'_, SettingsState>,
     id: String,
 ) -> Result<(), SayAIError> {
-    select(&lock(&db), &settings, &id)
+    select_in(&db, &settings, &id)
 }
 
 #[cfg(test)]
