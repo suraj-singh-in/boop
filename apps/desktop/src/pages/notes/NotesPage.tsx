@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatRelativeDate } from "@/lib/format/date";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { createNote, listNotes } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
@@ -18,6 +18,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/pages/history/historyView";
 /** S9 — notes, newest first, with search. */
 export function NotesPage() {
   const t = useT();
+  const lang = useLanguage();
   const navigate = useNavigate();
   const now = useMemo(() => new Date(), []);
   const [query, setQuery] = useState("");
@@ -80,7 +81,7 @@ export function NotesPage() {
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate font-medium text-text">{n.title}</span>
                 <span className="shrink-0 text-xs text-text-muted">
-                  {formatRelativeDate(n.updatedAt, now)}
+                  {formatRelativeDate(n.updatedAt, now, lang)}
                 </span>
               </span>
               <span className="line-clamp-1 text-sm text-text-secondary">

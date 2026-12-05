@@ -6,17 +6,16 @@ import { FileAudio } from "lucide-react";
 import { toast } from "@/components/toast/toastStore";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { useT } from "@/i18n";
 import { cancelImport, importAudio } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
 
-const AUDIO_FILTER = {
-  name: "Audio",
-  extensions: ["wav", "mp3", "m4a", "aac", "mp4", "ogg", "oga", "flac"],
-};
+const AUDIO_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "mp4", "ogg", "oga", "flac"];
 
 /** "Import audio…" (T-106): pick a file, transcribe it into a new note, open the note. */
 export function ImportAudioButton() {
+  const t = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -29,14 +28,18 @@ export function ImportAudioButton() {
   }, [busy]);
 
   const start = async () => {
-    const picked = await open({ multiple: false, directory: false, filters: [AUDIO_FILTER] });
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: t("importAudio.filterName"), extensions: AUDIO_EXTENSIONS }],
+    });
     if (typeof picked !== "string") return;
     setBusy(true);
     setProgress(null);
     try {
       const noteId = await importAudio(picked);
       await qc.invalidateQueries();
-      toast.success("Audio imported into a new note.");
+      toast.success(t("importAudio.imported"));
       void navigate(`/notes/${noteId}`);
     } catch (e) {
       toast.error(errorMessage(e));
@@ -53,7 +56,7 @@ export function ImportAudioButton() {
         icon={<FileAudio className="h-4 w-4" />}
         onClick={() => void start()}
       >
-        Import audio…
+        {t("importAudio.button")}
       </Button>
     );
   }
@@ -61,11 +64,13 @@ export function ImportAudioButton() {
   return (
     <div className="flex items-center gap-3" role="status">
       <span className="text-sm text-text-secondary">
-        {progress ? `Transcribing ${progress.done} of ${progress.total}…` : "Reading the file…"}
+        {progress
+          ? t("importAudio.transcribing", { done: progress.done, total: progress.total })
+          : t("importAudio.reading")}
       </span>
-      <ProgressBar label="Import progress" value={pct} className="w-32" />
+      <ProgressBar label={t("importAudio.progress")} value={pct} className="w-32" />
       <Button variant="ghost" size="sm" onClick={() => void cancelImport()}>
-        Cancel
+        {t("common.cancel")}
       </Button>
     </div>
   );

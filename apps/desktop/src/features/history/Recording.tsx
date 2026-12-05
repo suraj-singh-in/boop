@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n";
 import { getSessionAudio } from "@/lib/ipc/commands";
 
 /** Plays a session's kept recording (T-105). Renders nothing when none was kept. */
 export function Recording({ sessionId }: { sessionId: string }) {
+  const t = useT();
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export function Recording({ sessionId }: { sessionId: string }) {
   return (
     <section aria-labelledby="recording-title" className="mt-6">
       <h2 id="recording-title" className="mb-2 text-sm font-medium text-text">
-        Recording
+        {t("recording.title")}
       </h2>
       <audio controls src={url} className="w-full" aria-labelledby="recording-title" />
     </section>

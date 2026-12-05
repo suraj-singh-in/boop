@@ -2,6 +2,8 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { cancelTextAction, runTextAction, type RunTextActionArgs } from "@/lib/ipc/commands";
 import { SayAIErrorException } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
+import { translate } from "@/i18n";
+import { useAppStore } from "@/app/store";
 import type { SayAIError } from "@/lib/ipc/generated/SayAIError";
 import { applyRunEvent, type RunEvent, type RunMap, type RunState } from "./aiRun";
 
@@ -20,7 +22,8 @@ function toError(e: unknown): SayAIError {
   if (e instanceof SayAIErrorException) return e.error;
   return {
     code: "INTERNAL",
-    message: e instanceof Error ? e.message : "Something went wrong.",
+    message:
+      e instanceof Error ? e.message : translate(useAppStore.getState().language, "errors.generic"),
     retryable: false,
     details: {},
   };

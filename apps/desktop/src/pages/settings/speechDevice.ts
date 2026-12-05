@@ -1,7 +1,9 @@
+import { translate, type Language } from "@/i18n";
 import type { ComputeDevice } from "@/lib/ipc/generated/ComputeDevice";
 import type { GpuDevice } from "@/lib/ipc/generated/GpuDevice";
 
-export const PROCESSOR_HINT = "Changing this reloads the speech model.";
+/** English hint (tests); the page reads `settings.speech.processorHint`. */
+export const PROCESSOR_HINT = translate("en", "settings.speech.processorHint");
 
 const AUTO = "auto";
 const CPU = "cpu";
@@ -37,10 +39,14 @@ export interface ProcessorOption {
  * "Graphics card N (not found)") so the Select never shows a wrong value; the engine
  * falls back to automatic for it.
  */
-export function processorOptions(gpus: GpuDevice[], current: ComputeDevice): ProcessorOption[] {
+export function processorOptions(
+  gpus: GpuDevice[],
+  current: ComputeDevice,
+  lang: Language = "en",
+): ProcessorOption[] {
   const options: ProcessorOption[] = [
-    { value: AUTO, label: "Automatic (recommended)" },
-    { value: CPU, label: "CPU only" },
+    { value: AUTO, label: translate(lang, "settings.speech.processorAuto") },
+    { value: CPU, label: translate(lang, "settings.speech.processorCpu") },
     ...gpus.map((g) => ({
       value: deviceToValue({ kind: "gpu", index: g.index }),
       label: gpuLabel(g),
@@ -49,7 +55,7 @@ export function processorOptions(gpus: GpuDevice[], current: ComputeDevice): Pro
   if (current.kind === "gpu" && !gpus.some((g) => g.index === current.index)) {
     options.push({
       value: deviceToValue(current),
-      label: `Graphics card ${current.index + 1} (not found)`,
+      label: translate(lang, "settings.speech.processorMissing", { n: current.index + 1 }),
     });
   }
   return options;

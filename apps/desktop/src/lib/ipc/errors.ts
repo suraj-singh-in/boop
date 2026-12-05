@@ -1,3 +1,5 @@
+import { useAppStore } from "@/app/store";
+import { translate } from "@/i18n";
 import { copyFor } from "@/lib/errors";
 import type { SayAIError } from "@/lib/ipc/generated/SayAIError";
 
@@ -39,5 +41,7 @@ export function toSayAIError(e: unknown): SayAIError {
  * (lib/errors.ts), else the error's own message. */
 export function errorMessage(e: unknown): string {
   if (e instanceof SayAIErrorException) return copyFor(e.error);
-  return e instanceof Error && e.message.length > 0 ? e.message : "Something went wrong.";
+  return e instanceof Error && e.message.length > 0
+    ? e.message
+    : translate(useAppStore.getState().language, "errors.generic");
 }

@@ -1,4 +1,5 @@
 /** Custom words (T-101): parse, merge and validate the vocabulary list. */
+import { translate, type Language } from "@/i18n";
 
 export const MAX_WORDS = 200;
 export const MAX_WORD_LENGTH = 48;
@@ -19,7 +20,11 @@ export interface MergeResult {
 }
 
 /** Adds `incoming` to `current`: skips duplicates (case-insensitive), too-long words and overflow. */
-export function mergeWords(current: string[], incoming: string[]): MergeResult {
+export function mergeWords(
+  current: string[],
+  incoming: string[],
+  lang: Language = "en",
+): MergeResult {
   const words = [...current];
   const seen = new Set(current.map((w) => w.toLowerCase()));
   let added = 0;
@@ -42,9 +47,13 @@ export function mergeWords(current: string[], incoming: string[]): MergeResult {
   }
   let error: string | null = null;
   if (tooLong > 0) {
-    error = `Words can be at most ${MAX_WORD_LENGTH} characters. ${tooLong === 1 ? "One was" : `${tooLong} were`} skipped.`;
+    const skipped =
+      tooLong === 1
+        ? translate(lang, "settings.speech.skippedOne")
+        : translate(lang, "settings.speech.skippedMany", { count: tooLong });
+    error = translate(lang, "settings.speech.wordsTooLong", { max: MAX_WORD_LENGTH, skipped });
   } else if (overflow) {
-    error = `You can keep up to ${MAX_WORDS} custom words. Remove some to add more.`;
+    error = translate(lang, "settings.speech.wordsOverflow", { max: MAX_WORDS });
   }
   return { words, added, error };
 }

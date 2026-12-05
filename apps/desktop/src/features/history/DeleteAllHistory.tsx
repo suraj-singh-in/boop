@@ -5,6 +5,7 @@ import { toast } from "@/components/toast/toastStore";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
+import { useT } from "@/i18n";
 import { deleteAllHistory } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 
@@ -13,6 +14,7 @@ export const DELETE_ALL_WORD = "DELETE";
 
 /** "Delete all history…" button with the typed-confirmation dialog (D2). History and Privacy. */
 export function DeleteAllHistory() {
+  const t = useT();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState("");
@@ -26,23 +28,23 @@ export function DeleteAllHistory() {
       close();
       void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
       void queryClient.invalidateQueries({ queryKey: USAGE_STATS_KEY });
-      toast.success(n === 1 ? "Deleted 1 item." : `Deleted ${n} items.`);
+      toast.success(n === 1 ? t("deleteAll.deletedOne") : t("deleteAll.deletedMany", { n }));
     },
   });
   return (
     <>
       <Button variant="ghost" onClick={() => setOpen(true)}>
-        Delete all history…
+        {t("deleteAll.button")}
       </Button>
       <Dialog
         open={open}
         onOpenChange={(o) => (o ? setOpen(true) : close())}
-        title="Delete all history?"
-        description="Every dictation and note recording is removed from this computer. Your typed notes are kept. This can't be undone."
+        title={t("deleteAll.title")}
+        description={t("deleteAll.description")}
         footer={
           <>
             <Button variant="ghost" onClick={close}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
@@ -50,13 +52,13 @@ export function DeleteAllHistory() {
               loading={removeAll.isPending}
               onClick={() => removeAll.mutate()}
             >
-              Delete all
+              {t("deleteAll.confirm")}
             </Button>
           </>
         }
       >
         <Input
-          label={`Type ${DELETE_ALL_WORD} to confirm`}
+          label={t("deleteAll.typeToConfirm", { word: DELETE_ALL_WORD })}
           value={word}
           onChange={(e) => setWord(e.target.value)}
           autoComplete="off"

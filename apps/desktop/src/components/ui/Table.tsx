@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { useT } from "@/i18n";
 import { cx } from "./cx";
 import { FOCUS_RING } from "./fieldStyles";
 import { sortRows, type SortDirection } from "./sortRows";
@@ -38,11 +39,12 @@ export function Table<T>({
   rows,
   rowKey,
   caption,
-  emptyMessage = "Nothing here yet.",
+  emptyMessage,
   initialSort,
   onRowClick,
   maxHeight = 480,
 }: TableProps<T>) {
+  const t = useT();
   const [sort, setSort] = useState(initialSort ?? null);
   const sorted = useMemo(() => {
     const col = columns.find((c) => c.id === sort?.columnId);
@@ -132,7 +134,7 @@ export function Table<T>({
           {sorted.length === 0 && (
             <tr>
               <td colSpan={columns.length} className="px-3 py-6 text-center text-text-muted">
-                {emptyMessage}
+                {emptyMessage ?? t("components.tableEmpty")}
               </td>
             </tr>
           )}

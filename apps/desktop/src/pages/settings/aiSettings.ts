@@ -1,3 +1,4 @@
+import { translate, type Language } from "@/i18n";
 import type { AiProviderInfo, AiProviderInput } from "@/lib/ipc/commands";
 
 export interface AiForm {
@@ -34,13 +35,15 @@ export function aiFormFrom(p: AiProviderInfo): AiForm {
   };
 }
 
-export function aiFormError(f: AiForm): string | null {
-  if (!f.cleanupModel.trim() || !f.generalModel.trim()) return "Choose both models.";
+export function aiFormError(f: AiForm, lang: Language = "en"): string | null {
+  if (!f.cleanupModel.trim() || !f.generalModel.trim()) {
+    return translate(lang, "settings.ai.formModelsRequired");
+  }
   if (f.kind === "openai_compatible_chat" && !/^https?:\/\/\S+$/i.test(f.baseUrl.trim())) {
-    return "Enter Ollama's address, e.g. http://127.0.0.1:11434/v1.";
+    return translate(lang, "settings.ai.formAddressRequired");
   }
   if (f.kind === "anthropic" && !f.id && !f.apiKey.trim()) {
-    return "Paste your Claude API key.";
+    return translate(lang, "settings.ai.formKeyRequired");
   }
   return null;
 }
@@ -59,8 +62,14 @@ export function toAiInput(f: AiForm): AiProviderInput {
 }
 
 /** UI_SPEC S15: warn when polish would send dictations online (or can't run). */
-export function polishWarning(p: AiProviderInfo | undefined, localOnly: boolean): string | null {
+export function polishWarning(
+  p: AiProviderInfo | undefined,
+  localOnly: boolean,
+  lang: Language = "en",
+): string | null {
   if (!p || p.location !== "cloud") return null;
-  if (localOnly) return "Local-only is on, so Auto-polish with an online provider is skipped.";
-  return `Your transcripts will be sent to ${p.kind === "anthropic" ? "Anthropic" : p.displayName} before insertion.`;
+  if (localOnly) return translate(lang, "settings.ai.polishLocalOnly");
+  return translate(lang, "settings.ai.polishSent", {
+    name: p.kind === "anthropic" ? "Anthropic" : p.displayName,
+  });
 }

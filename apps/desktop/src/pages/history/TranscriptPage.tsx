@@ -16,6 +16,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useLanguage, useT } from "@/i18n";
 import { formatRelativeDate } from "@/lib/format/date";
 import {
   deleteTranscript,
@@ -28,8 +29,8 @@ import { errorMessage } from "@/lib/ipc/errors";
 import { displayText, shortDuration } from "./historyView";
 import {
   durationFromSegments,
-  EXPORT_FORMATS,
   exportFileName,
+  exportFormats,
   segmentTime,
   versions,
   type VersionKey,
@@ -37,6 +38,8 @@ import {
 
 /** S8 — read, edit, export or delete one transcript. */
 export function TranscriptPage() {
+  const t = useT();
+  const lang = useLanguage();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -48,8 +51,8 @@ export function TranscriptPage() {
   const draftKey = `${id}|${current}`;
   const [draftState, setDraftState] = useState<{ key: string; text: string } | null>(null);
   const draft = draftState?.key === draftKey ? draftState.text : null;
-  const setDraft = (t: string | null) =>
-    setDraftState(t === null ? null : { key: draftKey, text: t });
+  const setDraft = (value: string | null) =>
+    setDraftState(value === null ? null : { key: draftKey, text: value });
   const [view, setView] = useState<VersionKey>("current");
   const [format, setFormat] = useState<TranscriptExportFormat>("txt");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -66,7 +69,7 @@ export function TranscriptPage() {
     mutationFn: (edited: string | null) => updateTranscriptText(id, edited),
     onSuccess: () => {
       invalidate();
-      toast.success("Saved.");
+      toast.success(t("transcript.saved"));
     },
   });
   const remove = useMutation({
@@ -74,7 +77,7 @@ export function TranscriptPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: HISTORY_KEY });
       void queryClient.invalidateQueries({ queryKey: USAGE_STATS_KEY });
-      toast.success("Deleted.");
+      toast.success(t("transcript.deleted"));
       void navigate("/history");
     },
   });
@@ -88,20 +91,20 @@ export function TranscriptPage() {
       return exportTranscript(id, format, path);
     },
     onSuccess: (written) => {
-      if (written) toast.success(`Exported to ${written}`);
+      if (written) toast.success(t("transcript.exportedTo", { path: written }));
     },
   });
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Copied.");
+      toast.success(t("transcript.copied"));
     } catch (e) {
-      toast.error(`Couldn't copy: ${errorMessage(e)}`);
+      toast.error(t("transcript.copyFailed", { error: errorMessage(e) }));
     }
   };
 
-  const back = <BackLink to="/history" label="History" />;
+  const back = <BackLink to="/history" label={t("nav.history")} />;
 
   if (doc.isPending) {
     return (
@@ -120,11 +123,11 @@ export function TranscriptPage() {
         {back}
         <EmptyState
           icon={<CircleAlert />}
-          title="Couldn't open this transcript"
+          title={t("transcript.openError")}
           description={errorMessage(doc.error)}
           action={
             <Button variant="secondary" onClick={() => void doc.refetch()}>
-              Try again
+              {t("common.tryAgain")}
             </Button>
           }
         />
@@ -133,7 +136,7 @@ export function TranscriptPage() {
   }
 
   const d = doc.data;
-  const all = versions(d, current);
+  const all = versions(d, current, lang);
   const shown = all.find((v) => v.key === view) ?? all[0];
   const duration = durationFromSegments(d.segments);
   const segments = [...d.segments].sort((a, b) => a.sequence - b.sequence);
@@ -142,8 +145,8 @@ export function TranscriptPage() {
     <>
       {back}
       <PageHeader
-        title="Transcript"
-        description={formatRelativeDate(d.createdAt, now)}
+        title={t("transcript.title")}
+        description={formatRelativeDate(d.createdAt, now, lang)}
         actions={
           <>
             <Button
@@ -151,14 +154,14 @@ export function TranscriptPage() {
               icon={<Copy className="h-4 w-4" />}
               onClick={() => void copy()}
             >
-              Copy
+              {t("transcript.copy")}
             </Button>
             <Button
               variant="ghost"
               icon={<Trash2 className="h-4 w-4" />}
               onClick={() => setConfirmDelete(true)}
             >
-              Delete
+              {t("transcript.delete")}
             </Button>
           </>
         }
@@ -166,7 +169,7 @@ export function TranscriptPage() {
 
       <div
         role="radiogroup"
-        aria-label="Version"
+        aria-label={t("transcript.version")}
         className="mb-2 inline-flex rounded-nav border border-border p-0.5"
       >
         {all.map((v) => (
@@ -189,7 +192,7 @@ export function TranscriptPage() {
       {shown?.key === "current" ? (
         <>
           <label htmlFor="transcript-text" className="sr-only">
-            Transcript text
+            {t("transcript.textLabel")}
           </label>
           <textarea
             id="transcript-text"
@@ -204,11 +207,11 @@ export function TranscriptPage() {
               loading={saveText.isPending}
               onClick={() => saveText.mutate(text)}
             >
-              Save
+              {t("transcript.save")}
             </Button>
             {dirty && (
               <Button variant="ghost" onClick={() => setDraft(null)}>
-                Discard changes
+                {t("transcript.discard")}
               </Button>
             )}
             {!dirty && d.editedText?.trim() && (
@@ -217,7 +220,7 @@ export function TranscriptPage() {
                 loading={saveText.isPending}
                 onClick={() => saveText.mutate(null)}
               >
-                Restore original
+                {t("transcript.restore")}
               </Button>
             )}
             {saveText.isError && (
@@ -232,36 +235,36 @@ export function TranscriptPage() {
           data-testid="version-text"
           className="whitespace-pre-wrap rounded-nav border border-border bg-surface-muted px-3 py-2 text-base text-text"
         >
-          {shown?.text || "(empty)"}
+          {shown?.text || t("common.emptyText")}
         </p>
       )}
 
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-        <dt className="text-text-muted">Provider</dt>
+        <dt className="text-text-muted">{t("transcript.provider")}</dt>
         <dd className="flex items-center gap-2">
           {d.providerId}
           {d.processingLocation === "cloud" ? (
-            <Badge variant="cloud" provider="online" />
+            <Badge variant="cloud" provider={t("transcript.online")} />
           ) : (
             <Badge variant="local" />
           )}
         </dd>
-        <dt className="text-text-muted">Model</dt>
+        <dt className="text-text-muted">{t("transcript.model")}</dt>
         <dd>{d.modelId ?? "—"}</dd>
-        <dt className="text-text-muted">Language</dt>
+        <dt className="text-text-muted">{t("transcript.language")}</dt>
         <dd>{d.language ?? "—"}</dd>
-        <dt className="text-text-muted">Length</dt>
+        <dt className="text-text-muted">{t("transcript.length")}</dt>
         <dd>{duration === undefined ? "—" : shortDuration(duration)}</dd>
-        <dt className="text-text-muted">Created</dt>
+        <dt className="text-text-muted">{t("transcript.created")}</dt>
         <dd>{new Date(d.createdAt).toLocaleString()}</dd>
       </dl>
 
       <div className="mt-6 flex flex-wrap items-end gap-2">
         <Select
-          label="Export as"
+          label={t("transcript.exportAs")}
           value={format}
           onChange={(e) => setFormat(e.target.value as TranscriptExportFormat)}
-          options={EXPORT_FORMATS}
+          options={exportFormats(lang)}
         />
         <Button
           variant="secondary"
@@ -269,7 +272,7 @@ export function TranscriptPage() {
           loading={doExport.isPending}
           onClick={() => doExport.mutate()}
         >
-          Export…
+          {t("transcript.exportButton")}
         </Button>
         {doExport.isError && (
           <p role="alert" className="text-sm text-danger">
@@ -297,7 +300,9 @@ export function TranscriptPage() {
             onClick={() => setShowSegments((s) => !s)}
             className="text-sm font-medium text-text-secondary hover:text-text"
           >
-            {showSegments ? "Hide" : "Show"} segments ({segments.length})
+            {showSegments
+              ? t("transcript.hideSegments", { count: segments.length })
+              : t("transcript.showSegments", { count: segments.length })}
           </button>
           {showSegments && (
             <ol id="segments" className="mt-2 flex flex-col gap-1 text-sm">
@@ -317,15 +322,15 @@ export function TranscriptPage() {
       <Dialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Delete this dictation?"
-        description="It is removed from this computer and can't be recovered."
+        title={t("transcript.deleteTitle")}
+        description={t("transcript.deleteBody")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
-              Delete
+              {t("transcript.delete")}
             </Button>
           </>
         }

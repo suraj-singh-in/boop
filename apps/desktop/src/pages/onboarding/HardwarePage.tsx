@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -33,18 +33,23 @@ const ICONS: Record<HardwareCardView["id"], ReactNode> = {
 };
 
 function FactLine({ row }: { row: FactRow }) {
+  const t = useT();
   const known = row.value !== null;
   return (
     <div className="flex items-start justify-between gap-3 py-1">
       <dt className="shrink-0 text-sm text-text-muted">{row.label}</dt>
       <dd className="flex min-w-0 items-center gap-1 text-right text-sm text-text">
         <span className={known ? "truncate" : "text-text-muted"} title={row.value ?? undefined}>
-          {row.value ?? "Couldn't detect"}
+          {row.value ?? t("onboarding.hw.cantDetect")}
         </span>
-        <Tooltip content={known ? `How we know: ${row.note}` : row.note}>
+        <Tooltip content={known ? t("onboarding.hw.howWeKnow", { note: row.note }) : row.note}>
           <button
             type="button"
-            aria-label={known ? `How we know ${row.label}` : `Why ${row.label} is unknown`}
+            aria-label={
+              known
+                ? t("onboarding.hw.howWeKnowLabel", { label: row.label })
+                : t("onboarding.hw.whyUnknown", { label: row.label })
+            }
             className="inline-flex shrink-0 rounded-sm text-icon focus-visible:outline-2 focus-visible:outline-primary"
           >
             <Info aria-hidden="true" className="h-3.5 w-3.5" />
@@ -80,6 +85,7 @@ function HardwareCard({ card }: { card: HardwareCardView }) {
 export function HardwarePage() {
   const navigate = useNavigate();
   const t = useT();
+  const lang = useLanguage();
   const queryClient = useQueryClient();
   const profile = useQuery({ queryKey: HARDWARE_QUERY_KEY, queryFn: getHardwareProfile });
   const rescan = useMutation({
@@ -112,7 +118,7 @@ export function HardwarePage() {
   } else {
     body = (
       <div className="grid gap-3 sm:grid-cols-2">
-        {hardwareCards(profile.data).map((c) => (
+        {hardwareCards(profile.data, lang).map((c) => (
           <HardwareCard key={c.id} card={c} />
         ))}
       </div>

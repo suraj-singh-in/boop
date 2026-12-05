@@ -1,3 +1,4 @@
+import { translate, type Language } from "@/i18n";
 import type { TranscriptExportFormat } from "@/lib/ipc/commands";
 import type { TranscriptDocument } from "@/lib/ipc/generated/TranscriptDocument";
 import type { TranscriptSegment } from "@/lib/ipc/generated/TranscriptSegment";
@@ -11,13 +12,28 @@ export interface Version {
 }
 
 /** Versions the user can view. "Current" is the editable one (edit → polished → normalised). */
-export function versions(doc: TranscriptDocument, current: string): Version[] {
+export function versions(
+  doc: TranscriptDocument,
+  current: string,
+  lang: Language = "en",
+): Version[] {
   const out: Version[] = [
-    { key: "current", label: doc.editedText?.trim() ? "Edited" : "Current", text: current },
-    { key: "raw", label: "Raw", text: doc.rawText },
+    {
+      key: "current",
+      label: translate(
+        lang,
+        doc.editedText?.trim() ? "transcript.versionEdited" : "transcript.versionCurrent",
+      ),
+      text: current,
+    },
+    { key: "raw", label: translate(lang, "transcript.versionRaw"), text: doc.rawText },
   ];
   if (doc.polishedText?.trim())
-    out.push({ key: "polished", label: "Polished", text: doc.polishedText });
+    out.push({
+      key: "polished",
+      label: translate(lang, "transcript.versionPolished"),
+      text: doc.polishedText,
+    });
   return out;
 }
 
@@ -41,12 +57,19 @@ export function segmentTime(ms: number | undefined): string {
   return `${m}:${String(s).padStart(2, "0")}.${tenth}`;
 }
 
-export const EXPORT_FORMATS: Array<{ value: TranscriptExportFormat; label: string }> = [
-  { value: "txt", label: "Text (.txt)" },
-  { value: "md", label: "Markdown (.md)" },
-  { value: "json", label: "JSON (.json)" },
-  { value: "srt", label: "Subtitles (.srt)" },
-];
+/** Export format choices, labelled in `lang`. */
+export function exportFormats(
+  lang: Language = "en",
+): Array<{ value: TranscriptExportFormat; label: string }> {
+  return [
+    { value: "txt", label: translate(lang, "transcript.formatTxt") },
+    { value: "md", label: translate(lang, "transcript.formatMd") },
+    { value: "json", label: translate(lang, "transcript.formatJson") },
+    { value: "srt", label: translate(lang, "transcript.formatSrt") },
+  ];
+}
+
+export const EXPORT_FORMATS = exportFormats("en");
 
 /** Default file name for the save dialog: first words of the text, safe for Windows. */
 export function exportFileName(text: string, format: TranscriptExportFormat): string {

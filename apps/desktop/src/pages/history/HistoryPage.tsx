@@ -24,7 +24,7 @@ import {
   searchHistory,
   type HistoryEntry,
 } from "@/lib/ipc/commands";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
@@ -63,6 +63,7 @@ function Snippet({ text }: { text: string }) {
 /** S7 — search, filter and manage dictation and note history. */
 export function HistoryPage() {
   const t = useT();
+  const lang = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
@@ -120,7 +121,7 @@ export function HistoryPage() {
       header: t("history.colWhen"),
       cell: (e) => (
         <span className="whitespace-nowrap text-text-secondary">
-          {e.startedAt ? formatRelativeDate(e.startedAt, now) : ""}
+          {e.startedAt ? formatRelativeDate(e.startedAt, now, lang) : ""}
         </span>
       ),
       sortValue: (e) => e.startedAt ?? "",
@@ -151,7 +152,9 @@ export function HistoryPage() {
       header: t("history.colActions"),
       cell: (e) => {
         // Screen readers need to know which row a button acts on.
-        const when = e.startedAt ? formatRelativeDate(e.startedAt, now) : t("history.unknownTime");
+        const when = e.startedAt
+          ? formatRelativeDate(e.startedAt, now, lang)
+          : t("history.unknownTime");
         const which = t("history.rowDescription", {
           when,
           snippet: rowSnippet(e.snippet),

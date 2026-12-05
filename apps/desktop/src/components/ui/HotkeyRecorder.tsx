@@ -1,4 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from "react";
+import { useT } from "@/i18n";
 import { Button } from "./Button";
 import { cx } from "./cx";
 import { FOCUS_RING } from "./fieldStyles";
@@ -26,6 +27,7 @@ export function HotkeyRecorder({
   label,
   disabled = false,
 }: HotkeyRecorderProps) {
+  const t = useT();
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const pendingHold = useRef<string | null>(null);
@@ -82,7 +84,7 @@ export function HotkeyRecorder({
           <div
             role="textbox"
             tabIndex={0}
-            aria-label={`${label}: press the new shortcut, Esc to cancel`}
+            aria-label={t("components.hotkeyRecording", { label })}
             aria-describedby={message ? messageId : undefined}
             ref={(el) => el?.focus()}
             onKeyDown={onKeyDown}
@@ -93,7 +95,7 @@ export function HotkeyRecorder({
               FOCUS_RING,
             )}
           >
-            Press keys…
+            {t("components.pressKeys")}
           </div>
         ) : (
           <span data-testid="hotkey-value">
@@ -105,13 +107,13 @@ export function HotkeyRecorder({
             variant="secondary"
             size="sm"
             disabled={disabled}
-            aria-label={`Change ${label}`}
+            aria-label={t("components.changeLabel", { label })}
             onClick={() => {
               setMessage(null);
               setRecording(true);
             }}
           >
-            Change
+            {t("components.change")}
           </Button>
         )}
       </div>

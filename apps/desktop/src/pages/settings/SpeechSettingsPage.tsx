@@ -23,19 +23,21 @@ import {
   testSpeechProvider,
   type SpeechProviderInfo,
 } from "@/lib/ipc/commands";
+import { useLanguage, useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import { mergeWords, parseWords, removeWord } from "./customWords";
 import { SettingsTabs } from "./SettingsTabs";
-import { deviceToValue, PROCESSOR_HINT, processorOptions, valueToDevice } from "./speechDevice";
+import { deviceToValue, processorOptions, valueToDevice } from "./speechDevice";
 import {
   emptyForm,
   formError,
   formFrom,
   hostOf,
   presetInfo,
+  presetLabel,
   PRESETS,
   providerStatus,
-  STATUS_LABEL,
+  statusLabel,
   toInput,
   type PresetId,
   type ProviderForm,
@@ -44,6 +46,8 @@ import { useSettings } from "./useSettings";
 
 /** Custom words (T-101): names and terms the local Whisper model should spell right. */
 function CustomWords() {
+  const t = useT();
+  const lang = useLanguage();
   const { query, save } = useSettings();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +65,7 @@ function CustomWords() {
   const addText = (text: string): boolean => {
     const incoming = parseWords(text);
     if (incoming.length === 0) return true;
-    const result = mergeWords(words, incoming);
+    const result = mergeWords(words, incoming, lang);
     setError(result.error);
     if (result.added > 0) write(result.words);
     return result.error === null;
@@ -70,16 +74,16 @@ function CustomWords() {
   return (
     <section aria-labelledby="custom-words-title" className="mt-8">
       <h2 id="custom-words-title" className="text-lg font-semibold text-text">
-        Custom words
+        {t("settings.speech.customWordsTitle")}
       </h2>
       <div className="mt-3 flex items-start gap-2">
         <Input
-          label="Add custom words"
+          label={t("settings.speech.customWordsLabel")}
           wrapperClassName="flex-1"
           value={draft}
           error={error ?? undefined}
-          hint="Names and terms SayAI should spell right, like product names or colleagues. Works with local Whisper models."
-          placeholder="SayAI, Kubernetes, Priya"
+          hint={t("settings.speech.customWordsHint")}
+          placeholder={t("settings.speech.customWordsPlaceholder")}
           onChange={(e) => {
             setDraft(e.target.value);
             setError(null);
@@ -104,11 +108,14 @@ function CustomWords() {
             if (addText(draft)) setDraft("");
           }}
         >
-          Add
+          {t("settings.speech.customWordsAdd")}
         </Button>
       </div>
       {words.length > 0 && (
-        <ul aria-label="Custom words" className="mt-3 flex flex-wrap gap-2">
+        <ul
+          aria-label={t("settings.speech.customWordsTitle")}
+          className="mt-3 flex flex-wrap gap-2"
+        >
           {words.map((w) => (
             <li
               key={w}
@@ -117,7 +124,7 @@ function CustomWords() {
               {w}
               <button
                 type="button"
-                aria-label={`Remove ${w}`}
+                aria-label={t("settings.speech.removeWord", { word: w })}
                 onClick={() => write(removeWord(words, w))}
                 className="press inline-flex h-5 w-5 items-center justify-center rounded-pill text-text-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary"
               >
@@ -133,6 +140,8 @@ function CustomWords() {
 
 /** Processor (T-109): automatic, CPU only, or a specific graphics card for local Whisper. */
 function Processor() {
+  const t = useT();
+  const lang = useLanguage();
   const { query, save } = useSettings();
   const gpus = useQuery({ queryKey: GPUS_KEY, queryFn: listGpus, staleTime: Infinity });
   if (!query.data) return null;
@@ -141,15 +150,15 @@ function Processor() {
   return (
     <section aria-labelledby="processor-title" className="mt-8">
       <h2 id="processor-title" className="text-lg font-semibold text-text">
-        Local Whisper
+        {t("settings.speech.localWhisper")}
       </h2>
       <div className="mt-3 max-w-md">
         <Select
-          label="Processor"
-          hint={PROCESSOR_HINT}
+          label={t("settings.speech.processor")}
+          hint={t("settings.speech.processorHint")}
           value={deviceToValue(current)}
           disabled={save.isPending}
-          options={processorOptions(gpus.data ?? [], current)}
+          options={processorOptions(gpus.data ?? [], current, lang)}
           onChange={(e) =>
             save.mutate(
               {
@@ -167,6 +176,8 @@ function Processor() {
 
 /** S14 — local Whisper and online providers: add, edit, test, confirm (D1), set default. */
 export function SpeechSettingsPage() {
+  const t = useT();
+  const lang = useLanguage();
   const queryClient = useQueryClient();
   const providers = useQuery({ queryKey: SPEECH_PROVIDERS_KEY, queryFn: listSpeechProviders });
   const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
@@ -188,7 +199,7 @@ export function SpeechSettingsPage() {
     onSuccess: (saved) => {
       setForm(null);
       refresh();
-      toast.success("Provider saved.");
+      toast.success(t("settings.speech.saved"));
       if (!saved.disclosureAccepted) setDisclose({ p: saved, thenSelect: false });
     },
   });
@@ -196,7 +207,7 @@ export function SpeechSettingsPage() {
     mutationFn: (id: string) => selectSpeechProvider(id),
     onSuccess: () => {
       refresh();
-      toast.success("Default speech provider changed.");
+      toast.success(t("settings.speech.defaultChanged"));
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -210,15 +221,15 @@ export function SpeechSettingsPage() {
   });
   const test = useMutation({
     mutationFn: (id: string) => testSpeechProvider(id),
-    onSuccess: () => toast.success("Connection works."),
-    onError: (e) => toast.error(`Test failed: ${errorMessage(e)}`),
+    onSuccess: () => toast.success(t("settings.speech.connectionWorks")),
+    onError: (e) => toast.error(t("settings.speech.testFailed", { error: errorMessage(e) })),
   });
   const remove = useMutation({
     mutationFn: (id: string) => deleteSpeechProvider(id),
     onSuccess: () => {
       setToDelete(null);
       refresh();
-      toast.success("Provider removed. Its key was deleted from this computer.");
+      toast.success(t("settings.speech.removed"));
     },
   });
 
@@ -244,11 +255,11 @@ export function SpeechSettingsPage() {
     list = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't load providers"
+        title={t("settings.speech.loadError")}
         description={errorMessage(providers.error)}
         action={
           <Button variant="secondary" onClick={() => void providers.refetch()}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
@@ -269,21 +280,23 @@ export function SpeechSettingsPage() {
                 <p className="flex flex-wrap items-center gap-2 font-medium text-text">
                   {p.displayName}
                   {cloud ? (
-                    <Badge variant="cloud" provider={presetInfo(p.preset).label} />
+                    <Badge variant="cloud" provider={presetLabel(p.preset, lang)} />
                   ) : (
                     <Badge variant="local" />
                   )}
-                  {p.isActive && <Badge variant="success">Default</Badge>}
+                  {p.isActive && (
+                    <Badge variant="success">{t("settings.speech.defaultBadge")}</Badge>
+                  )}
                 </p>
                 <p className="text-sm text-text-muted">
                   {cloud
                     ? `${hostOf(p.baseUrl)} · ${p.model ?? ""}`
-                    : "On this computer, using the model chosen in Models"}
-                  {cloud && p.keyMask ? ` · key ${p.keyMask}` : ""}
+                    : t("settings.speech.thisComputer")}
+                  {cloud && p.keyMask ? t("settings.speech.keyMask", { mask: p.keyMask }) : ""}
                 </p>
               </div>
               <Badge variant={status === "ready" ? "neutral" : "warning"}>
-                {STATUS_LABEL[status]}
+                {statusLabel(status, lang)}
               </Badge>
               <div className="flex flex-wrap gap-1">
                 {!p.isActive && (
@@ -293,7 +306,7 @@ export function SpeechSettingsPage() {
                     disabled={(cloud && (localOnly || !p.hasKey)) || select.isPending}
                     onClick={() => makeDefault(p)}
                   >
-                    Set as default
+                    {t("settings.speech.setDefault")}
                   </Button>
                 )}
                 {cloud && (
@@ -305,7 +318,7 @@ export function SpeechSettingsPage() {
                       loading={test.isPending && test.variables === p.id}
                       onClick={() => test.mutate(p.id)}
                     >
-                      Test connection
+                      {t("settings.speech.testConnection")}
                     </Button>
                     <Button
                       variant="ghost"
@@ -315,18 +328,16 @@ export function SpeechSettingsPage() {
                         setForm(formFrom(p));
                       }}
                     >
-                      Edit
+                      {t("settings.speech.edit")}
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={p.isActive}
-                      title={
-                        p.isActive ? "Choose another default before deleting this one." : undefined
-                      }
+                      title={p.isActive ? t("settings.speech.deleteBlocked") : undefined}
                       onClick={() => setToDelete(p)}
                     >
-                      Delete
+                      {t("common.delete")}
                     </Button>
                   </>
                 )}
@@ -338,15 +349,15 @@ export function SpeechSettingsPage() {
     );
   }
 
-  const fe = form ? formError(form) : null;
+  const fe = form ? formError(form, lang) : null;
   const preset = form ? presetInfo(form.preset) : null;
 
   return (
     <>
       <SettingsTabs />
       <PageHeader
-        title="Speech providers"
-        description="On this computer or online."
+        title={t("settings.speech.title")}
+        description={t("settings.speech.description")}
         actions={
           <Button
             icon={<Plus className="h-4 w-4" />}
@@ -355,14 +366,13 @@ export function SpeechSettingsPage() {
               setForm(emptyForm());
             }}
           >
-            Add online provider
+            {t("settings.speech.addProvider")}
           </Button>
         }
       />
       {localOnly && (
         <p role="status" className="mb-4 rounded-card border border-warning p-3 text-sm text-text">
-          Local-only is on, so online providers can't be used or tested. Turn it off in Privacy to
-          use them.
+          {t("settings.speech.localOnlyNotice")}
         </p>
       )}
       {list}
@@ -372,12 +382,12 @@ export function SpeechSettingsPage() {
       <Dialog
         open={form !== null}
         onOpenChange={(open) => !open && setForm(null)}
-        title={form?.id ? "Edit online provider" : "Add online provider"}
-        description="Your key is stored in Windows Credential Manager, never in a file."
+        title={form?.id ? t("settings.speech.editTitle") : t("settings.speech.addTitle")}
+        description={t("settings.speech.keyNote")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setForm(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               loading={save.isPending}
@@ -386,7 +396,7 @@ export function SpeechSettingsPage() {
                 if (form && !fe) save.mutate(form);
               }}
             >
-              Save
+              {t("settings.speech.save")}
             </Button>
           </>
         }
@@ -394,18 +404,18 @@ export function SpeechSettingsPage() {
         {form && preset && (
           <div className="flex flex-col gap-3">
             <Select
-              label="Service"
+              label={t("settings.speech.service")}
               value={form.preset}
               onChange={(e) => changePreset(e.target.value as PresetId)}
-              options={PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+              options={PRESETS.map((p) => ({ value: p.id, label: presetLabel(p.id, lang) }))}
             />
             <Input
-              label="Name"
+              label={t("settings.speech.name")}
               value={form.displayName}
               onChange={(e) => setField("displayName", e.target.value)}
             />
             <Input
-              label="Base URL"
+              label={t("settings.speech.baseUrl")}
               mono
               value={form.baseUrl}
               readOnly={form.preset !== "custom"}
@@ -413,14 +423,14 @@ export function SpeechSettingsPage() {
               onChange={(e) => setField("baseUrl", e.target.value)}
             />
             <Input
-              label="Model"
+              label={t("settings.speech.model")}
               value={form.model}
               onChange={(e) => setField("model", e.target.value)}
             />
             <PasswordInput
-              label="API key"
+              label={t("settings.speech.apiKey")}
               value={form.apiKey}
-              hint={form.id ? "Leave empty to keep the saved key." : undefined}
+              hint={form.id ? t("settings.speech.keepKeyHint") : undefined}
               onChange={(e) => setField("apiKey", e.target.value)}
             />
             {showFormError && fe && (
@@ -440,12 +450,14 @@ export function SpeechSettingsPage() {
       <Dialog
         open={disclose !== null}
         onOpenChange={(open) => !open && setDisclose(null)}
-        title={`Send audio to ${disclose?.p.displayName ?? "this provider"}?`}
-        description="SayAI asks once per online provider."
+        title={t("settings.speech.discloseTitle", {
+          name: disclose?.p.displayName ?? t("settings.speech.thisProvider"),
+        })}
+        description={t("settings.speech.discloseDescription")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setDisclose(null)}>
-              Not now
+              {t("settings.speech.notNow")}
             </Button>
             <Button
               loading={accept.isPending}
@@ -453,22 +465,22 @@ export function SpeechSettingsPage() {
                 disclose && accept.mutate({ id: disclose.p.id, thenSelect: disclose.thenSelect })
               }
             >
-              I understand
+              {t("settings.speech.understand")}
             </Button>
           </>
         }
       >
         {disclose && (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-text-muted">Sent to</dt>
+            <dt className="text-text-muted">{t("settings.speech.sentTo")}</dt>
             <dd className="break-all font-mono">{hostOf(disclose.p.baseUrl)}</dd>
-            <dt className="text-text-muted">What</dt>
-            <dd>The audio of each dictation or note while this provider is the default.</dd>
-            <dt className="text-text-muted">Why</dt>
-            <dd>The service turns it into text and sends the text back.</dd>
-            <dt className="text-text-muted">Privacy</dt>
+            <dt className="text-text-muted">{t("settings.speech.what")}</dt>
+            <dd>{t("settings.speech.whatBody")}</dd>
+            <dt className="text-text-muted">{t("settings.speech.why")}</dt>
+            <dd>{t("settings.speech.whyBody")}</dd>
+            <dt className="text-text-muted">{t("settings.speech.privacy")}</dt>
             <dd className="break-all">
-              {presetInfo(disclose.p.preset).privacyUrl ?? "See your provider's privacy policy."}
+              {presetInfo(disclose.p.preset).privacyUrl ?? t("settings.speech.privacyFallback")}
             </dd>
           </dl>
         )}
@@ -482,19 +494,21 @@ export function SpeechSettingsPage() {
       <Dialog
         open={toDelete !== null}
         onOpenChange={(open) => !open && setToDelete(null)}
-        title={`Remove ${toDelete?.displayName ?? "provider"}?`}
-        description="Its API key is deleted from this computer."
+        title={t("settings.speech.removeTitle", {
+          name: toDelete?.displayName ?? t("settings.speech.providerFallback"),
+        })}
+        description={t("settings.speech.removeDescription")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setToDelete(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
               loading={remove.isPending}
               onClick={() => toDelete && remove.mutate(toDelete.id)}
             >
-              Remove
+              {t("common.remove")}
             </Button>
           </>
         }

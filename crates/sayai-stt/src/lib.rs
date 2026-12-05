@@ -4,6 +4,8 @@ pub mod contract_tests;
 pub mod device;
 pub mod mock;
 pub mod openai_compat;
+#[cfg(feature = "parakeet")]
+pub mod parakeet;
 pub mod provider;
 pub mod registry;
 #[cfg(feature = "whisper")]

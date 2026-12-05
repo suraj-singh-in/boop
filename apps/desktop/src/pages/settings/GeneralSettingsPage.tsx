@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import { useAppStore } from "@/app/store";
-import { toLanguage, useT } from "@/i18n";
+import { toLanguage, useLanguage, useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { HotkeyMode } from "@/lib/ipc/generated/HotkeyMode";
@@ -18,10 +18,10 @@ import type { InsertionMethod } from "@/lib/ipc/generated/InsertionMethod";
 import type { OverlayPosition } from "@/lib/ipc/generated/OverlayPosition";
 import type { Theme } from "@/lib/ipc/generated/Theme";
 import {
-  LANGUAGES,
-  OVERLAY_POSITIONS,
+  languageOptions,
+  overlayPositionOptions,
   PASTE_DELAY_RANGE,
-  PASTE_METHODS,
+  pasteMethodOptions,
   RESTORE_DELAY_RANGE,
   hotkeyConflict,
   noteHotkeyProblem,
@@ -68,6 +68,7 @@ function RangedNumberInput({
   disabled?: boolean;
   onValid: (n: number) => void;
 }) {
+  const lang = useLanguage();
   const [draft, setDraft] = useState(String(value));
   const [error, setError] = useState<string | undefined>();
   return (
@@ -84,12 +85,12 @@ function RangedNumberInput({
       wrapperClassName="max-w-xs"
       onChange={(e) => {
         setDraft(e.target.value);
-        setError(parseRangedInt(e.target.value, range).error);
+        setError(parseRangedInt(e.target.value, range, lang).error);
       }}
       // Save when the user leaves the field, not on every keystroke (typing "900" must
       // not save 9 and 90 on the way).
       onBlur={() => {
-        const r = parseRangedInt(draft, range);
+        const r = parseRangedInt(draft, range, lang);
         if (r.value !== undefined && r.value !== value) onValid(r.value);
       }}
     />
@@ -99,6 +100,7 @@ function RangedNumberInput({
 /** S12— hotkeys, mode, language, start-up, window and theme (P0-19). */
 export function GeneralSettingsPage() {
   const t = useT();
+  const lang = useLanguage();
   const { query, save } = useSettings();
   const setTheme = useAppStore((s) => s.setTheme);
   const setLanguage = useAppStore((s) => s.setLanguage);
@@ -139,7 +141,7 @@ export function GeneralSettingsPage() {
             label={t("settings.general.dictationHotkey")}
             value={s.hotkeys.dictate}
             disabled={save.isPending}
-            checkConflict={(v) => hotkeyConflict(v, s.hotkeys.note)}
+            checkConflict={(v) => hotkeyConflict(v, s.hotkeys.note, lang)}
             onChange={(dictate) =>
               update(
                 (x) => ({ ...x, hotkeys: { ...x.hotkeys, dictate } }),
@@ -155,7 +157,7 @@ export function GeneralSettingsPage() {
                 label={t("settings.general.notesHotkey")}
                 value={s.hotkeys.note}
                 disabled={save.isPending}
-                checkConflict={(v) => noteHotkeyProblem(v, s.hotkeys.dictate)}
+                checkConflict={(v) => noteHotkeyProblem(v, s.hotkeys.dictate, lang)}
                 onChange={(note) =>
                   update(
                     (x) => ({ ...x, hotkeys: { ...x.hotkeys, note } }),
@@ -216,7 +218,7 @@ export function GeneralSettingsPage() {
             hideLabel
             value={s.language}
             onChange={(e) => update((x) => ({ ...x, language: e.target.value }))}
-            options={LANGUAGES}
+            options={languageOptions(t)}
           />
         </Row>
         <Row title={t("settings.general.appLanguage")} hint={t("settings.general.appLanguageHint")}>
@@ -295,7 +297,7 @@ export function GeneralSettingsPage() {
                 overlay: { ...x.overlay, position: e.target.value as OverlayPosition },
               }))
             }
-            options={OVERLAY_POSITIONS}
+            options={overlayPositionOptions(t)}
           />
         </Row>
         <details className="mt-8 rounded-md border border-border px-4 py-3">
@@ -317,7 +319,7 @@ export function GeneralSettingsPage() {
                   insertion: { ...x.insertion, method: e.target.value as InsertionMethod },
                 }))
               }
-              options={PASTE_METHODS}
+              options={pasteMethodOptions(t)}
             />
           </Row>
           <div className="flex flex-col gap-4 border-b border-border py-4">

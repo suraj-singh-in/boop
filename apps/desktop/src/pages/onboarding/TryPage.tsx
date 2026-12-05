@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { Button } from "@/components/ui/Button";
 import { HotkeyRecorder } from "@/components/ui/HotkeyRecorder";
 import { KeyCombo } from "@/components/ui/KeyCombo";
@@ -19,12 +19,13 @@ import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
 export function TryPage() {
   const navigate = useNavigate();
   const t = useT();
+  const lang = useLanguage();
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
   const [result, setResult] = useState("");
 
   useEffect(() => {
-    const off = onEvent("transcript_completed", (t) => setResult(t.displayText));
+    const off = onEvent("transcript_completed", (done) => setResult(done.displayText));
     return () => void off.then((f) => f()).catch(() => undefined);
   }, []);
 
@@ -78,36 +79,36 @@ export function TryPage() {
               value={s.hotkeys.dictate}
               className="text-2xl [&_kbd]:px-4 [&_kbd]:py-2 [&_kbd]:text-lg"
             />
-            <p className="text-center text-base text-text">{hotkeyInstruction(s.hotkeys)}</p>
+            <p className="text-center text-base text-text">{hotkeyInstruction(s.hotkeys, lang)}</p>
           </div>
 
           <div className="flex flex-col gap-1">
             <label htmlFor="try-result" className="text-sm font-medium text-text">
-              What SayAI heard
+              {t("onboarding.try.heard")}
             </label>
             <textarea
               id="try-result"
               readOnly
               value={result}
-              placeholder="Your words will appear here."
+              placeholder={t("onboarding.try.placeholder")}
               rows={3}
               className="w-full resize-none rounded-nav border border-border-strong bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted"
             />
             {done && (
               <p role="status" className="flex items-center gap-2 text-sm text-success">
                 <CircleCheck aria-hidden="true" className="h-4 w-4" />
-                You're set. Use it in any app.
+                {t("onboarding.try.allSet")}
               </p>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <HotkeyRecorder
-              label="Dictation hotkey"
+              label={t("settings.general.dictationHotkey")}
               value={s.hotkeys.dictate}
               onChange={(dictate) => save.mutate({ ...s, hotkeys: { ...s.hotkeys, dictate } })}
               checkConflict={(v) =>
-                v === s.hotkeys.note ? "Already used for notes. Pick another shortcut." : null
+                v === s.hotkeys.note ? t("onboarding.try.notesConflict") : null
               }
             />
             <Button
@@ -121,13 +122,12 @@ export function TryPage() {
                 })
               }
             >
-              {s.hotkeys.mode === "hold" ? "Switch to press-to-start" : "Switch to hold-to-talk"}
+              {s.hotkeys.mode === "hold"
+                ? t("onboarding.try.switchToToggle")
+                : t("onboarding.try.switchToHold")}
             </Button>
           </div>
-          <p className="text-xs text-text-muted">
-            Hold-to-talk records while the key is down. Press-to-start records until you press the
-            key again, useful for longer dictation.
-          </p>
+          <p className="text-xs text-text-muted">{t("onboarding.try.modeHint")}</p>
           {save.isError && (
             <p role="alert" className="text-sm text-danger">
               {errorMessage(save.error)}

@@ -1,12 +1,36 @@
 import type { Messages } from "./en";
+import { mergeDeep } from "./mergeDeep";
 import { hi1 } from "./hi/hi1";
 import { hi2 } from "./hi/hi2";
 import { hi3 } from "./hi/hi3";
 import { hi4 } from "./hi/hi4";
 import { hi5 } from "./hi/hi5";
+import { hi6 } from "./hi/hi6";
+import { hi7 } from "./hi/hi7";
+import { hi8 } from "./hi/hi8";
+import { hi9 } from "./hi/hi9";
+import { hi10 } from "./hi/hi10";
+import { hi11 } from "./hi/hi11";
+import { hi12 } from "./hi/hi12";
+import { hi13 } from "./hi/hi13";
 
 /**
  * Hindi interface text, split by screen so each part can be translated on its own (T-116).
- * Same keys as `en.ts`. Keep "SayAI", "Whisper" and key names in English.
+ * Same keys as `en.ts`; parts may share a top-level group, so they are merged deeply.
+ * Keep "SayAI", "Whisper" and key names in English.
  */
-export const hi: Messages = { ...hi1, ...hi2, ...hi3, ...hi4, ...hi5 };
+export const hi = mergeDeep(
+  hi1,
+  hi2,
+  hi3,
+  hi4,
+  hi5,
+  hi6,
+  hi7,
+  hi8,
+  hi9,
+  hi10,
+  hi11,
+  hi12,
+  hi13,
+) as Messages;

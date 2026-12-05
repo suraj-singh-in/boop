@@ -1,10 +1,13 @@
 import { keyDisplayName } from "@/components/ui/hotkeyFormat";
+import { translate, type Language } from "@/i18n";
 import type { HotkeySettings } from "@/lib/ipc/generated/HotkeySettings";
 
 /** "Hold Caps Lock …" / "Press Ctrl + Shift + Space …" for the S5 instruction line. */
-export function hotkeyInstruction(s: HotkeySettings): string {
+export function hotkeyInstruction(s: HotkeySettings, lang: Language = "en"): string {
   const keys = s.dictate.split("+").map(keyDisplayName).join(" + ");
-  return s.mode === "hold"
-    ? `Hold ${keys} and say: "SayAI is ready". Let go when you're done.`
-    : `Press ${keys}, say: "SayAI is ready", then press ${keys} again.`;
+  return translate(
+    lang,
+    s.mode === "hold" ? "onboarding.try.holdInstruction" : "onboarding.try.toggleInstruction",
+    { keys },
+  );
 }

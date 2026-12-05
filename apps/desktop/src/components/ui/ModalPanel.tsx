@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { X } from "lucide-react";
+import { useT } from "@/i18n";
 import { cx } from "./cx";
 
 export interface ModalPanelProps {
@@ -27,6 +28,7 @@ export function ModalPanel({
   children,
   placement,
 }: ModalPanelProps) {
+  const t = useT();
   const titleId = useId();
   const descId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -104,7 +106,7 @@ export function ModalPanel({
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t("components.close")}
             onClick={() => onOpenChange(false)}
             className="shrink-0 rounded-sm p-1 text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
           >

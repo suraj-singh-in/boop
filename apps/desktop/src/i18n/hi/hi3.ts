@@ -1,7 +1,7 @@
-import type { Messages } from "../en";
+import type { DeepPartial, Messages } from "../en";
 
 /** Hindi text for: models. */
-export const hi3: Pick<Messages, "models"> = {
+export const hi3: DeepPartial<Pick<Messages, "models">> = {
   models: {
     title: "Models",
     description: "Speech models on this computer.",

@@ -6,6 +6,8 @@ import {
   startCapture,
   stopCapture,
 } from "@/lib/ipc/commands";
+import { useAppStore } from "@/app/store";
+import { translate } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { CaptureStatus } from "@/lib/ipc/generated/CaptureStatus";
@@ -75,7 +77,11 @@ export function useNoteRecording(noteId: string, onFinished: () => void): NoteRe
         stateAt.current = Date.now();
         setState(s);
         setElapsedMs(s.elapsedMs ?? 0);
-        if (s.status === "failed") setError(s.error?.message ?? "Recording failed.");
+        if (s.status === "failed")
+          setError(
+            s.error?.message ??
+              translate(useAppStore.getState().language, "noteEditor.recordingFailed"),
+          );
         if (s.status === "completed" || s.status === "cancelled" || s.status === "failed") {
           sessionRef.current = null;
           setSessionId(null);

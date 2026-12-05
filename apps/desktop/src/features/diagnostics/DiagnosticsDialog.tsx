@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { getDiagnostics, getHardwareProfile, openFolder } from "@/lib/ipc/commands";
 import type { DiagnosticsFolder } from "@/lib/ipc/commands";
+import { useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import { cpuLine, diagnosticsText, gpuLines, osLine, ramLine } from "./diagnosticsText";
 
@@ -19,6 +20,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 /** Debug panel (T-118), opened with Ctrl+Shift+D from anywhere in the main window. */
 export function DiagnosticsDialog() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -51,9 +53,9 @@ export function DiagnosticsDialog() {
     if (!d) return;
     try {
       await navigator.clipboard.writeText(diagnosticsText(d, hw.data));
-      setNote("Copied to the clipboard.");
+      setNote(t("diagnostics.copied"));
     } catch {
-      setNote("Could not copy to the clipboard.");
+      setNote(t("diagnostics.copyFailed"));
     }
   };
 
@@ -68,9 +70,9 @@ export function DiagnosticsDialog() {
 
   const folders: [string, DiagnosticsFolder, string][] = d
     ? [
-        ["Data folder", "data", d.dataFolder],
-        ["Log folder", "logs", d.logFolder],
-        ["Model folder", "models", d.modelFolder],
+        [t("diagnostics.dataFolder"), "data", d.dataFolder],
+        [t("diagnostics.logFolder"), "logs", d.logFolder],
+        [t("diagnostics.modelFolder"), "models", d.modelFolder],
       ]
     : [];
 
@@ -81,45 +83,49 @@ export function DiagnosticsDialog() {
         setOpen(o);
         if (!o) setNote(null);
       }}
-      title="Diagnostics"
-      description="Technical details for troubleshooting. Nothing you dictated is included."
+      title={t("diagnostics.title")}
+      description={t("diagnostics.description")}
       footer={
         <>
           <span role="status" className="mr-auto self-center text-xs text-text-muted">
             {note}
           </span>
           <Button variant="secondary" onClick={() => void copy()} disabled={!d}>
-            Copy diagnostics
+            {t("diagnostics.copy")}
           </Button>
-          <Button onClick={() => setOpen(false)}>Close</Button>
+          <Button onClick={() => setOpen(false)}>{t("diagnostics.close")}</Button>
         </>
       }
     >
       {diag.isError ? (
-        <p role="alert">Could not load diagnostics.</p>
+        <p role="alert">{t("diagnostics.loadError")}</p>
       ) : !d ? (
-        <p>Loading…</p>
+        <p>{t("diagnostics.loading")}</p>
       ) : (
         <div className="flex flex-col gap-4">
           <dl>
-            <Row label="App version">{d.appVersion}</Row>
+            <Row label={t("diagnostics.appVersion")}>{d.appVersion}</Row>
             {hw.data && (
               <>
-                <Row label="OS">{osLine(hw.data)}</Row>
-                <Row label="CPU">{cpuLine(hw.data)}</Row>
-                <Row label="RAM">{ramLine(hw.data)}</Row>
-                <Row label="GPUs">
-                  {gpuLines(hw.data).length > 0 ? gpuLines(hw.data).join("; ") : "none found"}
+                <Row label={t("diagnostics.os")}>{osLine(hw.data)}</Row>
+                <Row label={t("diagnostics.cpu")}>{cpuLine(hw.data)}</Row>
+                <Row label={t("diagnostics.ram")}>{ramLine(hw.data)}</Row>
+                <Row label={t("diagnostics.gpus")}>
+                  {gpuLines(hw.data).length > 0
+                    ? gpuLines(hw.data).join("; ")
+                    : t("diagnostics.noneFound")}
                 </Row>
               </>
             )}
           </dl>
           <dl>
-            <Row label="Provider">{d.activeProviderId}</Row>
-            <Row label="Model">{d.activeModelId ?? "none"}</Row>
-            <Row label="Compute device">{d.computeDevice}</Row>
-            <Row label="Language">{d.language}</Row>
-            <Row label="Local-only">{d.localOnly ? "on" : "off"}</Row>
+            <Row label={t("diagnostics.provider")}>{d.activeProviderId}</Row>
+            <Row label={t("diagnostics.model")}>{d.activeModelId ?? t("diagnostics.none")}</Row>
+            <Row label={t("diagnostics.computeDevice")}>{d.computeDevice}</Row>
+            <Row label={t("diagnostics.language")}>{d.language}</Row>
+            <Row label={t("diagnostics.localOnly")}>
+              {d.localOnly ? t("diagnostics.on") : t("diagnostics.off")}
+            </Row>
           </dl>
           <ul className="flex flex-col gap-1">
             {folders.map(([label, kind, path]) => (
@@ -129,18 +135,18 @@ export function DiagnosticsDialog() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  aria-label={`Open ${label.toLowerCase()}`}
+                  aria-label={t("diagnostics.openFolder", { folder: label.toLowerCase() })}
                   onClick={() => void openIt(kind)}
                 >
-                  Open
+                  {t("diagnostics.open")}
                 </Button>
               </li>
             ))}
           </ul>
-          <section aria-label="Recent log lines">
-            <h3 className="mb-1 font-medium">Recent log lines</h3>
+          <section aria-label={t("diagnostics.recentLogs")}>
+            <h3 className="mb-1 font-medium">{t("diagnostics.recentLogs")}</h3>
             <pre className="max-h-48 overflow-auto rounded-sm bg-surface-muted p-2 text-xs whitespace-pre-wrap">
-              {d.logLines.length > 0 ? d.logLines.join("\n") : "No lines yet."}
+              {d.logLines.length > 0 ? d.logLines.join("\n") : t("diagnostics.noLines")}
             </pre>
           </section>
         </div>

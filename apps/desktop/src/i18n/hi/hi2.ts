@@ -1,7 +1,7 @@
-import type { Messages } from "../en";
+import type { DeepPartial, Messages } from "../en";
 
 /** Hindi text for: history, notes. */
-export const hi2: Pick<Messages, "history" | "notes"> = {
+export const hi2: DeepPartial<Pick<Messages, "history" | "notes">> = {
   history: {
     title: "History",
     description: "Everything you dictated, searchable.",

@@ -1,3 +1,4 @@
+import { translate, type Language } from "@/i18n";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
 import type { Tier } from "@/lib/ipc/generated/Tier";
@@ -26,50 +27,57 @@ export function availableModels(
 }
 
 /** "0.08× real time" — lower is faster; under 1 means faster than speech. */
-export function rtfLabel(rtf: number | undefined): string {
-  if (rtf === undefined || !Number.isFinite(rtf)) return "Not measured";
-  return `${rtf < 0.1 ? rtf.toFixed(2) : rtf.toFixed(1)}× real time`;
+export function rtfLabel(rtf: number | undefined, lang: Language = "en"): string {
+  if (rtf === undefined || !Number.isFinite(rtf)) return translate(lang, "models.notMeasured");
+  return translate(lang, "models.realTime", {
+    factor: rtf < 0.1 ? rtf.toFixed(2) : rtf.toFixed(1),
+  });
 }
 
-export function statusLabel(m: InstalledModel): string {
+export function statusLabel(m: InstalledModel, lang: Language = "en"): string {
   switch (m.status) {
     case "installed":
-      return m.isActive ? "In use" : "Ready";
+      return translate(lang, m.isActive ? "models.inUse" : "models.ready");
     case "missing":
-      return "File missing";
+      return translate(lang, "models.fileMissing");
     case "incompatible":
-      return "Can't be used";
+      return translate(lang, "models.cantBeUsed");
   }
 }
 
 /** "custom:ggml-medium-q5_0.bin" → "Custom: medium-q5_0". */
-export function customName(id: string): string {
+export function customName(id: string, lang: Language = "en"): string {
   const stem = id.replace(/^custom:/, "").replace(/\.bin$/i, "");
-  return `Custom: ${stem.replace(/^ggml-/, "")}`;
+  return translate(lang, "models.customName", { name: stem.replace(/^ggml-/, "") });
 }
 
 /** Name from the catalogue, "Custom: …" for a file the user added, or the id otherwise. */
-export function modelName(id: string, catalogue: CatalogueEntry[] | undefined): string {
-  if (id.startsWith("custom:")) return customName(id);
+export function modelName(
+  id: string,
+  catalogue: CatalogueEntry[] | undefined,
+  lang: Language = "en",
+): string {
+  if (id.startsWith("custom:")) return customName(id, lang);
   return catalogue?.find((e) => e.id === id)?.displayName ?? id;
 }
 
 /** "About 0.08× real time on Vulkan — a 10-second dictation takes about 0.8 s." (MODEL_STRATEGY §5) */
-export function describeSpeed(rtf: number, backend: string): string {
-  if (!Number.isFinite(rtf) || rtf < 0) return "Speed unknown.";
+export function describeSpeed(rtf: number, backend: string, lang: Language = "en"): string {
+  if (!Number.isFinite(rtf) || rtf < 0) return translate(lang, "models.speedUnknown");
   const factor = rtf < 1 ? rtf.toFixed(2) : rtf.toFixed(1);
   const secs = rtf * 10;
   const secsText = secs < 10 ? secs.toFixed(1) : secs.toFixed(0);
-  const on = backend === "cpu" ? "the processor" : backendLabel(backend);
-  const slow = rtf >= 1 ? " That is slower than real time; a smaller model will feel faster." : "";
-  return `About ${factor}× real time on ${on} — a 10-second dictation takes about ${secsText} s.${slow}`;
+  const on =
+    backend === "cpu" ? translate(lang, "models.theProcessor") : backendLabel(backend, lang);
+  const slow = rtf >= 1 ? translate(lang, "models.slowerThanRealTime") : "";
+  return translate(lang, "models.speedSummary", { factor, on, secs: secsText, slow });
 }
 
 /** "Vulkan", "CUDA", "Processor" for a stored backend name. */
-export function backendLabel(b: string | undefined): string {
+export function backendLabel(b: string | undefined, lang: Language = "en"): string {
   if (!b) return "—";
   const names: Record<string, string> = {
-    cpu: "Processor",
+    cpu: translate(lang, "models.processor"),
     vulkan: "Vulkan",
     cuda: "CUDA",
     metal: "Metal",

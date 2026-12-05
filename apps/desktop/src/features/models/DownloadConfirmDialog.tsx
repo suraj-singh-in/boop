@@ -1,6 +1,7 @@
 import { CircleCheck, Download, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { useT } from "@/i18n";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import { formatWindowsSize } from "@/lib/format/bytes";
 
@@ -24,16 +25,17 @@ export function DownloadConfirmDialog({
   entry,
   onConfirm,
 }: DownloadConfirmDialogProps) {
+  const t = useT();
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Download ${displayName}?`}
-      description="SayAI downloads the model once; after that it works offline."
+      title={t("downloadConfirm.title", { name: displayName })}
+      description={t("downloadConfirm.description")}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             icon={<Download className="h-4 w-4" />}
@@ -42,31 +44,33 @@ export function DownloadConfirmDialog({
               onConfirm();
             }}
           >
-            Download
+            {t("models.download")}
           </Button>
         </>
       }
     >
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-text-muted">Size</dt>
+        <dt className="text-text-muted">{t("downloadConfirm.size")}</dt>
         <dd>{formatWindowsSize(sizeBytes)}</dd>
-        <dt className="text-text-muted">Folder</dt>
+        <dt className="text-text-muted">{t("downloadConfirm.folder")}</dt>
         <dd className="break-all font-mono">{folder}</dd>
-        <dt className="text-text-muted">Source</dt>
-        <dd>{entry ? `${entry.sourceName} (${entry.downloadHost})` : "Unknown"}</dd>
-        <dt className="text-text-muted">License</dt>
-        <dd>{entry?.license ?? "Unknown"}</dd>
-        <dt className="text-text-muted">Checksum</dt>
+        <dt className="text-text-muted">{t("downloadConfirm.source")}</dt>
+        <dd>
+          {entry ? `${entry.sourceName} (${entry.downloadHost})` : t("downloadConfirm.unknown")}
+        </dd>
+        <dt className="text-text-muted">{t("downloadConfirm.license")}</dt>
+        <dd>{entry?.license ?? t("downloadConfirm.unknown")}</dd>
+        <dt className="text-text-muted">{t("downloadConfirm.checksum")}</dt>
         <dd className="flex items-center gap-1">
           {entry?.hasChecksum ? (
             <>
               <CircleCheck aria-hidden="true" className="h-4 w-4 text-success" />
-              Verified after download (SHA-256)
+              {t("downloadConfirm.verified")}
             </>
           ) : (
             <>
               <TriangleAlert aria-hidden="true" className="h-4 w-4 text-warning" />
-              No published checksum
+              {t("downloadConfirm.noChecksum")}
             </>
           )}
         </dd>

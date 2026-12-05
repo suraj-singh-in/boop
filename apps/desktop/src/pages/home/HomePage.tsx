@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Card } from "@/components/ui/Card";
 import { formatRelativeDate } from "@/lib/format/date";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { createNote, getUsageStats, listSpeechProviders, searchHistory } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
@@ -25,6 +25,7 @@ const GROUP_KEYS = {
 /** S6 — greeting, weekly stats, recent dictations and the active speech provider. */
 export function HomePage() {
   const t = useT();
+  const lang = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
@@ -53,7 +54,7 @@ export function HomePage() {
     return () => void off.then((f) => f()).catch(() => undefined);
   }, [queryClient]);
 
-  const tiles = stats.data ? homeTiles(stats.data) : null;
+  const tiles = stats.data ? homeTiles(stats.data, lang) : null;
   const active = providers.data?.find((p) => p.isActive);
 
   const groups = recent.data ? groupByDay(recent.data, now) : [];
@@ -163,7 +164,7 @@ export function HomePage() {
                       <span className="w-24 shrink-0 text-sm text-text-muted">
                         {e.startedAt
                           ? g.label === "Earlier"
-                            ? formatRelativeDate(e.startedAt, now)
+                            ? formatRelativeDate(e.startedAt, now, lang)
                             : clockTime(e.startedAt)
                           : ""}
                       </span>

@@ -1,7 +1,7 @@
-import type { Messages } from "../en";
+import type { DeepPartial, Messages } from "../en";
 
 /** Hindi text for: settings. */
-export const hi4: Pick<Messages, "settings"> = {
+export const hi4: DeepPartial<Pick<Messages, "settings">> = {
   settings: {
     tabs: {
       general: "General",

@@ -13,16 +13,18 @@ import {
   startMicTest,
   stopMicTest,
 } from "@/lib/ipc/commands";
+import { useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
-import {
-  micVerdict,
-  MIC_TEST_MS,
-  VERDICT_TEXT,
-  type MicVerdict,
-} from "@/pages/onboarding/micCheck";
+import { micVerdict, MIC_TEST_MS, type MicVerdict } from "@/pages/onboarding/micCheck";
+
+const VERDICT_KEYS = {
+  heard: "micCheck.heard",
+  silent: "micCheck.silent",
+  too_loud: "micCheck.tooLoud",
+} as const;
 
 /** Select value for "follow the Windows default microphone". */
 const SYSTEM_DEFAULT = "";
@@ -32,6 +34,7 @@ const SYSTEM_DEFAULT = "";
  * Settings → Audio. The meter runs while mounted; nothing is recorded.
  */
 export function MicCheck() {
+  const t = useT();
   const queryClient = useQueryClient();
   const reducedMotion = useReducedMotion();
   const devices = useQuery({ queryKey: ["input-devices"], queryFn: listInputDevices });
@@ -104,11 +107,11 @@ export function MicCheck() {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't list microphones"
+        title={t("micCheck.listErrorTitle")}
         description={errorMessage(devices.error)}
         action={
           <Button variant="secondary" onClick={() => void devices.refetch()}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
@@ -117,27 +120,27 @@ export function MicCheck() {
     body = (
       <EmptyState
         icon={<MicOff />}
-        title="No microphone found"
-        description="Plug in a microphone or headset, then scan again."
+        title={t("micCheck.noneTitle")}
+        description={t("micCheck.noneBody")}
         action={
           <Button variant="secondary" onClick={() => void devices.refetch()}>
-            Scan again
+            {t("micCheck.scanAgain")}
           </Button>
         }
       />
     );
   } else {
     const options = [
-      { value: SYSTEM_DEFAULT, label: "Windows default" },
+      { value: SYSTEM_DEFAULT, label: t("micCheck.windowsDefault") },
       ...devices.data.map((d) => ({
         value: d.id,
-        label: d.isDefault ? `${d.name} (default)` : d.name,
+        label: d.isDefault ? t("micCheck.defaultSuffix", { name: d.name }) : d.name,
       })),
     ];
     body = (
       <div className="flex flex-col gap-5">
         <Select
-          label="Microphone"
+          label={t("micCheck.microphone")}
           options={options}
           value={current}
           error={selectError ?? undefined}
@@ -150,12 +153,12 @@ export function MicCheck() {
               {meterError}
             </p>
           ) : (
-            <p className="text-sm text-text-muted">Speak and watch the bars move.</p>
+            <p className="text-sm text-text-muted">{t("micCheck.speakHint")}</p>
           )}
         </div>
         <div className="flex flex-col items-start gap-2">
           <Button variant="secondary" loading={testing} onClick={runTest}>
-            {testing ? "Listening for 3 seconds…" : "Test for 3 seconds"}
+            {testing ? t("micCheck.testing") : t("micCheck.test")}
           </Button>
           {verdict && (
             <p
@@ -167,7 +170,7 @@ export function MicCheck() {
               ) : (
                 <CircleAlert aria-hidden="true" className="h-4 w-4" />
               )}
-              {VERDICT_TEXT[verdict]}
+              {t(VERDICT_KEYS[verdict])}
             </p>
           )}
         </div>

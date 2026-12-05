@@ -106,3 +106,19 @@ right after the key press passes; −26 dB quiet speech passes.
 **Consequences.** Tests that fed sine tones as "speech" now use the recorded fixture
 (`sayai_audio::source::fixture_voice_48k`). If Earshot misses a real voice, the user sees
 "Nothing was heard" — watch for reports; thresholds live in `sayai_audio::speech`.
+
+## ADR-019 — Parakeet (sherpa-onnx) as the CPU speech engine (T-108), 2026-12-05
+
+**Context.** Without a usable GPU, Whisper base.en takes ~1.2 s for a 3 s dictation on this CPU,
+and larger Whisper models are much slower.
+
+**Decision.** Add a second local engine: NVIDIA Parakeet TDT 0.6B v3 (int8, CC-BY-4.0) run by
+sherpa-onnx through the `sherpa-rs` crate (MIT). Measured ~0.3 s for 3 s of speech on CPU
+(≈ 4× faster than Whisper base, from a far larger and more accurate model), punctuated output.
+It supports 25 European languages including English but not Hindi: the recommender prefers it
+for English on CPU-only machines; Hindi/Hinglish keep using multilingual Whisper.
+
+**Consequences.** New native runtime: onnxruntime.dll + sherpa-onnx DLLs (~25 MB) shipped next to
+the exe (installer resources, like the VC++ runtime). Model is several files (encoder, decoder,
+joiner, tokens) — the catalogue/downloader supports multi-file artifacts. Licence attribution for
+the model appears on the Models page. Custom words map to sherpa-onnx hotwords where supported.

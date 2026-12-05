@@ -1,22 +1,27 @@
-const SHORT_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+import { translate, type DottedKey, type Language } from "@/i18n";
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTH_KEYS = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
+] as const;
 
-/** "Just now", "5 min ago", "Today at 2:05 PM", "Yesterday at 9:30 AM", weekday, or "3 Dec [2025]". Local time, locale-independent. */
-export function formatRelativeDate(iso: string, now: Date): string {
+const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+
+type Tr = (key: DottedKey, vars?: Record<string, string | number>) => string;
+
+/** "Just now", "5 min ago", "Today at 2:05 PM", "Yesterday at 9:30 AM", weekday, or "3 Dec [2025]". Local time. */
+export function formatRelativeDate(iso: string, now: Date, lang: Language = "en"): string {
+  const t: Tr = (key, vars) => translate(lang, key, vars);
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) {
     return "";
@@ -26,16 +31,16 @@ export function formatRelativeDate(iso: string, now: Date): string {
 
   // Future dates
   if (diffMs < 0) {
-    return formatAbsolute(d, now);
+    return formatAbsolute(d, now, t);
   }
 
   if (diffMs < 60_000) {
-    return "Just now";
+    return t("format.justNow");
   }
 
   if (diffMs < 3_600_000) {
     const minutes = Math.floor(diffMs / 60_000);
-    return `${minutes} min ago`;
+    return t("format.minAgo", { minutes });
   }
 
   const midnightNow = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -43,32 +48,28 @@ export function formatRelativeDate(iso: string, now: Date): string {
   const dayDiff = Math.round((midnightNow - midnightThen) / 86_400_000);
 
   if (dayDiff === 0) {
-    return `Today at ${clock(d)}`;
+    return t("format.todayAt", { time: clock(d) });
   }
 
   if (dayDiff === 1) {
-    return `Yesterday at ${clock(d)}`;
+    return t("format.yesterdayAt", { time: clock(d) });
   }
 
   if (dayDiff > 0 && dayDiff < 7) {
-    return weekdayName(d.getDay());
+    return t(`format.weekday.${WEEKDAY_KEYS[d.getDay()] ?? "sun"}`);
   }
 
-  return formatAbsolute(d, now);
+  return formatAbsolute(d, now, t);
 }
 
-function formatAbsolute(d: Date, now: Date): string {
+function formatAbsolute(d: Date, now: Date, t: Tr): string {
   const sameYear = d.getFullYear() === now.getFullYear();
   const day = d.getDate();
-  const month = SHORT_MONTHS[d.getMonth()] ?? "";
+  const month = t(`format.month.${MONTH_KEYS[d.getMonth()] ?? "jan"}`);
   if (sameYear) {
     return `${day} ${month}`;
   }
   return `${day} ${month} ${d.getFullYear()}`;
-}
-
-function weekdayName(dayIndex: number): string {
-  return WEEKDAYS[dayIndex] ?? "";
 }
 
 function clock(d: Date): string {

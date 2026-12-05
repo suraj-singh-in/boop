@@ -1,7 +1,7 @@
-import type { Messages } from "../en";
+import type { DeepPartial, Messages } from "../en";
 
 /** Hindi text for: common, nav, home, overlay. */
-export const hi1: Pick<Messages, "common" | "nav" | "home" | "overlay"> = {
+export const hi1: DeepPartial<Pick<Messages, "common" | "nav" | "home" | "overlay">> = {
   common: {
     tryAgain: "फिर से कोशिश करें",
     cancel: "रद्द करें",

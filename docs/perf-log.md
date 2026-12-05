@@ -153,3 +153,16 @@ Features expected of a best-in-class dictation app, and where SayAI stands.
 SayAI-only: notes with live transcript, AI actions (Ollama/Claude), History search/edit/versions/
 export, model recommendations + speed test, Hinglish (Roman script), Local-only policy gate with
 privacy test suite, cloud disclosure.
+
+## CPU engine trial: Parakeet TDT 0.6B v3 int8 via sherpa-onnx (T-108, 2026-12-05)
+
+`spikes/parakeet` (sherpa-rs 0.6.8, sherpa-onnx 1.12.9 CPU, int8 model 670 MB on disk, i7 laptop).
+
+| Clip | Parakeet CPU (6 threads) | Whisper base.en CPU (same machine) | Text |
+|---|---|---|---|
+| hello_en 3.16 s | 295–334 ms (RTF ≈ 0.10) | ≈ 1,160–1,440 ms | "Hello, this is a CA Test." (Whisper base: "CGI test") |
+| en.wav 3.85 s | 405 ms (RTF 0.105) | — | word-perfect with punctuation |
+| de.wav 2.75 s | 292 ms (RTF 0.106) | — | word-perfect |
+
+Load: 8–10 s (once; warm-up at start-up). Threads 4 vs 7: no real difference.
+Languages: 25 European languages incl. English — **no Hindi**, so Hindi/Hinglish stay on Whisper.

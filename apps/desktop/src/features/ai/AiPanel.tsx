@@ -21,6 +21,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useLanguage, useT } from "@/i18n";
 import { copyFor, fixFor } from "@/lib/errors";
 import { formatRelativeDate } from "@/lib/format/date";
 import { listAiProviders, listAiResults } from "@/lib/ipc/commands";
@@ -64,6 +65,8 @@ export function AiPanel({
   onReplace,
   className,
 }: AiPanelProps) {
+  const t = useT();
+  const lang = useLanguage();
   const queryClient = useQueryClient();
   const providers = useQuery({ queryKey: AI_PROVIDERS_KEY, queryFn: listAiProviders });
   const results = useQuery({
@@ -107,28 +110,28 @@ export function AiPanel({
   const copy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      toast.success("Copied.");
+      toast.success(t("ai.copied"));
     } catch (e) {
-      toast.error(`Couldn't copy: ${errorMessage(e)}`);
+      toast.error(t("ai.copyFailed", { error: errorMessage(e) }));
     }
   };
 
   return (
     <section
-      aria-label="AI"
+      aria-label={t("ai.title")}
       className={cx("flex flex-col gap-3 rounded-card border border-border p-4", className)}
     >
       <div className="flex items-end justify-between gap-3">
         <h2 className="flex items-center gap-2 font-medium text-text">
           <Sparkles aria-hidden="true" className="h-4 w-4 text-icon" />
-          AI
+          {t("ai.title")}
         </h2>
         {providers.isPending ? (
           <Skeleton width={160} height={32} />
         ) : providers.data && providers.data.length > 0 ? (
           <div className="flex items-end gap-2">
             <Select
-              label="AI provider"
+              label={t("ai.provider")}
               hideLabel
               value={providerId}
               onChange={(e) => setPicked(e.target.value)}
@@ -143,12 +146,12 @@ export function AiPanel({
           </div>
         ) : (
           <Link to="/settings/ai" className="text-sm text-primary underline">
-            Set up AI
+            {t("ai.setUp")}
           </Link>
         )}
       </div>
 
-      <div role="group" aria-label="Actions" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t("ai.actions")} className="flex flex-wrap gap-2">
         {ACTIONS.map((c) => (
           <Button
             key={c.action}
@@ -162,15 +165,11 @@ export function AiPanel({
               } else start(c);
             }}
           >
-            {c.label}
+            {t(c.labelKey)}
           </Button>
         ))}
       </div>
-      {empty && (
-        <p className="text-sm text-text-muted">
-          There is no text yet. Record or type something first.
-        </p>
-      )}
+      {empty && <p className="text-sm text-text-muted">{t("ai.noText")}</p>}
 
       {asking && (
         <form
@@ -181,18 +180,18 @@ export function AiPanel({
           }}
         >
           <Input
-            label={asking.action === "rewrite" ? "How should it be rewritten?" : "Your instruction"}
-            placeholder={asking.placeholder}
+            label={asking.action === "rewrite" ? t("ai.rewriteQuestion") : t("ai.yourInstruction")}
+            placeholder={asking.placeholderKey ? t(asking.placeholderKey) : undefined}
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
             wrapperClassName="flex-1"
             autoFocus
           />
           <Button type="submit" size="sm" disabled={!instructions.trim()}>
-            Run
+            {t("ai.run")}
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setAsking(null)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </form>
       )}
@@ -210,7 +209,7 @@ export function AiPanel({
             {out.text ? (
               <Markdown text={out.text} />
             ) : (
-              <p className="text-sm text-text-muted">Working…</p>
+              <p className="text-sm text-text-muted">{t("ai.working")}</p>
             )}
           </div>
           {out.error && <ErrorLine error={out.error} />}
@@ -222,7 +221,7 @@ export function AiPanel({
                 icon={<Square className="h-4 w-4" />}
                 onClick={ai.cancel}
               >
-                Stop
+                {t("ai.stop")}
               </Button>
             )}
             {done && (
@@ -233,7 +232,7 @@ export function AiPanel({
                   icon={<Copy className="h-4 w-4" />}
                   onClick={() => void copy(out.text)}
                 >
-                  Copy
+                  {t("ai.copy")}
                 </Button>
                 {onInsert && (
                   <Button
@@ -242,10 +241,10 @@ export function AiPanel({
                     icon={<FilePlus2 className="h-4 w-4" />}
                     onClick={() => {
                       onInsert(out.text);
-                      toast.success("Added to your notes.");
+                      toast.success(t("ai.addedToNotes"));
                     }}
                   >
-                    Insert into note
+                    {t("ai.insertIntoNote")}
                   </Button>
                 )}
                 {onReplace && (
@@ -255,14 +254,14 @@ export function AiPanel({
                     icon={<Replace className="h-4 w-4" />}
                     onClick={() => setPreview(true)}
                   >
-                    Replace edited text
+                    {t("ai.replaceEdited")}
                   </Button>
                 )}
               </>
             )}
             {out.done && (
               <Button variant="ghost" size="sm" icon={<X className="h-4 w-4" />} onClick={ai.reset}>
-                Discard
+                {t("ai.discard")}
               </Button>
             )}
           </div>
@@ -272,7 +271,7 @@ export function AiPanel({
       {results.data && results.data.length > 0 && (
         <div>
           <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-text-muted">
-            Earlier results
+            {t("ai.earlierResults")}
           </h3>
           <ul className="flex flex-col divide-y divide-border rounded-nav border border-border">
             {results.data.map((r) => {
@@ -290,9 +289,9 @@ export function AiPanel({
                     ) : (
                       <ChevronRight aria-hidden="true" className="h-4 w-4" />
                     )}
-                    <span className="font-medium text-text">{actionLabel(r.action)}</span>
+                    <span className="font-medium text-text">{actionLabel(r.action, t)}</span>
                     <span className="text-text-muted">
-                      {r.modelId} · {formatRelativeDate(r.createdAt, new Date())}
+                      {r.modelId} · {formatRelativeDate(r.createdAt, new Date(), lang)}
                     </span>
                   </button>
                   {open && (
@@ -300,11 +299,11 @@ export function AiPanel({
                       <Markdown text={r.outputText} />
                       <div className="flex gap-2">
                         <Button variant="ghost" size="sm" onClick={() => void copy(r.outputText)}>
-                          Copy
+                          {t("ai.copy")}
                         </Button>
                         {onInsert && (
                           <Button variant="ghost" size="sm" onClick={() => onInsert(r.outputText)}>
-                            Insert into note
+                            {t("ai.insertIntoNote")}
                           </Button>
                         )}
                       </div>
@@ -321,12 +320,12 @@ export function AiPanel({
         <Dialog
           open={preview}
           onOpenChange={setPreview}
-          title="Replace the edited text?"
-          description="Your current text is kept as the original version; you can restore it later."
+          title={t("ai.replaceTitle")}
+          description={t("ai.replaceDescription")}
           footer={
             <>
               <Button variant="ghost" onClick={() => setPreview(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 onClick={() => {
@@ -334,14 +333,14 @@ export function AiPanel({
                   setPreview(false);
                 }}
               >
-                Replace
+                {t("ai.replace")}
               </Button>
             </>
           }
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <p className="mb-1 text-xs font-medium uppercase text-text-muted">Now</p>
+              <p className="mb-1 text-xs font-medium uppercase text-text-muted">{t("ai.now")}</p>
               <p
                 data-testid="diff-before"
                 className="whitespace-pre-wrap rounded-nav bg-surface-muted p-2 text-sm"
@@ -350,7 +349,7 @@ export function AiPanel({
               </p>
             </div>
             <div>
-              <p className="mb-1 text-xs font-medium uppercase text-text-muted">After</p>
+              <p className="mb-1 text-xs font-medium uppercase text-text-muted">{t("ai.after")}</p>
               <p
                 data-testid="diff-after"
                 className="whitespace-pre-wrap rounded-nav bg-selected p-2 text-sm"

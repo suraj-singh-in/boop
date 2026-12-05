@@ -1,3 +1,5 @@
+import { translate, type Language } from "@/i18n";
+
 /** Typed notes are saved this long after the last keystroke. */
 export const AUTOSAVE_MS = 1000;
 
@@ -6,16 +8,16 @@ export const MAX_TITLE_CHARS = 200;
 
 export type SaveStatus = "saved" | "pending" | "saving" | "error";
 
-export function saveLabel(s: SaveStatus): string {
+export function saveLabel(s: SaveStatus, lang: Language = "en"): string {
   switch (s) {
     case "saved":
-      return "Saved";
+      return translate(lang, "noteEditor.saved");
     case "pending":
-      return "Unsaved changes";
+      return translate(lang, "noteEditor.unsaved");
     case "saving":
-      return "Saving…";
+      return translate(lang, "noteEditor.saving");
     case "error":
-      return "Couldn't save. Your text is kept here; keep typing to retry.";
+      return translate(lang, "noteEditor.saveFailed");
   }
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, Cloud, Download, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -41,10 +41,15 @@ import {
 import { OnboardingStep } from "./OnboardingStep";
 
 function Tags({ model, entry }: { model: ModelRecommendation; entry?: CatalogueEntry }) {
+  const lang = useLanguage();
   return (
     <span className="flex flex-wrap gap-1 text-xs text-text-secondary">
-      <span className="rounded-pill border border-border px-2 py-0.5">{languageTag(entry)}</span>
-      <span className="rounded-pill border border-border px-2 py-0.5">{tierTag(model.tier)}</span>
+      <span className="rounded-pill border border-border px-2 py-0.5">
+        {languageTag(entry, lang)}
+      </span>
+      <span className="rounded-pill border border-border px-2 py-0.5">
+        {tierTag(model.tier, lang)}
+      </span>
       <span className="rounded-pill border border-border px-2 py-0.5">
         {downloadSizeLabel(model.sizeBytes)}
       </span>
@@ -104,6 +109,7 @@ function ChoiceCard({
 export function ModelPage() {
   const navigate = useNavigate();
   const t = useT();
+  const lang = useLanguage();
   const queryClient = useQueryClient();
   const rec = useQuery({
     queryKey: MODEL_KEYS.recommendations,
@@ -128,8 +134,8 @@ export function ModelPage() {
   });
 
   const choices = useMemo(
-    () => (rec.data && catalogue.data ? modelChoices(rec.data, catalogue.data) : []),
-    [rec.data, catalogue.data],
+    () => (rec.data && catalogue.data ? modelChoices(rec.data, catalogue.data, lang) : []),
+    [rec.data, catalogue.data, lang],
   );
   const entries = useMemo(
     () => new Map((catalogue.data ?? []).map((e) => [e.id, e])),
@@ -155,7 +161,7 @@ export function ModelPage() {
     (view.phase === "ready" && view.artifactId === selectedId && activate.isSuccess);
   const anyActive = installed.data?.some((m) => m.isActive && m.status === "installed") ?? false;
   const noSpace = selected
-    ? spaceError(selected.model.requiredDiskBytes, root.data?.freeBytes)
+    ? spaceError(selected.model.requiredDiskBytes, root.data?.freeBytes, lang)
     : null;
 
   const footer = (
@@ -192,7 +198,7 @@ export function ModelPage() {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't load model suggestions"
+        title={t("onboarding.model.loadError")}
         description={errorMessage(loadError)}
         action={
           <Button
@@ -202,7 +208,7 @@ export function ModelPage() {
               void catalogue.refetch();
             }}
           >
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
@@ -211,14 +217,11 @@ export function ModelPage() {
     body = (
       <EmptyState
         icon={<Cloud />}
-        title="No local model fits this computer"
-        description={
-          rec.data?.onlineMessage ??
-          "This PC is short on memory or space for a local model. An online provider will work better."
-        }
+        title={t("onboarding.model.noneTitle")}
+        description={rec.data?.onlineMessage ?? t("onboarding.model.noneBody")}
         action={
           <Button onClick={() => void navigate("/settings/speech")}>
-            Set up an online provider
+            {t("onboarding.model.setUpProvider")}
           </Button>
         }
       />
@@ -237,7 +240,7 @@ export function ModelPage() {
           </ul>
         )}
         <fieldset disabled={busy}>
-          <legend className="sr-only">Model</legend>
+          <legend className="sr-only">{t("onboarding.model.legend")}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {choices.map((c) => (
               <ChoiceCard
@@ -252,10 +255,12 @@ export function ModelPage() {
               >
                 {c.kind === "recommended" && (
                   <div className="flex flex-col gap-2 pl-7 text-sm">
-                    <p className="text-text-secondary">{backendSentence(c.model, hardware.data)}</p>
+                    <p className="text-text-secondary">
+                      {backendSentence(c.model, hardware.data, lang)}
+                    </p>
                     {c.model.reasons.length > 0 && (
                       <div>
-                        <p className="font-medium text-text">Why this model</p>
+                        <p className="font-medium text-text">{t("onboarding.model.whyThis")}</p>
                         <ul className="list-disc pl-5 text-text-secondary">
                           {c.model.reasons.map((r) => (
                             <li key={r}>{r}</li>
@@ -270,7 +275,7 @@ export function ModelPage() {
                       </p>
                     ))}
                     <span className="text-xs text-text-muted">
-                      Confidence: {c.model.confidence}
+                      {t("onboarding.model.confidence", { value: c.model.confidence })}
                     </span>
                   </div>
                 )}
@@ -283,23 +288,25 @@ export function ModelPage() {
           <span className="flex items-center gap-3 text-sm">
             <Cloud aria-hidden="true" className="h-5 w-5 shrink-0 text-icon" />
             <span>
-              <span className="block font-medium text-text">Use an online provider instead</span>
-              <span className="text-text-muted">Bring your own key for Groq or OpenAI.</span>
+              <span className="block font-medium text-text">
+                {t("onboarding.model.onlineTitle")}
+              </span>
+              <span className="text-text-muted">{t("onboarding.model.onlineBody")}</span>
             </span>
           </span>
           <Button variant="secondary" size="sm" onClick={() => void navigate("/settings/speech")}>
-            Set up
+            {t("onboarding.model.setUp")}
           </Button>
         </div>
 
         <PathField
-          label="Model folder"
+          label={t("models.folder")}
           value={root.data?.current ?? ""}
           disabled={busy || changeRoot.isPending}
           onChange={(path) => changeRoot.mutate(path)}
           hint={
             root.data?.freeBytes !== undefined
-              ? `${formatWindowsSize(root.data.freeBytes)} free`
+              ? t("models.freeSpace", { size: formatWindowsSize(root.data.freeBytes) })
               : undefined
           }
           error={(changeRoot.error ? errorMessage(changeRoot.error) : null) ?? noSpace ?? undefined}
@@ -364,6 +371,7 @@ function DownloadArea({
   onDownload: () => void;
   onUseInstalled: () => void;
 }) {
+  const t = useT();
   if (!selected) return null;
   const { view } = download;
   const mine = view.phase !== "idle" && view.artifactId === selected.model.artifactId;
@@ -372,7 +380,7 @@ function DownloadArea({
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-success">
         <CircleCheck aria-hidden="true" className="h-4 w-4" />
-        {selected.model.displayName} is ready.
+        {t("onboarding.model.isReady", { name: selected.model.displayName })}
       </p>
     );
   }
@@ -386,9 +394,9 @@ function DownloadArea({
   if (installed) {
     return (
       <div className="flex items-center gap-3">
-        <Badge variant="success">Installed</Badge>
+        <Badge variant="success">{t("models.installed")}</Badge>
         <Button loading={activating} onClick={onUseInstalled}>
-          Use this model
+          {t("onboarding.model.useThis")}
         </Button>
       </div>
     );
@@ -398,31 +406,34 @@ function DownloadArea({
     const pct = downloadPercent(p);
     return (
       <div className="flex flex-col gap-2" aria-live="polite">
-        <ProgressBar label={`Downloading ${selected.model.displayName}`} value={pct} />
+        <ProgressBar
+          label={t("models.downloading", { name: selected.model.displayName })}
+          value={pct}
+        />
         <div className="flex items-center justify-between gap-3 text-sm text-text-secondary">
           <span>{progressText(p, formatEta)}</span>
           <Button variant="secondary" size="sm" onClick={download.cancel}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </div>
       </div>
     );
   }
   if (mine && view.phase === "starting") {
-    return <ProgressBar label={`Starting download of ${selected.model.displayName}`} />;
+    return <ProgressBar label={t("models.starting", { name: selected.model.displayName })} />;
   }
   if (mine && view.phase === "ready") {
-    return <ProgressBar label="Activating model" />;
+    return <ProgressBar label={t("onboarding.model.activating")} />;
   }
   const size = downloadSizeLabel(selected.model.sizeBytes);
   if (mine && view.phase === "paused") {
     return (
       <div className="flex items-center justify-between gap-3">
         <p role="status" className="text-sm text-warning">
-          Download paused — {view.message}
+          {t("onboarding.model.paused", { message: view.message })}
         </p>
         <Button disabled={blocked} onClick={() => download.start(selected.model.artifactId)}>
-          Resume
+          {t("models.resume")}
         </Button>
       </div>
     );
@@ -435,7 +446,7 @@ function DownloadArea({
         </p>
       )}
       <Button icon={<Download className="h-4 w-4" />} disabled={blocked} onClick={onDownload}>
-        Download {size}
+        {t("models.downloadSize", { size })}
       </Button>
     </div>
   );

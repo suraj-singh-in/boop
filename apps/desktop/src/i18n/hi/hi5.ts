@@ -1,7 +1,7 @@
-import type { Messages } from "../en";
+import type { DeepPartial, Messages } from "../en";
 
 /** Hindi text for: onboarding. */
-export const hi5: Pick<Messages, "onboarding"> = {
+export const hi5: DeepPartial<Pick<Messages, "onboarding">> = {
   onboarding: {
     step: "Step {step} of {total}",
     back: "Back",

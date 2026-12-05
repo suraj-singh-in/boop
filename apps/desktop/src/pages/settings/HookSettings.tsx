@@ -2,6 +2,7 @@ import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
+import { useT } from "@/i18n";
 import type { HookSettings as Hook } from "@/lib/ipc/generated/HookSettings";
 
 export interface HookSettingsProps {
@@ -12,6 +13,7 @@ export interface HookSettingsProps {
 
 /** Settings › General › Post-processing program (T-114). Off unless the user turns it on. */
 export function HookSettings({ hook, disabled, onChange }: HookSettingsProps) {
+  const t = useT();
   const [problem, setProblem] = useState<string | null>(null);
 
   const choose = async () => {
@@ -22,11 +24,11 @@ export function HookSettings({ hook, disabled, onChange }: HookSettingsProps) {
         directory: false,
         defaultPath: hook.path || undefined,
         // Programs run without a shell, so scripts (.bat, .ps1) cannot be used.
-        filters: [{ name: "Program", extensions: ["exe"] }],
+        filters: [{ name: t("settings.hook.pickerFilter"), extensions: ["exe"] }],
       });
       if (typeof picked === "string" && picked !== "") onChange({ ...hook, path: picked });
     } catch {
-      setProblem("Could not open the file picker.");
+      setProblem(t("settings.hook.pickerError"));
     }
   };
 
@@ -36,22 +38,19 @@ export function HookSettings({ hook, disabled, onChange }: HookSettingsProps) {
       className="mt-8 rounded-md border border-border px-4 py-3"
     >
       <h2 id="hook-title" className="text-lg font-semibold text-text">
-        Post-processing program
+        {t("settings.hook.title")}
       </h2>
-      <p className="mt-1 text-sm text-text-muted">
-        Advanced. SayAI runs this program with your text after every dictation. Only use a program
-        you trust.
-      </p>
+      <p className="mt-1 text-sm text-text-muted">{t("settings.hook.description")}</p>
       <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-        <p className="font-medium text-text">Run my post-processing program</p>
+        <p className="font-medium text-text">{t("settings.hook.runLabel")}</p>
         <Switch
-          label="Run my post-processing program"
+          label={t("settings.hook.runLabel")}
           hideLabel
           checked={hook.enabled}
           disabled={disabled}
           onCheckedChange={(enabled) => {
             if (enabled && !hook.path) {
-              setProblem("Choose a program first.");
+              setProblem(t("settings.hook.chooseFirst"));
               return;
             }
             setProblem(null);
@@ -60,23 +59,23 @@ export function HookSettings({ hook, disabled, onChange }: HookSettingsProps) {
         />
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text">Program</span>
+        <span className="text-sm font-medium text-text">{t("settings.hook.program")}</span>
         <div className="flex items-center gap-2">
           <code
             data-testid="hook-path"
             title={hook.path}
             className="min-w-0 flex-1 truncate rounded-nav border border-border bg-surface-muted px-3 py-2 font-mono text-sm text-text"
           >
-            {hook.path || "No program chosen"}
+            {hook.path || t("settings.hook.noProgram")}
           </code>
           <Button
             variant="secondary"
             size="sm"
             disabled={disabled}
-            aria-label="Choose program"
+            aria-label={t("settings.hook.choose")}
             onClick={() => void choose()}
           >
-            Choose…
+            {t("settings.hook.chooseButton")}
           </Button>
         </div>
         {problem ? (
@@ -84,10 +83,7 @@ export function HookSettings({ hook, disabled, onChange }: HookSettingsProps) {
             {problem}
           </p>
         ) : (
-          <p className="text-sm text-text-muted">
-            An .exe file. It gets your text on stdin and must print the new text. It has 10 seconds;
-            if it fails, your original text is used. It runs on this computer, even in Local-only.
-          </p>
+          <p className="text-sm text-text-muted">{t("settings.hook.hint")}</p>
         )}
       </div>
     </section>

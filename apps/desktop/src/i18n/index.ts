@@ -41,6 +41,11 @@ export function translate(language: Language, key: DottedKey, vars?: TranslateVa
   return interpolate(text, vars);
 }
 
+/** Current app language (`ui.appLanguage`, mirrored in the store). */
+export function useLanguage(): Language {
+  return useAppStore((s) => s.language);
+}
+
 /** Translator bound to the current app language (`ui.appLanguage`, mirrored in the store). */
 export function useT(): TFunction {
   const language = useAppStore((s) => s.language);

@@ -28,7 +28,7 @@ import {
   runBenchmark,
   setModelRoot,
 } from "@/lib/ipc/commands";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
@@ -60,6 +60,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /** S11 — recommendation, installed models, catalogue, downloads and the model folder. */
 export function ModelsPage() {
   const t = useT();
+  const lang = useLanguage();
   const queryClient = useQueryClient();
   const rec = useQuery({
     queryKey: MODEL_KEYS.recommendations,
@@ -109,8 +110,8 @@ export function ModelsPage() {
       void queryClient.invalidateQueries({ queryKey: MODEL_KEYS.recommendations });
       toast.success(
         t("models.speedResult", {
-          name: modelName(id, catalogue.data),
-          result: describeSpeed(b.rtf, b.backend),
+          name: modelName(id, catalogue.data, lang),
+          result: describeSpeed(b.rtf, b.backend, lang),
         }),
       );
     },
@@ -148,7 +149,7 @@ export function ModelsPage() {
           type="radio"
           name="active-model"
           className="accent-primary"
-          aria-label={t("models.useLabel", { name: modelName(m.artifactId, catalogue.data) })}
+          aria-label={t("models.useLabel", { name: modelName(m.artifactId, catalogue.data, lang) })}
           checked={m.isActive}
           disabled={m.status !== "installed" || activate.isPending}
           onChange={() => activate.mutate(m.artifactId)}
@@ -158,8 +159,8 @@ export function ModelsPage() {
     {
       id: "name",
       header: t("models.colModel"),
-      cell: (m) => modelName(m.artifactId, catalogue.data),
-      sortValue: (m) => modelName(m.artifactId, catalogue.data),
+      cell: (m) => modelName(m.artifactId, catalogue.data, lang),
+      sortValue: (m) => modelName(m.artifactId, catalogue.data, lang),
     },
     {
       id: "size",
@@ -171,12 +172,12 @@ export function ModelsPage() {
     {
       id: "backend",
       header: t("models.colRunsOn"),
-      cell: (m) => backendLabel(m.benchmark?.backend),
+      cell: (m) => backendLabel(m.benchmark?.backend, lang),
     },
     {
       id: "speed",
       header: t("models.colSpeed"),
-      cell: (m) => rtfLabel(m.benchmark?.rtf),
+      cell: (m) => rtfLabel(m.benchmark?.rtf, lang),
       sortValue: (m) => m.benchmark?.rtf ?? Number.MAX_VALUE,
     },
     {
@@ -185,9 +186,9 @@ export function ModelsPage() {
       cell: (m) => (
         <span className="flex flex-wrap gap-1">
           {m.status === "installed" ? (
-            <Badge variant={m.isActive ? "success" : "neutral"}>{statusLabel(m)}</Badge>
+            <Badge variant={m.isActive ? "success" : "neutral"}>{statusLabel(m, lang)}</Badge>
           ) : (
-            <Badge variant="warning">{statusLabel(m)}</Badge>
+            <Badge variant="warning">{statusLabel(m, lang)}</Badge>
           )}
           {m.isCustom && <Badge variant="warning">{t("models.unverified")}</Badge>}
         </span>
@@ -207,7 +208,7 @@ export function ModelsPage() {
             }
             loading={bench.isPending && bench.variables === m.artifactId}
             aria-label={t("models.testSpeedLabel", {
-              name: modelName(m.artifactId, catalogue.data),
+              name: modelName(m.artifactId, catalogue.data, lang),
             })}
             onClick={() => bench.mutate(m.artifactId)}
           >
@@ -220,7 +221,7 @@ export function ModelsPage() {
             disabled={m.isActive}
             title={m.isActive ? t("models.deleteBlocked") : undefined}
             aria-label={t("models.deleteLabel", {
-              name: modelName(m.artifactId, catalogue.data),
+              name: modelName(m.artifactId, catalogue.data, lang),
             })}
             onClick={() => setToDelete(m)}
           >
@@ -303,7 +304,10 @@ export function ModelsPage() {
 
       {downloadingId && (
         <Section title={t("models.downloads")}>
-          <DownloadStatus name={modelName(downloadingId, catalogue.data)} download={download} />
+          <DownloadStatus
+            name={modelName(downloadingId, catalogue.data, lang)}
+            download={download}
+          />
         </Section>
       )}
 
@@ -416,7 +420,7 @@ export function ModelsPage() {
         onOpenChange={(open) => !open && setToDelete(null)}
         title={t("models.deleteTitle", {
           name: toDelete
-            ? modelName(toDelete.artifactId, catalogue.data)
+            ? modelName(toDelete.artifactId, catalogue.data, lang)
             : t("models.modelFallback"),
         })}
         description={

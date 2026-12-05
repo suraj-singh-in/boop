@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { useT } from "@/i18n";
 import { useToasts, type Toast } from "./toastStore";
 
 const ICON = {
@@ -17,6 +18,7 @@ const TONE = {
 } as const;
 
 function ToastItem({ toast }: { toast: Toast }) {
+  const t = useT();
   const dismiss = useToasts((s) => s.dismiss);
   useEffect(() => {
     if (toast.durationMs <= 0) return;
@@ -46,7 +48,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <button
         type="button"
-        aria-label="Dismiss"
+        aria-label={t("components.dismiss")}
         className="shrink-0 text-text-muted hover:text-text"
         onClick={() => dismiss(toast.id)}
       >
@@ -58,11 +60,15 @@ function ToastItem({ toast }: { toast: Toast }) {
 
 /** Bottom-right stack of toasts. Mount once in the app shell. */
 export function Toaster() {
+  const t = useT();
   const toasts = useToasts((s) => s.toasts);
   return (
-    <ol aria-label="Notifications" className="fixed right-4 bottom-4 z-50 flex flex-col gap-2">
-      {toasts.map((t) => (
-        <ToastItem key={t.id} toast={t} />
+    <ol
+      aria-label={t("components.notifications")}
+      className="fixed right-4 bottom-4 z-50 flex flex-col gap-2"
+    >
+      {toasts.map((toast) => (
+        <ToastItem key={toast.id} toast={toast} />
       ))}
     </ol>
   );

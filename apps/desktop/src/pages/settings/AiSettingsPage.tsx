@@ -23,6 +23,7 @@ import {
   testAiProvider,
   type AiProviderInfo,
 } from "@/lib/ipc/commands";
+import { useLanguage, useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import {
   aiFormError,
@@ -62,6 +63,8 @@ function ModelField({
 
 /** S15 — AI providers (Ollama, Claude), default provider and Auto-polish. */
 export function AiSettingsPage() {
+  const t = useT();
+  const lang = useLanguage();
   const queryClient = useQueryClient();
   const { query: settings, save: saveSettings } = useSettings();
   const providers = useQuery({ queryKey: AI_PROVIDERS_KEY, queryFn: listAiProviders });
@@ -84,7 +87,7 @@ export function AiSettingsPage() {
     onSuccess: () => {
       setForm(null);
       refresh();
-      toast.success("AI provider saved.");
+      toast.success(t("settings.ai.saved"));
     },
   });
   const test = useMutation({
@@ -97,7 +100,7 @@ export function AiSettingsPage() {
     onSuccess: () => {
       refresh();
       void settings.refetch();
-      toast.success("Default AI provider changed.");
+      toast.success(t("settings.ai.defaultChanged"));
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -115,7 +118,7 @@ export function AiSettingsPage() {
     onSuccess: () => {
       setToRemove(null);
       refresh();
-      toast.success("Provider removed. Its key was deleted from this computer.");
+      toast.success(t("settings.ai.removed"));
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -144,7 +147,7 @@ export function AiSettingsPage() {
     else apply();
   };
 
-  const fe = form ? aiFormError(form) : null;
+  const fe = form ? aiFormError(form, lang) : null;
   let body;
   if (providers.isPending || settings.isPending) {
     body = <Skeleton height={200} />;
@@ -152,11 +155,11 @@ export function AiSettingsPage() {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't load AI providers"
+        title={t("settings.ai.loadError")}
         description={errorMessage(providers.error)}
         action={
           <Button variant="secondary" onClick={() => void providers.refetch()}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
@@ -182,18 +185,22 @@ export function AiSettingsPage() {
                     ) : (
                       <Badge variant="local" />
                     )}
-                    {p.isActive && <Badge variant="success">Default</Badge>}
+                    {p.isActive && <Badge variant="success">{t("settings.ai.defaultBadge")}</Badge>}
                   </p>
                   <p className="text-sm text-text-muted">
-                    Clean-up: {p.cleanupModel} · Other actions: {p.generalModel}
-                    {p.keyMask ? ` · key ${p.keyMask}` : ""}
+                    {t("settings.ai.models", { cleanup: p.cleanupModel, general: p.generalModel })}
+                    {p.keyMask ? t("settings.ai.keyMask", { mask: p.keyMask }) : ""}
                   </p>
                   {st && (
                     <p
                       role="status"
                       className={st === "ok" ? "text-sm text-success" : "text-sm text-warning"}
                     >
-                      {st === "ok" ? (cloud ? "Connected." : "Ollama is running.") : st}
+                      {st === "ok"
+                        ? cloud
+                          ? t("settings.ai.connected")
+                          : t("settings.ai.ollamaRunning")
+                        : st}
                     </p>
                   )}
                 </div>
@@ -203,10 +210,10 @@ export function AiSettingsPage() {
                       variant="secondary"
                       size="sm"
                       disabled={(cloud && localOnly) || select.isPending}
-                      aria-label={`Set ${p.displayName} as default`}
+                      aria-label={t("settings.ai.setDefaultLabel", { name: p.displayName })}
                       onClick={() => withDisclosure(p, () => select.mutate(p.id))}
                     >
-                      Set as default
+                      {t("settings.ai.setDefault")}
                     </Button>
                   )}
                   <Button
@@ -214,31 +221,33 @@ export function AiSettingsPage() {
                     size="sm"
                     disabled={cloud && localOnly}
                     loading={test.isPending && test.variables === p.id}
-                    aria-label={cloud ? `Test ${p.displayName}` : undefined}
+                    aria-label={
+                      cloud ? t("settings.ai.testLabel", { name: p.displayName }) : undefined
+                    }
                     onClick={() => test.mutate(p.id)}
                   >
-                    {cloud ? "Test" : "Check Ollama"}
+                    {cloud ? t("settings.ai.test") : t("settings.ai.checkOllama")}
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label={`Edit ${p.displayName}`}
+                    aria-label={t("settings.ai.editLabel", { name: p.displayName })}
                     onClick={() => {
                       setShowErr(false);
                       setForm(aiFormFrom(p));
                     }}
                   >
-                    Edit
+                    {t("settings.ai.edit")}
                   </Button>
                   {p.id !== "ollama" && (
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={p.isActive}
-                      aria-label={`Remove ${p.displayName}`}
+                      aria-label={t("settings.ai.removeLabel", { name: p.displayName })}
                       onClick={() => setToRemove(p)}
                     >
-                      Remove
+                      {t("settings.ai.remove")}
                     </Button>
                   )}
                 </div>
@@ -252,15 +261,12 @@ export function AiSettingsPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="polish" className="font-medium text-text">
-                  Auto-polish
+                  {t("settings.ai.polishTitle")}
                 </h2>
-                <p className="mt-1 text-sm text-text-secondary">
-                  Clean up filler words and punctuation before the text is inserted. Adds a moment
-                  to each dictation; if it takes longer than 8 seconds the original text is used.
-                </p>
+                <p className="mt-1 text-sm text-text-secondary">{t("settings.ai.polishBody")}</p>
               </div>
               <Switch
-                label="Auto-polish"
+                label={t("settings.ai.polishTitle")}
                 hideLabel
                 checked={s.autoPolish.enabled}
                 disabled={saveSettings.isPending || list.length === 0}
@@ -270,15 +276,15 @@ export function AiSettingsPage() {
             {s.autoPolish.enabled && (
               <div className="mt-3 flex flex-col gap-2">
                 <Select
-                  label="Polish with"
+                  label={t("settings.ai.polishWith")}
                   value={s.autoPolish.providerId ?? ""}
                   onChange={(e) => setPolish(true, e.target.value)}
                   options={list.map((p) => ({ value: p.id, label: p.displayName }))}
                 />
-                {polishWarning(polishProvider, localOnly) && (
+                {polishWarning(polishProvider, localOnly, lang) && (
                   <p role="status" className="flex gap-2 text-sm text-warning">
                     <TriangleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                    {polishWarning(polishProvider, localOnly)}
+                    {polishWarning(polishProvider, localOnly, lang)}
                   </p>
                 )}
               </div>
@@ -293,8 +299,8 @@ export function AiSettingsPage() {
     <>
       <SettingsTabs />
       <PageHeader
-        title="AI"
-        description="Auto-polish and AI providers."
+        title={t("settings.ai.title")}
+        description={t("settings.ai.description")}
         actions={
           !list.some((p) => p.kind === "anthropic") && (
             <Button
@@ -304,15 +310,14 @@ export function AiSettingsPage() {
                 setForm(claudeForm());
               }}
             >
-              Add Claude
+              {t("settings.ai.addClaude")}
             </Button>
           )
         }
       />
       {localOnly && (
         <p role="status" className="mb-4 rounded-card border border-warning p-3 text-sm text-text">
-          Local-only is on: Claude and other online AI can't be used. Ollama on this computer still
-          works.
+          {t("settings.ai.localOnlyNotice")}
         </p>
       )}
       {body}
@@ -321,17 +326,21 @@ export function AiSettingsPage() {
         open={form !== null}
         onOpenChange={(o) => !o && setForm(null)}
         title={
-          form?.kind === "anthropic" ? (form.id ? "Edit Claude" : "Add Claude") : "Edit Ollama"
+          form?.kind === "anthropic"
+            ? form.id
+              ? t("settings.ai.editClaude")
+              : t("settings.ai.addClaudeTitle")
+            : t("settings.ai.editOllama")
         }
         description={
           form?.kind === "anthropic"
-            ? "Your key is stored in Windows Credential Manager. Claude use is billed by Anthropic."
-            : "SayAI talks to Ollama on this computer. Pull models with Ollama first."
+            ? t("settings.ai.claudeDescription")
+            : t("settings.ai.ollamaDescription")
         }
         footer={
           <>
             <Button variant="ghost" onClick={() => setForm(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               loading={save.isPending}
@@ -340,7 +349,7 @@ export function AiSettingsPage() {
                 if (form && !fe) save.mutate(form);
               }}
             >
-              Save
+              {t("settings.ai.save")}
             </Button>
           </>
         }
@@ -349,40 +358,34 @@ export function AiSettingsPage() {
           <div className="flex flex-col gap-3">
             {form.kind === "openai_compatible_chat" && (
               <Input
-                label="Address"
+                label={t("settings.ai.address")}
                 mono
                 value={form.baseUrl}
                 onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
               />
             )}
             <ModelField
-              label="Model for clean-up"
+              label={t("settings.ai.cleanupModel")}
               value={form.cleanupModel}
               onChange={(v) => setForm({ ...form, cleanupModel: v })}
               models={formModels.data?.map((m) => m.id)}
             />
             <ModelField
-              label="Model for other actions"
+              label={t("settings.ai.generalModel")}
               value={form.generalModel}
               onChange={(v) => setForm({ ...form, generalModel: v })}
               models={formModels.data?.map((m) => m.id)}
             />
             {form.kind === "anthropic" && (
               <PasswordInput
-                label="Claude API key"
+                label={t("settings.ai.claudeKey")}
                 value={form.apiKey}
-                hint={
-                  form.id
-                    ? "Leave empty to keep the saved key."
-                    : "From console.anthropic.com → API keys."
-                }
+                hint={form.id ? t("settings.ai.keepKeyHint") : t("settings.ai.newKeyHint")}
                 onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
               />
             )}
             {formModels.isError && (
-              <p className="text-sm text-text-muted">
-                Couldn't list Ollama's models; type the model names instead.
-              </p>
+              <p className="text-sm text-text-muted">{t("settings.ai.listModelsError")}</p>
             )}
             {showErr && fe && (
               <p role="alert" className="text-sm text-danger">
@@ -401,34 +404,33 @@ export function AiSettingsPage() {
       <Dialog
         open={disclose !== null}
         onOpenChange={(o) => !o && setDisclose(null)}
-        title={`Send text to ${disclose?.p.displayName ?? "this provider"}?`}
-        description="SayAI asks once per online AI provider."
+        title={t("settings.ai.discloseTitle", {
+          name: disclose?.p.displayName ?? t("settings.ai.thisProvider"),
+        })}
+        description={t("settings.ai.discloseDescription")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setDisclose(null)}>
-              Not now
+              {t("settings.ai.notNow")}
             </Button>
             <Button
               loading={accept.isPending}
               onClick={() => disclose && accept.mutate(disclose.p.id)}
             >
-              I understand
+              {t("settings.ai.understand")}
             </Button>
           </>
         }
       >
         {disclose && (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-text-muted">Sent to</dt>
+            <dt className="text-text-muted">{t("settings.ai.sentTo")}</dt>
             <dd className="font-mono">{disclose.p.baseUrl?.replace(/^https?:\/\//, "")}</dd>
-            <dt className="text-text-muted">What</dt>
-            <dd>
-              The text of transcripts or notes you run an AI action on, and dictations when
-              Auto-polish uses it.
-            </dd>
-            <dt className="text-text-muted">Why</dt>
-            <dd>The model cleans, summarizes or rewrites it and sends the result back.</dd>
-            <dt className="text-text-muted">Privacy</dt>
+            <dt className="text-text-muted">{t("settings.ai.what")}</dt>
+            <dd>{t("settings.ai.whatBody")}</dd>
+            <dt className="text-text-muted">{t("settings.ai.why")}</dt>
+            <dd>{t("settings.ai.whyBody")}</dd>
+            <dt className="text-text-muted">{t("settings.ai.privacy")}</dt>
             <dd className="break-all">https://www.anthropic.com/legal/privacy</dd>
           </dl>
         )}
@@ -437,19 +439,21 @@ export function AiSettingsPage() {
       <Dialog
         open={toRemove !== null}
         onOpenChange={(open) => !open && setToRemove(null)}
-        title={`Remove ${toRemove?.displayName ?? "provider"}?`}
-        description="Its API key is deleted from this computer."
+        title={t("settings.ai.removeTitle", {
+          name: toRemove?.displayName ?? t("settings.ai.providerFallback"),
+        })}
+        description={t("settings.ai.removeDescription")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setToRemove(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
               loading={remove.isPending}
               onClick={() => toRemove && remove.mutate(toRemove.id)}
             >
-              Remove
+              {t("settings.ai.remove")}
             </Button>
           </>
         }

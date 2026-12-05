@@ -1,11 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useT } from "@/i18n";
 import { checkForUpdate, installUpdate, type UpdateInfo } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 
 /** Settings › General: check for and install updates (T-117). */
 export function UpdatesSection() {
+  const t = useT();
   const check = useMutation<UpdateInfo | null>({ mutationFn: () => checkForUpdate() });
   const install = useMutation({ mutationFn: () => installUpdate() });
   const found = check.data;
@@ -13,7 +15,7 @@ export function UpdatesSection() {
   return (
     <section aria-labelledby="updates-title" className="mt-8 flex flex-col gap-3">
       <h2 id="updates-title" className="text-lg font-semibold text-text">
-        Updates
+        {t("settings.updates.title")}
       </h2>
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -22,11 +24,15 @@ export function UpdatesSection() {
           loading={check.isPending}
           onClick={() => check.mutate()}
         >
-          Check for updates
+          {t("settings.updates.check")}
         </Button>
         <p role="status" className="text-sm text-text-secondary">
-          {check.isSuccess && !found && "SayAI is up to date."}
-          {found && `SayAI ${found.version} is available (you have ${found.currentVersion}).`}
+          {check.isSuccess && !found && t("settings.updates.upToDate")}
+          {found &&
+            t("settings.updates.available", {
+              version: found.version,
+              current: found.currentVersion,
+            })}
         </p>
       </div>
       {check.isError && (
@@ -41,7 +47,7 @@ export function UpdatesSection() {
           )}
           <div>
             <Button loading={install.isPending} onClick={() => install.mutate()}>
-              Install and restart
+              {t("settings.updates.install")}
             </Button>
           </div>
           {install.isError && (

@@ -1,52 +1,76 @@
 import type { SelectOption } from "@/components/ui/Select";
+import { translate, type DottedKey, type Language, type TFunction } from "@/i18n";
+
+const englishT: TFunction = (key, vars) => translate("en", key, vars);
 
 /** Spoken-language choices (Whisper codes). "auto" lets a multilingual model detect it. */
-export const LANGUAGES: SelectOption[] = [
-  { value: "en", label: "English" },
-  { value: "auto", label: "Detect automatically" },
-  { value: "hi", label: "Hindi" },
-  { value: "hinglish", label: "Hinglish (Hindi + English, Roman script)" },
-  { value: "es", label: "Spanish" },
-  { value: "fr", label: "French" },
-  { value: "de", label: "German" },
-  { value: "pt", label: "Portuguese" },
-  { value: "it", label: "Italian" },
-  { value: "nl", label: "Dutch" },
-  { value: "ja", label: "Japanese" },
-  { value: "zh", label: "Chinese" },
+const LANGUAGE_ITEMS: ReadonlyArray<[string, DottedKey]> = [
+  ["en", "settings.options.langEn"],
+  ["auto", "settings.options.langAuto"],
+  ["hi", "settings.options.langHi"],
+  ["hinglish", "settings.options.langHinglish"],
+  ["es", "settings.options.langEs"],
+  ["fr", "settings.options.langFr"],
+  ["de", "settings.options.langDe"],
+  ["pt", "settings.options.langPt"],
+  ["it", "settings.options.langIt"],
+  ["nl", "settings.options.langNl"],
+  ["ja", "settings.options.langJa"],
+  ["zh", "settings.options.langZh"],
 ];
 
+const OVERLAY_ITEMS: ReadonlyArray<[string, DottedKey]> = [
+  ["bottom_center", "settings.options.posBottomCenter"],
+  ["top_center", "settings.options.posTopCenter"],
+  ["bottom_left", "settings.options.posBottomLeft"],
+  ["bottom_right", "settings.options.posBottomRight"],
+  ["top_left", "settings.options.posTopLeft"],
+  ["top_right", "settings.options.posTopRight"],
+  ["hidden", "settings.options.posHidden"],
+];
+
+const PASTE_ITEMS: ReadonlyArray<[string, DottedKey]> = [
+  ["paste", "settings.options.pasteDefault"],
+  ["shift_insert", "settings.options.pasteShiftInsert"],
+  ["type", "settings.options.pasteType"],
+];
+
+function options(items: ReadonlyArray<[string, DottedKey]>, t: TFunction): SelectOption[] {
+  return items.map(([value, key]) => ({ value, label: t(key) }));
+}
+
+export const languageOptions = (t: TFunction) => options(LANGUAGE_ITEMS, t);
+export const overlayPositionOptions = (t: TFunction) => options(OVERLAY_ITEMS, t);
+export const pasteMethodOptions = (t: TFunction) => options(PASTE_ITEMS, t);
+
+/** English labels (tests and non-React callers). */
+export const LANGUAGES: SelectOption[] = languageOptions(englishT);
+export const OVERLAY_POSITIONS: SelectOption[] = overlayPositionOptions(englishT);
+export const PASTE_METHODS: SelectOption[] = pasteMethodOptions(englishT);
+
 /** Same key for dictation and notes would make one of them unusable. */
-export function hotkeyConflict(candidate: string, other: string | undefined): string | null {
+export function hotkeyConflict(
+  candidate: string,
+  other: string | undefined,
+  lang: Language = "en",
+): string | null {
   if (!other) return null;
   return candidate.toLowerCase() === other.toLowerCase()
-    ? "Already used by the other hotkey. Pick a different one."
+    ? translate(lang, "settings.options.hotkeyInUse")
     : null;
 }
 
 /** The notes hotkey must be a key combination (or a lone F-key), never a hold key. */
-export function noteHotkeyProblem(candidate: string, dictate: string): string | null {
+export function noteHotkeyProblem(
+  candidate: string,
+  dictate: string,
+  lang: Language = "en",
+): string | null {
   if (!candidate.includes("+") && !/^F\d{1,2}$/i.test(candidate)) {
-    return "The notes hotkey must be a key combination, such as Ctrl+Alt+N.";
+    return translate(lang, "settings.options.notesHotkeyCombo");
   }
-  return hotkeyConflict(candidate, dictate);
+  return hotkeyConflict(candidate, dictate, lang);
 }
-
-export const OVERLAY_POSITIONS: SelectOption[] = [
-  { value: "bottom_center", label: "Bottom centre" },
-  { value: "top_center", label: "Top centre" },
-  { value: "bottom_left", label: "Bottom left" },
-  { value: "bottom_right", label: "Bottom right" },
-  { value: "top_left", label: "Top left" },
-  { value: "top_right", label: "Top right" },
-  { value: "hidden", label: "Hidden" },
-];
-
-export const PASTE_METHODS: SelectOption[] = [
-  { value: "paste", label: "Ctrl+V (default)" },
-  { value: "shift_insert", label: "Shift+Insert (for terminals and older apps)" },
-  { value: "type", label: "Type the text (slower, for apps that block pasting)" },
-];
 
 export const PASTE_DELAY_RANGE = { min: 0, max: 500 } as const;
 export const RESTORE_DELAY_RANGE = { min: 100, max: 2000 } as const;
@@ -55,14 +79,15 @@ export const RESTORE_DELAY_RANGE = { min: 100, max: 2000 } as const;
 export function parseRangedInt(
   raw: string,
   range: { min: number; max: number },
+  lang: Language = "en",
 ): { value: number; error?: undefined } | { value?: undefined; error: string } {
   const text = raw.trim();
   if (!/^\d+$/.test(text)) {
-    return { error: `Enter a whole number from ${range.min} to ${range.max}.` };
+    return { error: translate(lang, "settings.options.wholeNumberRange", range) };
   }
   const value = Number(text);
   if (value < range.min || value > range.max) {
-    return { error: `Enter a number from ${range.min} to ${range.max}.` };
+    return { error: translate(lang, "settings.options.numberRange", range) };
   }
   return { value };
 }

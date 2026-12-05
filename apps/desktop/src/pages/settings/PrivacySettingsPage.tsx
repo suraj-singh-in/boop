@@ -10,7 +10,7 @@ import { DeleteAllHistory } from "@/features/history/DeleteAllHistory";
 import { useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { HistoryRetention } from "@/lib/ipc/generated/HistoryRetention";
-import { RETENTION_OPTIONS } from "./privacySettings";
+import { retentionOptions } from "./privacySettings";
 import { SettingsTabs } from "./SettingsTabs";
 import { useSettings } from "./useSettings";
 
@@ -94,7 +94,7 @@ export function PrivacySettingsPage() {
                 t("settings.privacy.historySaved"),
               )
             }
-            options={RETENTION_OPTIONS}
+            options={retentionOptions(t)}
           />
           <div className="mt-4">
             <Switch

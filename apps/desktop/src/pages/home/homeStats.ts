@@ -1,4 +1,4 @@
-import { translate } from "@/i18n";
+import { translate, type Language } from "@/i18n";
 import type { UsageStats } from "@/lib/ipc/generated/UsageStats";
 
 /** Typing speed used for the "time saved" estimate (UI_SPEC §7 S6). */
@@ -19,12 +19,14 @@ export function timeSavedMs(words: number, dictationMs: number): number {
 }
 
 /** "0 min", "12 min", "1 h 5 min". */
-export function formatSaved(ms: number): string {
+export function formatSaved(ms: number, lang: Language = "en"): string {
   const totalMin = Math.floor(ms / 60_000);
-  if (totalMin < 60) return `${totalMin} min`;
+  if (totalMin < 60) return translate(lang, "format.minutes", { m: totalMin });
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return m === 0
+    ? translate(lang, "format.hours", { h })
+    : translate(lang, "format.hoursMinutes", { h, m });
 }
 
 /** Thousands separators without depending on the OS locale. */
@@ -56,11 +58,11 @@ export interface HomeTiles {
   saved: string;
 }
 
-export function homeTiles(s: UsageStats): HomeTiles {
+export function homeTiles(s: UsageStats, lang: Language = "en"): HomeTiles {
   return {
     words: formatCount(s.wordsDictated),
     notes: formatCount(s.notes),
-    saved: formatSaved(timeSavedMs(s.wordsDictated, s.dictationMs)),
+    saved: formatSaved(timeSavedMs(s.wordsDictated, s.dictationMs), lang),
   };
 }
 

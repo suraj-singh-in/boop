@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useLanguage, useT } from "@/i18n";
 import { formatDuration } from "@/lib/format/duration";
 import { save } from "@tauri-apps/plugin-dialog";
 import {
@@ -35,9 +36,10 @@ import { useNoteRecording } from "./useNoteRecording";
 
 /** S10 — note editor: title, typed notes with autosave, live transcript and record controls. */
 export function NoteEditorPage() {
+  const t = useT();
   const { id = "" } = useParams();
   const note = useQuery({ queryKey: ["note", id], queryFn: () => getNote(id) });
-  const back = <BackLink to="/notes" label="Notes" />;
+  const back = <BackLink to="/notes" label={t("nav.notes")} />;
   if (note.isPending) {
     return (
       <>
@@ -55,11 +57,11 @@ export function NoteEditorPage() {
         {back}
         <EmptyState
           icon={<CircleAlert />}
-          title="Couldn't open this note"
+          title={t("noteEditor.openError")}
           description={errorMessage(note.error)}
           action={
             <Button variant="secondary" onClick={() => void note.refetch()}>
-              Try again
+              {t("common.tryAgain")}
             </Button>
           }
         />
@@ -75,6 +77,8 @@ export function NoteEditorPage() {
 }
 
 function NoteEditor({ note }: { note: Note }) {
+  const t = useT();
+  const lang = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(note.title);
@@ -92,12 +96,12 @@ function NoteEditor({ note }: { note: Note }) {
   const status: SaveStatus = saving ? "saving" : failed ? "error" : dirty ? "pending" : "saved";
 
   const persist = useCallback(
-    async (t: string, b: string) => {
+    async (newTitle: string, newBody: string) => {
       setSaving(true);
       try {
-        await updateNote(note.id, t, b);
-        saved.current = { title: t, body: b };
-        setSavedSnap({ title: t, body: b });
+        await updateNote(note.id, newTitle, newBody);
+        saved.current = { title: newTitle, body: newBody };
+        setSavedSnap({ title: newTitle, body: newBody });
         setFailed(false);
         void queryClient.invalidateQueries({ queryKey: ["notes"] });
       } catch {
@@ -112,16 +116,19 @@ function NoteEditor({ note }: { note: Note }) {
   // Autosave 1 s after the last change (title or body).
   useEffect(() => {
     if (!dirty || title.length > MAX_TITLE_CHARS) return;
-    const t = setTimeout(() => void persist(title, body), AUTOSAVE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void persist(title, body), AUTOSAVE_MS);
+    return () => clearTimeout(timer);
   }, [title, body, dirty, persist]);
 
   // Leaving the page saves what is still pending.
   useEffect(
     () => () => {
-      const { title: t, body: b } = latest.current;
-      if ((t !== saved.current.title || b !== saved.current.body) && t.length <= MAX_TITLE_CHARS) {
-        void updateNote(note.id, t, b).catch(() => undefined);
+      const { title: lastTitle, body: lastBody } = latest.current;
+      if (
+        (lastTitle !== saved.current.title || lastBody !== saved.current.body) &&
+        lastTitle.length <= MAX_TITLE_CHARS
+      ) {
+        void updateNote(note.id, lastTitle, lastBody).catch(() => undefined);
       }
     },
     [note.id],
@@ -148,7 +155,7 @@ function NoteEditor({ note }: { note: Note }) {
     onSuccess: () => {
       saved.current = latest.current; // nothing left to save
       void queryClient.invalidateQueries({ queryKey: ["notes"] });
-      toast.success("Note deleted.");
+      toast.success(t("noteEditor.deleted"));
       void navigate("/notes");
     },
   });
@@ -156,10 +163,10 @@ function NoteEditor({ note }: { note: Note }) {
   const doExport = useMutation({
     mutationFn: async () => {
       const path = await save({
-        defaultPath: `${(title.trim() || "note").replace(/[<>:"/\\|?*]/g, " ").trim()}.md`,
+        defaultPath: `${(title.trim() || t("noteEditor.defaultFileName")).replace(/[<>:"/\\|?*]/g, " ").trim()}.md`,
         filters: [
-          { name: "Markdown", extensions: ["md"] },
-          { name: "Text", extensions: ["txt"] },
+          { name: t("noteEditor.exportMarkdown"), extensions: ["md"] },
+          { name: t("noteEditor.exportText"), extensions: ["txt"] },
         ],
       });
       if (!path) return null;
@@ -167,7 +174,7 @@ function NoteEditor({ note }: { note: Note }) {
       return exportNote(note.id, format, path);
     },
     onSuccess: (written) => {
-      if (written) toast.success(`Exported to ${written}`);
+      if (written) toast.success(t("noteEditor.exportedTo", { path: written }));
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -175,29 +182,29 @@ function NoteEditor({ note }: { note: Note }) {
   const copySegment = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Copied.");
+      toast.success(t("noteEditor.copied"));
     } catch (e) {
-      toast.error(`Couldn't copy: ${errorMessage(e)}`);
+      toast.error(t("noteEditor.copyFailed", { error: errorMessage(e) }));
     }
   };
 
   const titleError =
-    title.length > MAX_TITLE_CHARS ? `Keep the title under ${MAX_TITLE_CHARS} characters.` : null;
+    title.length > MAX_TITLE_CHARS ? t("noteEditor.titleTooLong", { max: MAX_TITLE_CHARS }) : null;
   const recording = rec.phase === "recording" || rec.phase === "paused";
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="sr-only">{title.trim() || "Untitled note"}</h1>
+          <h1 className="sr-only">{title.trim() || t("noteEditor.untitled")}</h1>
           <label htmlFor="note-title" className="sr-only">
-            Title
+            {t("noteEditor.title")}
           </label>
           <input
             id="note-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Untitled note"
+            placeholder={t("noteEditor.untitled")}
             aria-invalid={titleError ? true : undefined}
             aria-describedby={titleError ? "note-title-error" : undefined}
             className="w-full rounded-nav border border-transparent bg-transparent px-1 py-1 text-xl font-semibold text-text hover:border-border focus-visible:border-border-strong focus-visible:outline-2 focus-visible:outline-primary"
@@ -210,7 +217,7 @@ function NoteEditor({ note }: { note: Note }) {
         </div>
         <div className="flex items-center gap-2">
           <span aria-live="polite" className="text-xs text-text-muted" data-testid="save-status">
-            {saveLabel(status)}
+            {saveLabel(status, lang)}
           </span>
           <Button
             variant="ghost"
@@ -219,7 +226,7 @@ function NoteEditor({ note }: { note: Note }) {
             disabled={recording}
             onClick={() => doExport.mutate()}
           >
-            Export…
+            {t("noteEditor.export")}
           </Button>
           <Button
             variant="ghost"
@@ -227,7 +234,7 @@ function NoteEditor({ note }: { note: Note }) {
             onClick={() => setConfirmDelete(true)}
             disabled={recording}
           >
-            Delete
+            {t("noteEditor.delete")}
           </Button>
         </div>
       </div>
@@ -235,44 +242,42 @@ function NoteEditor({ note }: { note: Note }) {
       <div className="flex flex-wrap items-center gap-2 rounded-card border border-border p-3">
         {rec.phase === "idle" && (
           <Button icon={<Mic className="h-4 w-4" />} onClick={rec.start}>
-            {note.transcriptId ? "Record again" : "Record"}
+            {note.transcriptId ? t("noteEditor.recordAgain") : t("noteEditor.record")}
           </Button>
         )}
-        {rec.phase === "starting" && <Button loading>Starting…</Button>}
+        {rec.phase === "starting" && <Button loading>{t("noteEditor.starting")}</Button>}
         {rec.phase === "recording" && (
           <Button variant="secondary" icon={<Pause className="h-4 w-4" />} onClick={rec.pause}>
-            Pause
+            {t("noteEditor.pause")}
           </Button>
         )}
         {rec.phase === "paused" && (
           <Button variant="secondary" icon={<Play className="h-4 w-4" />} onClick={rec.resume}>
-            Resume
+            {t("noteEditor.resume")}
           </Button>
         )}
         {recording && (
           <Button variant="secondary" icon={<Square className="h-4 w-4" />} onClick={rec.stop}>
-            Stop
+            {t("noteEditor.stop")}
           </Button>
         )}
-        {rec.phase === "finishing" && <Button loading>Finishing…</Button>}
+        {rec.phase === "finishing" && <Button loading>{t("noteEditor.finishing")}</Button>}
         {rec.phase !== "idle" && (
           <span
             className="font-mono text-sm text-text-secondary tabular-nums"
             data-testid="elapsed"
           >
-            {rec.phase === "paused" ? "Paused · " : ""}
+            {rec.phase === "paused" ? t("noteEditor.pausedPrefix") : ""}
             {formatDuration(rec.elapsedMs)}
           </span>
         )}
         {rec.location === "cloud" ? (
-          <Badge variant="cloud" provider="online" />
+          <Badge variant="cloud" provider={t("noteEditor.online")} />
         ) : rec.location === "local" ? (
           <Badge variant="local" />
         ) : null}
         {note.transcriptId && rec.phase === "idle" && (
-          <span className="text-xs text-text-muted">
-            A new recording replaces the transcript shown here; the old one stays in History.
-          </span>
+          <span className="text-xs text-text-muted">{t("noteEditor.replaceNote")}</span>
         )}
         {rec.error && (
           <p role="alert" className="w-full text-sm text-danger">
@@ -284,7 +289,7 @@ function NoteEditor({ note }: { note: Note }) {
       <div className="grid gap-4 md:grid-cols-2">
         <section aria-labelledby="live-title" className="flex min-h-64 flex-col">
           <h2 id="live-title" className="mb-2 text-sm font-medium text-text-muted">
-            Transcript
+            {t("noteEditor.transcript")}
           </h2>
           <ol
             aria-live="polite"
@@ -292,17 +297,15 @@ function NoteEditor({ note }: { note: Note }) {
           >
             {segments.length === 0 ? (
               <li className="text-text-muted">
-                {recording
-                  ? "Listening… text appears after each pause."
-                  : "Press Record and start talking."}
+                {recording ? t("noteEditor.listening") : t("noteEditor.pressRecord")}
               </li>
             ) : (
               segments.map((s) => (
                 <li key={s.id} className="flex gap-3 py-0.5">
                   <button
                     type="button"
-                    title="Copy this line"
-                    aria-label={`Copy line at ${segmentTime(s.startMs)}`}
+                    title={t("noteEditor.copyLine")}
+                    aria-label={t("noteEditor.copyLineAt", { time: segmentTime(s.startMs) })}
                     onClick={() => void copySegment(s.text)}
                     className="w-14 shrink-0 text-left font-mono text-xs text-primary hover:underline"
                   >
@@ -316,13 +319,13 @@ function NoteEditor({ note }: { note: Note }) {
         </section>
         <section className="flex min-h-64 flex-col">
           <h2 id="notes-title" className="mb-2 text-sm font-medium text-text-muted">
-            <label htmlFor="note-body">Your notes</label>
+            <label htmlFor="note-body">{t("noteEditor.yourNotes")}</label>
           </h2>
           <textarea
             id="note-body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Type notes here (Markdown works)."
+            placeholder={t("noteEditor.bodyPlaceholder")}
             className="min-h-64 flex-1 resize-y rounded-card border border-border-strong bg-surface p-3 text-base text-text focus-visible:outline-2 focus-visible:outline-primary"
           />
         </section>
@@ -338,15 +341,15 @@ function NoteEditor({ note }: { note: Note }) {
       <Dialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Delete this note?"
-        description="Your typed notes are removed. Its recording stays in History."
+        title={t("noteEditor.deleteTitle")}
+        description={t("noteEditor.deleteBody")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
-              Delete
+              {t("noteEditor.delete")}
             </Button>
           </>
         }

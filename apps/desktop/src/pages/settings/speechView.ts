@@ -1,3 +1,4 @@
+import { translate, type Language } from "@/i18n";
 import type { SpeechProviderInfo, SpeechProviderInput } from "@/lib/ipc/commands";
 
 export type PresetId = SpeechProviderInput["preset"];
@@ -44,11 +45,27 @@ export function providerStatus(p: SpeechProviderInfo): ProviderStatus {
   return "ready";
 }
 
+const STATUS_KEYS = {
+  ready: "settings.speech.statusReady",
+  needs_key: "settings.speech.statusNeedsKey",
+  needs_confirmation: "settings.speech.statusNeedsOk",
+} as const;
+
+export function statusLabel(status: ProviderStatus, lang: Language = "en"): string {
+  return translate(lang, STATUS_KEYS[status]);
+}
+
 export const STATUS_LABEL: Record<ProviderStatus, string> = {
-  ready: "Ready",
-  needs_key: "Needs key",
-  needs_confirmation: "Needs your OK",
+  ready: statusLabel("ready"),
+  needs_key: statusLabel("needs_key"),
+  needs_confirmation: statusLabel("needs_confirmation"),
 };
+
+/** Service name for a preset; only Custom needs words. */
+export function presetLabel(id: string | null | undefined, lang: Language = "en"): string {
+  const p = presetInfo(id);
+  return p.id === "custom" ? translate(lang, "settings.speech.customPreset") : p.label;
+}
 
 /** Host of a base URL for the disclosure ("api.groq.com"), or the text itself if unparsable. */
 export function hostOf(url: string | null | undefined): string {
@@ -93,14 +110,14 @@ export function formFrom(p: SpeechProviderInfo): ProviderForm {
 }
 
 /** First problem with the form, or null. A new provider needs a key; an edit may keep it. */
-export function formError(f: ProviderForm): string | null {
-  if (!f.displayName.trim()) return "Give the provider a name.";
+export function formError(f: ProviderForm, lang: Language = "en"): string | null {
+  if (!f.displayName.trim()) return translate(lang, "settings.speech.formNameRequired");
   if (f.preset === "custom") {
     if (!/^https?:\/\/\S+$/i.test(f.baseUrl.trim()))
-      return "Enter the base URL, starting with https://.";
-    if (!f.model.trim()) return "Enter the model name.";
+      return translate(lang, "settings.speech.formUrlRequired");
+    if (!f.model.trim()) return translate(lang, "settings.speech.formModelRequired");
   }
-  if (!f.id && !f.apiKey.trim()) return "Paste the API key from your provider's dashboard.";
+  if (!f.id && !f.apiKey.trim()) return translate(lang, "settings.speech.formKeyRequired");
   return null;
 }
 

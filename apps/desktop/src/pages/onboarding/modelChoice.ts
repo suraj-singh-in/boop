@@ -1,3 +1,4 @@
+import { translate, type DottedKey, type Language } from "@/i18n";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
 import type { ModelRecommendation } from "@/lib/ipc/generated/ModelRecommendation";
@@ -13,34 +14,42 @@ export interface ModelChoice {
   model: ModelRecommendation;
 }
 
-const TIER_TAG: Record<Tier, string> = { fast: "Fast", balanced: "Balanced", quality: "Quality" };
+const TIER_KEYS = {
+  fast: "models.fast",
+  balanced: "models.balanced",
+  quality: "models.quality",
+} as const satisfies Record<Tier, DottedKey>;
 
-export function tierTag(tier: Tier): string {
-  return TIER_TAG[tier];
+export function tierTag(tier: Tier, lang: Language = "en"): string {
+  return translate(lang, TIER_KEYS[tier]);
 }
 
 /** "English" for English-only models, "Multilingual" otherwise. */
-export function languageTag(entry: CatalogueEntry | undefined): string {
-  if (!entry) return "English";
-  return entry.languages.length === 1 && entry.languages[0] === "en" ? "English" : "Multilingual";
+export function languageTag(entry: CatalogueEntry | undefined, lang: Language = "en"): string {
+  const english = !entry || (entry.languages.length === 1 && entry.languages[0] === "en");
+  return translate(lang, english ? "models.english" : "models.multilingual");
 }
 
 /**
  * Recommended first, then the distinct alternatives in UI_SPEC order. A model already
  * shown is not repeated under a second label.
  */
-export function modelChoices(rec: Recommendation, catalogue: CatalogueEntry[]): ModelChoice[] {
+export function modelChoices(
+  rec: Recommendation,
+  catalogue: CatalogueEntry[],
+  lang: Language = "en",
+): ModelChoice[] {
   const byId = new Map(catalogue.map((e) => [e.id, e]));
   const variant = rec.languageVariant;
   const variantLabel =
     variant && languageTag(byId.get(variant.artifactId)) === "English"
-      ? "English-only"
-      : "Multilingual";
+      ? translate(lang, "onboarding.model.labelEnglishOnly")
+      : translate(lang, "models.multilingual");
   const slots: Array<[ChoiceKind, string, ModelRecommendation | undefined]> = [
-    ["recommended", "Recommended", rec.recommended],
-    ["faster", "Faster", rec.faster],
-    ["moreAccurate", "More accurate", rec.moreAccurate],
-    ["smaller", "Smaller", rec.smaller],
+    ["recommended", translate(lang, "onboarding.model.labelRecommended"), rec.recommended],
+    ["faster", translate(lang, "onboarding.model.labelFaster"), rec.faster],
+    ["moreAccurate", translate(lang, "onboarding.model.labelMoreAccurate"), rec.moreAccurate],
+    ["smaller", translate(lang, "onboarding.model.labelSmaller"), rec.smaller],
     ["languageVariant", variantLabel, variant],
   ];
   const seen = new Set<string>();
@@ -57,20 +66,30 @@ export function modelChoices(rec: Recommendation, catalogue: CatalogueEntry[]): 
 export function backendSentence(
   model: ModelRecommendation,
   hw: HardwareProfile | undefined,
+  lang: Language = "en",
 ): string {
   const backend = model.backend;
-  if (backend === "cpu") return "Runs on your processor";
+  if (backend === "cpu") return translate(lang, "onboarding.model.runsOnProcessor");
   const api = { vulkan: "Vulkan", cuda: "CUDA", metal: "Metal" }[backend];
   const gpu =
     hw?.gpus.find((g) => !g.integrated && g.backends.includes(backend)) ??
     hw?.gpus.find((g) => g.backends.includes(backend));
-  return gpu ? `Runs on your ${gpu.name} with ${api}` : `Runs on your graphics card with ${api}`;
+  return gpu
+    ? translate(lang, "onboarding.model.runsOnGpu", { gpu: gpu.name, api })
+    : translate(lang, "onboarding.model.runsOnCard", { api });
 }
 
 /** Inline folder error when the model cannot fit, else null. Unknown free space is not an error. */
-export function spaceError(requiredBytes: number, freeBytes: number | undefined): string | null {
+export function spaceError(
+  requiredBytes: number,
+  freeBytes: number | undefined,
+  lang: Language = "en",
+): string | null {
   if (freeBytes === undefined || freeBytes >= requiredBytes) return null;
-  return `Not enough space: this model needs ${formatWindowsSize(requiredBytes)}, the folder's drive has ${formatWindowsSize(freeBytes)} free. Choose another folder.`;
+  return translate(lang, "onboarding.model.notEnoughSpace", {
+    required: formatWindowsSize(requiredBytes),
+    free: formatWindowsSize(freeBytes),
+  });
 }
 
 /** Download size in the same units as the folder's free space. */

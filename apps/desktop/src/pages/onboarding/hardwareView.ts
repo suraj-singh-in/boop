@@ -1,3 +1,4 @@
+import { translate, type Language } from "@/i18n";
 import { formatWindowsSize } from "@/lib/format/bytes";
 import type { Fact } from "@/lib/ipc/generated/Fact";
 import type { GpuBackend } from "@/lib/ipc/generated/GpuBackend";
@@ -34,43 +35,61 @@ export function backendsLabel(backends: GpuBackend[]): string {
 }
 
 /** The four S3 cards (UI_SPEC §7 S3) from a hardware profile. */
-export function hardwareCards(p: HardwareProfile): HardwareCardView[] {
+export function hardwareCards(p: HardwareProfile, lang: Language = "en"): HardwareCardView[] {
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string>) =>
+    translate(lang, key, vars);
   const cores = p.cpu.physicalCores.status === "known" ? p.cpu.physicalCores : p.cpu.logicalCores;
   const graphics: FactRow[] =
     p.gpus.length === 0
-      ? [{ label: "Graphics", value: null, note: "No graphics adapter was reported by Windows." }]
+      ? [
+          {
+            label: t("onboarding.hw.graphics"),
+            value: null,
+            note: t("onboarding.hw.noAdapter"),
+          },
+        ]
       : p.gpus.flatMap((g) => [
           {
-            label: g.integrated ? "Integrated" : "Dedicated",
+            label: g.integrated ? t("onboarding.hw.integrated") : t("onboarding.hw.dedicated"),
             value: g.name,
-            note: `Backends: ${backendsLabel(g.backends)}`,
+            note: t("onboarding.hw.backends", { list: backendsLabel(g.backends) }),
           },
-          row("Video memory", g.dedicatedMemoryBytes, formatWindowsSize),
+          row(t("onboarding.hw.videoMemory"), g.dedicatedMemoryBytes, formatWindowsSize),
         ]);
   return [
     {
       id: "cpu",
-      title: "Processor",
+      title: t("onboarding.hw.processor"),
       rows: [
-        row("Model", p.cpu.brand, (v) => v),
-        row(p.cpu.physicalCores.status === "known" ? "Cores" : "Threads", cores, (v) => `${v}`),
+        row(t("onboarding.hw.model"), p.cpu.brand, (v) => v),
+        row(
+          p.cpu.physicalCores.status === "known"
+            ? t("onboarding.hw.cores")
+            : t("onboarding.hw.threads"),
+          cores,
+          (v) => `${v}`,
+        ),
       ],
     },
     {
       id: "memory",
-      title: "Memory",
+      title: t("onboarding.hw.memory"),
       rows: [
-        row("Total", p.memory.totalBytes, formatWindowsSize),
-        row("Available now", p.memory.availableBytes, formatWindowsSize),
+        row(t("onboarding.hw.total"), p.memory.totalBytes, formatWindowsSize),
+        row(t("onboarding.hw.availableNow"), p.memory.availableBytes, formatWindowsSize),
       ],
     },
-    { id: "graphics", title: "Graphics", rows: graphics },
+    { id: "graphics", title: t("onboarding.hw.graphics"), rows: graphics },
     {
       id: "storage",
-      title: "Storage",
+      title: t("onboarding.hw.storage"),
       rows: [
-        { label: "Model folder", value: p.disk.modelRoot, note: "Change it in the next step." },
-        row("Free space", p.disk.freeBytes, formatWindowsSize),
+        {
+          label: t("onboarding.hw.modelFolder"),
+          value: p.disk.modelRoot,
+          note: t("onboarding.hw.modelFolderNote"),
+        },
+        row(t("onboarding.hw.freeSpace"), p.disk.freeBytes, formatWindowsSize),
       ],
     },
   ];

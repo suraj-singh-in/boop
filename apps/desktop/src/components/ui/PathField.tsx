@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { useT } from "@/i18n";
 import { Button } from "./Button";
 import { cx } from "./cx";
 
@@ -16,6 +17,7 @@ export interface PathFieldProps {
 
 /** A folder path in mono font with a "Change…" button that opens the native picker. */
 export function PathField({ label, value, onChange, hint, error, disabled }: PathFieldProps) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
 
@@ -30,7 +32,7 @@ export function PathField({ label, value, onChange, hint, error, disabled }: Pat
       });
       if (typeof picked === "string" && picked !== "") onChange(picked);
     } catch {
-      setPickError("Could not open the folder picker.");
+      setPickError(t("components.pickerError"));
     } finally {
       setBusy(false);
     }
@@ -49,17 +51,17 @@ export function PathField({ label, value, onChange, hint, error, disabled }: Pat
             shownError ? "border-danger" : "border-border",
           )}
         >
-          {value || "No folder chosen"}
+          {value || t("components.noFolder")}
         </code>
         <Button
           variant="secondary"
           size="sm"
           loading={busy}
           disabled={disabled}
-          aria-label={`Change ${label}`}
+          aria-label={t("components.changeLabel", { label })}
           onClick={() => void choose()}
         >
-          Change…
+          {t("components.changeEllipsis")}
         </Button>
       </div>
       {hint && !shownError && <p className="text-sm text-text-muted">{hint}</p>}
