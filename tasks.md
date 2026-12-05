@@ -507,7 +507,7 @@ Accept: unit test for cue selection; manual check (HUMAN T-H07 list).
 Implement `retention.keepAudio`: save each dictation/note recording as 16 kHz mono WAV under the data folder, linked to the transcript; deleted with the transcript and by retention. TranscriptPage: play/pause, scrub, "Open file location". Privacy settings switch (S16).
 Accept: store tests (save, delete cascades, retention); UI test with mocked audio.
 
-### [ ] T-106 · CLAUDE · Transcribe audio files
+### [x] T-106 · CLAUDE · Transcribe audio files
 "Import audio…" on History and Notes: wav, mp3, m4a/aac, ogg/opus, webm, flac (symphonia), any length (chunked like notes), progress + cancel; result saved to History (or a new note).
 Accept: decode tests per format fixture (short generated files); end-to-end test with mock STT.
 
@@ -539,7 +539,7 @@ Accept: tray menu model tests.
 `sayai --toggle | --start | --stop | --cancel | --start-hidden | --note` forwarded to the running instance (single-instance args). Documented in docs/user.
 Accept: arg parser tests; manual check.
 
-### [ ] T-114 · CLAUDE · Post-processing hook
+### [x] T-114 · CLAUDE · Post-processing hook
 Opt-in (Settings › Advanced, off by default, explicit warning): a user-chosen executable gets the transcript on stdin and its stdout is inserted; 10 s timeout, original text on failure/empty output. Works in Local-only mode (it runs on this computer). Logged by status only.
 Accept: tests with a fake script (echo, timeout, non-zero exit).
 
@@ -555,7 +555,7 @@ Accept: key-coverage test (hi has every en key).
 tauri-plugin-updater with signed artifacts; check on start (daily) + Settings "Check for updates"; banner with release notes; install on restart. Public key in config, private key never in repo (HUMAN T-H08 creates it and the release endpoint).
 Accept: updater config builds; UI test for banner states.
 
-### [ ] T-118 · CLAUDE · Debug panel
+### [x] T-118 · CLAUDE · Debug panel
 Ctrl+Shift+D opens a debug panel: versions, GPU/backend, model, last 20 timing lines (perf target), log folder button, "Copy diagnostics" (no transcript text).
 Accept: test that diagnostics contain no user text.
 

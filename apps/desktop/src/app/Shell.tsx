@@ -1,6 +1,7 @@
 import { Outlet } from "react-router";
 import { Sidebar } from "@/components/Sidebar";
 import { Toaster } from "@/components/toast/Toaster";
+import { DiagnosticsDialog } from "@/features/diagnostics/DiagnosticsDialog";
 
 /** Main window frame: sidebar + an inset content panel (S6 layout). */
 export function Shell() {
@@ -13,6 +14,7 @@ export function Shell() {
         </div>
       </main>
       <Toaster />
+      <DiagnosticsDialog />
     </div>
   );
 }

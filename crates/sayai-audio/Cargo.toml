@@ -12,6 +12,7 @@ hound = "3.5"
 rtrb = "0.4"
 rubato = "5"
 sayai-core = { path = "../sayai-core" }
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "vorbis", "ogg", "flac", "wav", "pcm"] }
 
 [lints]
 workspace = true

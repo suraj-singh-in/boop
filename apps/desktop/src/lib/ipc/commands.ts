@@ -3,6 +3,7 @@ import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { CaptureMode } from "@/lib/ipc/generated/CaptureMode";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
 import type { HardwareProfile } from "@/lib/ipc/generated/HardwareProfile";
+import type { Diagnostics } from "@/lib/ipc/generated/Diagnostics";
 import type { GpuDevice } from "@/lib/ipc/generated/GpuDevice";
 import type { InputDeviceInfo } from "@/lib/ipc/generated/InputDeviceInfo";
 import type { InstalledBenchmark } from "@/lib/ipc/generated/InstalledBenchmark";
@@ -123,9 +124,31 @@ export function getSessionAudio(sessionId: string): Promise<ArrayBuffer> {
   return call<ArrayBuffer>("get_session_audio", { sessionId });
 }
 
+/** Transcribes an audio file into a new note; resolves to the note id (T-106). */
+export function importAudio(path: string): Promise<string> {
+  return call<string>("import_audio", { path });
+}
+
+/** Stops the running import. */
+export function cancelImport(): Promise<void> {
+  return call("cancel_import");
+}
+
 /** Plays a cue sound with the saved volume (Settings › Audio, T-104). */
 export function previewCue(cue: "start" | "stop" | "error"): Promise<void> {
   return call("preview_cue", { cue });
+}
+
+/** Debug panel data: versions, speech setup, folders, filtered log lines (no user text). */
+export function getDiagnostics(): Promise<Diagnostics> {
+  return call("get_diagnostics");
+}
+
+export type DiagnosticsFolder = "data" | "logs" | "models";
+
+/** Opens one of SayAI's own folders in File Explorer. */
+export function openFolder(kind: DiagnosticsFolder): Promise<void> {
+  return call("open_folder", { kind });
 }
 
 export function openModelFolder(): Promise<void> {

@@ -122,6 +122,8 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
   update_settings: (a) => Object.assign(settings, a.next),
   preview_cue: () => null,
   get_session_audio: () => new ArrayBuffer(0),
+  import_audio: () => "n1",
+  cancel_import: () => null,
   get_usage_stats: () => ({
     wordsDictated: 2468,
     dictationMs: 14 * 60_000,
@@ -264,6 +266,19 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
     suggested: "D:\\SayAI\\models",
     freeBytes: 412 * GiB,
   }),
+  get_diagnostics: () => ({
+    appVersion: "0.1.0",
+    activeProviderId: "whisper-local",
+    activeModelId: "whisper-small-q5",
+    computeDevice: "auto",
+    language: "en",
+    localOnly: false,
+    dataFolder: "C:\\Users\\you\\AppData\\Roaming\\SayAI",
+    logFolder: "C:\\Users\\you\\AppData\\Local\\SayAI\\logs",
+    modelFolder: "D:\\SayAI\\models",
+    logLines: ["2026-12-05T10:00:00Z DEBUG perf: stream closed"],
+  }),
+  open_folder: () => null,
   get_hardware_profile: () => ({
     scannedAt: ago(5),
     os: { family: "windows", version: known("11", "Windows"), arch: "x86_64" },

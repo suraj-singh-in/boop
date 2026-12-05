@@ -4,6 +4,7 @@ pub mod ai;
 pub mod benchmark;
 pub mod capture_fsm;
 pub mod catalogue;
+pub mod diagnostics;
 pub mod domain;
 pub mod error;
 pub mod events;

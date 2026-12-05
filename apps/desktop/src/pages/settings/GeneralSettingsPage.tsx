@@ -26,6 +26,7 @@ import {
   noteHotkeyProblem,
   parseRangedInt,
 } from "./generalSettings";
+import { HookSettings } from "./HookSettings";
 import { SettingsTabs } from "./SettingsTabs";
 import { useSettings } from "./useSettings";
 
@@ -326,6 +327,11 @@ export function GeneralSettingsPage() {
             />
           </Row>
         </details>
+        <HookSettings
+          hook={s.hook}
+          disabled={save.isPending}
+          onChange={(hook) => update((x) => ({ ...x, hook }), "Post-processing saved.")}
+        />
       </div>
     );
   }

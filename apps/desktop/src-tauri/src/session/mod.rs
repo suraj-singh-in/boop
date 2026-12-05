@@ -2,5 +2,6 @@
 
 pub mod commands;
 pub mod coordinator;
+pub mod hook;
 pub mod tauri_sink;
 pub mod wiring;

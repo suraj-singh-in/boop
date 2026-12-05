@@ -83,6 +83,8 @@ pub struct ActiveProvider {
     pub text: sayai_core::settings::TextSettings,
     /// Folder for kept recordings when "Keep audio" is on (T-105); `None` keeps nothing.
     pub keep_audio_in: Option<std::path::PathBuf>,
+    /// The user's post-processing program (T-114); `None` when the hook is off.
+    pub hook: Option<std::path::PathBuf>,
 }
 
 pub trait ProviderResolver: Send + Sync {
@@ -101,6 +103,7 @@ impl ProviderResolver for FixedProvider {
             model_id: None,
             text: sayai_core::settings::TextSettings::default(),
             keep_audio_in: None,
+            hook: None,
         })
     }
 }
@@ -735,6 +738,31 @@ impl Coordinator {
         }
     }
 
+    /// Post-processing program (T-114): its output, or `None` to keep the text.
+    /// Runs on the session thread, never the audio pump; failures tell the user why.
+    fn run_hook(&self, active: &ActiveProvider, text: &str) -> Option<String> {
+        use super::hook::{run_hook, HookError, HOOK_TIMEOUT};
+        let program = active.hook.as_deref()?;
+        if text.is_empty() {
+            return None;
+        }
+        match run_hook(program, text, HOOK_TIMEOUT) {
+            Ok(out) => Some(out),
+            Err(HookError::Timeout) => {
+                self.deps.events.notice(
+                    "Your post-processing program took longer than 10 seconds, so the original text was used.",
+                );
+                None
+            }
+            Err(_) => {
+                self.deps
+                    .events
+                    .notice("Your post-processing program failed, so the original text was used.");
+                None
+            }
+        }
+    }
+
     /// Builds the document, inserts (dictation), saves history, completes.
     /// Auto-polish (T-085): the cleaned text, or `None` to use the normalized text.
     /// Skips, failures and the timeout leave the original text and tell the user why.
@@ -818,6 +846,12 @@ impl Coordinator {
         let polished = self.polish(mode, &normalized);
         // What the user gets: the polished text when there is one.
         let text = polished.clone().unwrap_or_else(|| normalized.clone());
+        // The hook sees the final text. Its output is stored as the polished text, so
+        // History's "Current" matches what was inserted and "Raw" stays untouched.
+        let (polished, text) = match self.run_hook(active, &text) {
+            Some(out) => (Some(out.clone()), out),
+            None => (polished, text),
+        };
         let doc = TranscriptDocument {
             id: uuid::Uuid::new_v4().to_string(),
             session_id: id.to_string(),
@@ -1167,6 +1201,7 @@ mod tests {
         Arc<dyn SpeechProvider>,
         sayai_core::settings::TextSettings,
         Option<std::path::PathBuf>,
+        Option<std::path::PathBuf>,
     );
     impl ProviderResolver for TextResolver {
         fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
@@ -1176,6 +1211,7 @@ mod tests {
                 model_id: None,
                 text: self.1.clone(),
                 keep_audio_in: self.2.clone(),
+                hook: self.3.clone(),
             })
         }
     }
@@ -1197,6 +1233,7 @@ mod tests {
                     vocabulary: vec![],
                 },
                 None,
+                None,
             )),
             mock_source(3_000),
             false,
@@ -1207,6 +1244,44 @@ mod tests {
             off.inserter.lock().unwrap().inserted[0].0,
             "Um, so we start uh now"
         );
+    }
+
+    fn hook_run(said: &str) -> (Harness, Arc<RecordingHistory>) {
+        let history = Arc::new(RecordingHistory::default());
+        let h = harness_full(
+            Arc::new(TextResolver(
+                Arc::new(MockSttProvider::new(said)),
+                Default::default(),
+                None,
+                Some(super::super::hook::test_program()),
+            )),
+            mock_source(3_000),
+            false,
+            Some(history.clone()),
+        );
+        dictate_once(&h);
+        (h, history)
+    }
+
+    #[test]
+    fn t114_hook_output_is_inserted_and_saved_as_the_current_text() {
+        let (h, history) = hook_run("hello there");
+        assert_eq!(h.inserter.lock().unwrap().inserted[0].0, "HELLO THERE");
+        assert!(h.sink.notices.lock().unwrap().is_empty());
+        let saved = history.0.lock().unwrap();
+        assert_eq!(saved[0].1, "Hello there"); // normalized text stays intact
+        assert_eq!(saved[0].5.as_deref(), Some("HELLO THERE"));
+    }
+
+    #[test]
+    fn t114_failing_hook_inserts_the_original_text_and_says_so() {
+        let (h, history) = hook_run("please exit3 now");
+        assert_eq!(h.inserter.lock().unwrap().inserted[0].0, "Please exit3 now");
+        assert_eq!(
+            *h.sink.notices.lock().unwrap(),
+            vec!["Your post-processing program failed, so the original text was used."]
+        );
+        assert_eq!(history.0.lock().unwrap()[0].5, None);
     }
 
     fn keep_dir(tag: &str) -> std::path::PathBuf {
@@ -1227,6 +1302,7 @@ mod tests {
                 Arc::new(MockSttProvider::new("hello there")),
                 Default::default(),
                 Some(dir.clone()),
+                None,
             )) as Arc<dyn ProviderResolver>
         };
         let history = Arc::new(RecordingHistory::default());

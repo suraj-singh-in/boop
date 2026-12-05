@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleAlert, NotebookPen, Plus, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { PageHeader } from "@/components/PageHeader";
+import { ImportAudioButton } from "@/features/import/ImportAudioButton";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
@@ -92,13 +93,16 @@ export function NotesPage() {
         title="Notes"
         description="Longer recordings and typed notes."
         actions={
-          <Button
-            icon={<Plus className="h-4 w-4" />}
-            loading={create.isPending}
-            onClick={() => create.mutate()}
-          >
-            New note
-          </Button>
+          <div className="flex items-center gap-2">
+            <ImportAudioButton />
+            <Button
+              icon={<Plus className="h-4 w-4" />}
+              loading={create.isPending}
+              onClick={() => create.mutate()}
+            >
+              New note
+            </Button>
+          </div>
         }
       />
       {create.isError && (

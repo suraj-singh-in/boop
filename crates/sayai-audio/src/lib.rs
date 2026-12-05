@@ -4,6 +4,7 @@
 //! lock-free ring → [`CapturePump`] drains it (levels, VAD, session buffer) →
 //! [`CapturePump::finish`] returns 16 kHz mono for speech-to-text.
 
+pub mod decode;
 pub mod device;
 pub mod keep;
 pub mod mix;

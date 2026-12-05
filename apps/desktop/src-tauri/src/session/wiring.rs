@@ -128,6 +128,12 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
             .keep_audio
             .then(|| crate::audio_files::audio_dir(&self.app))
             .flatten();
+        // T-114: the post-processing program, only when the user turned it on.
+        let hook = settings
+            .hook
+            .enabled
+            .then(|| settings.hook.path.clone().map(std::path::PathBuf::from))
+            .flatten();
         if settings.active_speech_provider_id == WHISPER_PROVIDER_ID {
             let (artifact, path) = self.models.active_model_file()?;
             return Ok(ActiveProvider {
@@ -136,6 +142,7 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
                 model_id: Some(artifact),
                 text: settings.text.clone(),
                 keep_audio_in,
+                hook: hook.clone(),
             });
         }
         {
@@ -148,6 +155,7 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
             model_id: None,
             text: settings.text.clone(),
             keep_audio_in,
+            hook,
         })
     }
 }
@@ -342,6 +350,7 @@ mod wiring_tests {
             model_id: Some("whisper-base-en".into()),
             text: Default::default(),
             keep_audio_in: None,
+            hook: None,
         }
     }
 

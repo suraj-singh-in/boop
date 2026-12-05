@@ -28,6 +28,8 @@ export interface EventMap {
   model_download_progress: ModelDownloadProgress;
   /** Every other download state (checking space, verifying, ready, failed…). */
   model_download_state: ModelDownloadProgress;
+  /** Pieces transcribed while importing an audio file (T-106). */
+  import_progress: { done: number; total: number };
 }
 
 /** Subscribe to a backend event; resolves to the unlisten function. */

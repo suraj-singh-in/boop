@@ -9,9 +9,11 @@ pub mod audio_files;
 pub mod benchmark;
 pub mod cli;
 pub mod devices;
+pub mod diagnostics;
 pub mod hardware;
 pub mod history_commands;
 pub mod hotkeys;
+pub mod import_audio;
 pub mod logging;
 pub mod mic_test;
 pub mod model_commands;
@@ -105,6 +107,8 @@ pub fn run() {
             set_input_device,
             start_mic_test,
             stop_mic_test,
+            diagnostics::get_diagnostics,
+            diagnostics::open_folder,
             hardware::get_hardware_profile,
             hardware::rescan_hardware,
             hardware::list_gpus,
@@ -113,6 +117,8 @@ pub fn run() {
             model_root::open_model_folder,
             sounds::preview_cue,
             audio_files::get_session_audio,
+            import_audio::import_audio,
+            import_audio::cancel_import,
             settings_commands::get_settings,
             settings_commands::update_settings,
             settings_commands::set_secret,
@@ -294,6 +300,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(models);
     // The speed test reuses the warm local provider.
     app.manage(providers);
+    app.manage(import_audio::ImportState::default());
     app.manage(hardware::HardwareCache::default());
     app.manage(policy);
     app.manage(registry);

@@ -255,6 +255,7 @@ fn active() -> ActiveProvider {
         model_id: None,
         text: Default::default(),
         keep_audio_in: None,
+        hook: None,
     }
 }
 
