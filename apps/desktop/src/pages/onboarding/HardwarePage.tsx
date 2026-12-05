@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -78,6 +79,7 @@ function HardwareCard({ card }: { card: HardwareCardView }) {
 /** S3 — what SayAI found on this PC, scanned locally (P0-02). */
 export function HardwarePage() {
   const navigate = useNavigate();
+  const t = useT();
   const queryClient = useQueryClient();
   const profile = useQuery({ queryKey: HARDWARE_QUERY_KEY, queryFn: getHardwareProfile });
   const rescan = useMutation({
@@ -98,11 +100,11 @@ export function HardwarePage() {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't scan this computer"
-        description={`${errorMessage(profile.error)} You can continue; SayAI will suggest a small model.`}
+        title={t("onboarding.hardware.loadErrorTitle")}
+        description={t("onboarding.hardware.loadErrorBody", { error: errorMessage(profile.error) })}
         action={
           <Button variant="secondary" onClick={() => void profile.refetch()}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
@@ -120,8 +122,8 @@ export function HardwarePage() {
   return (
     <OnboardingStep
       step={3}
-      title="Your computer"
-      description="SayAI checked this PC to suggest a model. Nothing was uploaded."
+      title={t("onboarding.hardware.title")}
+      description={t("onboarding.hardware.description")}
       footer={
         <>
           <Button
@@ -132,12 +134,14 @@ export function HardwarePage() {
             onClick={() => rescan.mutate()}
             className="mr-auto"
           >
-            Scan again
+            {t("onboarding.hardware.scanAgain")}
           </Button>
           <Button variant="ghost" onClick={() => void navigate("/onboarding/mic")}>
-            Back
+            {t("onboarding.back")}
           </Button>
-          <Button onClick={() => void navigate("/onboarding/model")}>Continue</Button>
+          <Button onClick={() => void navigate("/onboarding/model")}>
+            {t("onboarding.continue")}
+          </Button>
         </>
       }
     >

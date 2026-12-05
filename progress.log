@@ -179,3 +179,5 @@
 2026-12-05 19:00 | T-118 | done      | SUBAGENT | sonnet: Ctrl+Shift+D diagnostics (versions, settings, folders with fixed-kind open_folder, last 20 perf/capture/cli/hook log lines re-redacted), Copy diagnostics
 2026-12-05 19:00 | —     | review    | —        | Phase 9 batch (T-100..T-118, 14 tasks): gate green; security spots checked (custom model paths, audio sweep, session-id validation, hook process); known gaps: hook replaces polish text, tray refresh misses new custom files until list
 2026-12-05 19:30 | T-119 | done      | LOCAL x1 | gemma4:12b wrote winget 1.6.0 manifests (my accept check expected a tag the spec omitted; added); RELEASING.md checksum + winget steps; submission is HUMAN
+2026-12-05 21:00 | T-103 | done      | CLAUDE   | Earshot 2 neural VAD (new dep, ADR-018) + energy gate; noise/hum rejected, short words pass; tests switched from sine to recorded speech
+2026-12-05 21:00 | T-115 | done      | SUBAGENT | sonnet: typed dictionary i18n (en/hi, DottedKey, fallback), App language setting, ADR-017; remaining unmigrated pages listed for T-116

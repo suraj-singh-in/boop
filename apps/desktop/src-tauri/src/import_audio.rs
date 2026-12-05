@@ -141,7 +141,7 @@ async fn run_import<R: Runtime>(
             ));
         }
         // T-102: silent stretches are never sent (no invented text).
-        if sayai_core::vad::has_speech(&samples, STT_SAMPLE_RATE_HZ) {
+        if sayai_audio::speech::has_speech(&samples) {
             let req = TranscribeRequest {
                 session_id: session_id.clone(),
                 audio: samples,

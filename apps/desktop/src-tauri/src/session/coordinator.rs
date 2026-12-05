@@ -577,7 +577,7 @@ impl Coordinator {
                 Ok((audio, offset)) => {
                     kept.append(&audio);
                     // T-102: a note pause with no speech costs no transcription.
-                    if sayai_core::vad::has_speech(&audio, STT_SAMPLE_RATE_HZ) {
+                    if sayai_audio::speech::has_speech(&audio) {
                         match self.spawn_chunk(id, &active, audio, offset, cancel) {
                             Ok(h) => pending.push_back(h),
                             Err(e) => *err = err.take().or(Some(e)),
@@ -698,7 +698,7 @@ impl Coordinator {
                 }
                 match audio {
                     // T-102: nothing was said; never let the model invent text.
-                    Ok(a) if !sayai_core::vad::has_speech(&a, STT_SAMPLE_RATE_HZ) => {
+                    Ok(a) if !sayai_audio::speech::has_speech(&a) => {
                         self.no_speech(&a);
                         Ok(Vec::new())
                     }
@@ -999,9 +999,29 @@ mod tests {
         _rt: tokio::runtime::Runtime,
     }
 
+    /// `ms` of real recorded speech at 48 kHz (the speech gate rejects synthetic tones).
     fn speech(ms: u32) -> Vec<f32> {
-        let n = (48 * ms) as usize;
-        (0..n).map(|i| (i as f32 * 0.04).sin() * 0.4).collect()
+        static VOICE: std::sync::OnceLock<Vec<f32>> = std::sync::OnceLock::new();
+        let voice = VOICE.get_or_init(|| {
+            let p = concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../tests/fixtures/hello_en_3s.wav"
+            );
+            let (rate, ch, s) =
+                sayai_core::wav::decode_wav_pcm16(&std::fs::read(p).unwrap()).unwrap();
+            assert_eq!(rate, 48_000);
+            s.chunks(usize::from(ch))
+                .map(|f| f.iter().sum::<f32>() / f.len() as f32)
+                // Skip the clip's leading silence; steady speech from 0.95 s.
+                .skip(48 * 950)
+                .collect()
+        });
+        voice
+            .iter()
+            .copied()
+            .cycle()
+            .take((48 * ms) as usize)
+            .collect()
     }
 
     fn harness(provider: MockSttProvider, source: SourceFactory) -> Harness {

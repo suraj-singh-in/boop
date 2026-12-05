@@ -5,6 +5,7 @@ import { toast } from "@/components/toast/toastStore";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { MicCheck } from "@/features/audio/MicCheck";
+import { useT } from "@/i18n";
 import { previewCue } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { SettingsTabs } from "./SettingsTabs";
@@ -12,6 +13,7 @@ import { useSettings } from "./useSettings";
 
 /** T-104: start/stop/error cue sounds. */
 function SoundCues() {
+  const t = useT();
   const { query, save } = useSettings();
   // Volume follows the slider while dragging; saved when released.
   const [dragVolume, setDragVolume] = useState<number | null>(null);
@@ -33,17 +35,17 @@ function SoundCues() {
   return (
     <section aria-labelledby="sound-cues-title" className="mt-8 flex flex-col gap-4">
       <h2 id="sound-cues-title" className="text-lg font-semibold text-text">
-        Sounds
+        {t("settings.audio.soundsTitle")}
       </h2>
       <Switch
-        label="Sound cues"
-        description="A soft chime when recording starts and stops, and a low tone if something goes wrong."
+        label={t("settings.audio.soundCues")}
+        description={t("settings.audio.soundCuesHint")}
         checked={sounds.enabled}
         onCheckedChange={(enabled) => write({ enabled })}
       />
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="cue-volume" className="text-sm text-text">
-          Volume
+          {t("settings.audio.volume")}
         </label>
         <input
           id="cue-volume"
@@ -68,7 +70,7 @@ function SoundCues() {
           disabled={!sounds.enabled}
           onClick={() => void previewCue("start").catch((e) => toast.error(errorMessage(e)))}
         >
-          Play
+          {t("settings.audio.play")}
         </Button>
       </div>
     </section>
@@ -77,10 +79,11 @@ function SoundCues() {
 
 /** S13 — microphone choice, live meter and 3 s test (P0-09); cue sounds (T-104). */
 export function AudioSettingsPage() {
+  const t = useT();
   return (
     <>
       <SettingsTabs />
-      <PageHeader title="Audio" description="Microphone, level test and sounds." />
+      <PageHeader title={t("settings.audio.title")} description={t("settings.audio.description")} />
       <MicCheck />
       <SoundCues />
     </>

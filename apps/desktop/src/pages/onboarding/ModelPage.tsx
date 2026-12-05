@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, Cloud, Download, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
+import { useT } from "@/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -102,6 +103,7 @@ function ChoiceCard({
 /** S4 — recommendation, folder, confirm (D3) and inline download progress (P0-04, P0-05). */
 export function ModelPage() {
   const navigate = useNavigate();
+  const t = useT();
   const queryClient = useQueryClient();
   const rec = useQuery({
     queryKey: MODEL_KEYS.recommendations,
@@ -164,13 +166,13 @@ export function ModelPage() {
         onClick={() => void navigate("/onboarding/try")}
         disabled={busy}
       >
-        Skip for now
+        {t("onboarding.model.skip")}
       </Button>
       <Button variant="ghost" onClick={() => void navigate("/onboarding/hardware")} disabled={busy}>
-        Back
+        {t("onboarding.back")}
       </Button>
       <Button onClick={() => void navigate("/onboarding/try")} disabled={!ready && !anyActive}>
-        Continue
+        {t("onboarding.continue")}
       </Button>
     </>
   );
@@ -321,8 +323,8 @@ export function ModelPage() {
   return (
     <OnboardingStep
       step={4}
-      title="Choose a model"
-      description="Our suggestion for this computer. You can change it later in Models."
+      title={t("onboarding.model.title")}
+      description={t("onboarding.model.description")}
       footer={footer}
     >
       {body}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
 import { useNavigate } from "react-router";
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/Button";
 import { HotkeyRecorder } from "@/components/ui/HotkeyRecorder";
 import { KeyCombo } from "@/components/ui/KeyCombo";
@@ -17,6 +18,7 @@ import { SETTINGS_QUERY_KEY } from "@/app/queryKeys";
 /** S5 — try the hotkey; the text lands here because SayAI's own window has focus (P0-10). */
 export function TryPage() {
   const navigate = useNavigate();
+  const t = useT();
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: getSettings });
   const [result, setResult] = useState("");
@@ -48,15 +50,15 @@ export function TryPage() {
   return (
     <OnboardingStep
       step={5}
-      title="Try it"
-      description="Your words go wherever you are typing. Here, they appear below."
+      title={t("onboarding.try.title")}
+      description={t("onboarding.try.description")}
       footer={
         <>
           <Button variant="ghost" onClick={() => void navigate("/onboarding/model")}>
-            Back
+            {t("onboarding.back")}
           </Button>
           <Button loading={save.isPending} onClick={finish}>
-            {done ? "Finish" : "Finish without trying"}
+            {t(done ? "onboarding.try.finish" : "onboarding.try.finishWithout")}
           </Button>
         </>
       }

@@ -96,8 +96,16 @@ impl EventSink for Quiet {
 
 fn speech_source() -> SourceFactory {
     Arc::new(|| {
-        let speech: Vec<f32> = (0..48 * 3_000)
-            .map(|i| (i as f32 * 0.04).sin() * 0.4)
+        // Real speech: the transcription gate rejects synthetic tones (T-103).
+        let p = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../tests/fixtures/hello_en_3s.wav"
+        );
+        let (_, ch, s) = sayai_core::wav::decode_wav_pcm16(&std::fs::read(p).unwrap()).unwrap();
+        let speech: Vec<f32> = s
+            .chunks(usize::from(ch))
+            .map(|f| f.iter().sum::<f32>() / f.len() as f32)
+            .skip(48 * 950)
             .collect();
         Box::new(sayai_audio::MockAudioSource::from_samples(speech, 48_000).realtime(true))
             as Box<dyn sayai_audio::AudioSource>

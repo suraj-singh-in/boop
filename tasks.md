@@ -495,7 +495,7 @@ Accept: core tests for prompt building/limits; UI test for add/remove; `bash scr
 Before transcribing a dictation, compute speech frames with the energy VAD; if the whole clip has < 150 ms of speech, skip transcription (no invented "Thank you."), show notice "Nothing was heard. Check your microphone." When three sessions in a row are pure digital silence (RMS < 1e-5), notice "Your microphone is sending only silence."
 Accept: coordinator tests (silent clip → no provider call, no insertion; quiet speech still transcribed).
 
-### [ ] T-103 · CLAUDE · Silero VAD
+### [x] T-103 · CLAUDE · Silero VAD
 Replace the energy VAD for speech detection with Silero VAD v5 (ONNX, bundled ~2 MB) behind the same trait; energy VAD stays as fallback. Used by T-102 and note chunking.
 Accept: VAD tests on fixtures (speech vs silence vs noise); perf: < 1 ms per 30 ms frame.
 
@@ -543,7 +543,7 @@ Accept: arg parser tests; manual check.
 Opt-in (Settings › Advanced, off by default, explicit warning): a user-chosen executable gets the transcript on stdin and its stdout is inserted; 10 s timeout, original text on failure/empty output. Works in Local-only mode (it runs on this computer). Logged by status only.
 Accept: tests with a fake script (echo, timeout, non-zero exit).
 
-### [ ] T-115 · CLAUDE · Interface translations infrastructure
+### [x] T-115 · CLAUDE · Interface translations infrastructure
 i18n layer (react-i18next or a tiny typed dictionary — decide, ADR); all UI strings moved to `locales/en.json`; language picker in Settings › General ("App language"); falls back to English.
 Accept: tests: no hard-coded user-visible strings in pages (lint rule or test), switch language at runtime.
 

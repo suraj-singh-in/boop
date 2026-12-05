@@ -135,7 +135,8 @@ mod logging_privacy {
             .unwrap();
         let source: SourceFactory = Arc::new(|| {
             let n = 48 * 3_000;
-            let speech: Vec<f32> = (0..n).map(|i| (i as f32 * 0.04).sin() * 0.4).collect();
+            let voice = sayai_audio::source::fixture_voice_48k().unwrap();
+            let speech: Vec<f32> = voice.iter().copied().cycle().take(n).collect();
             Box::new(sayai_audio::MockAudioSource::from_samples(speech, 48_000).realtime(true))
                 as Box<dyn sayai_audio::AudioSource>
         });

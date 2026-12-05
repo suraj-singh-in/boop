@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { CaptureState } from "@/lib/ipc/generated/CaptureState";
+import type { Language } from "@/i18n/language";
 import type { Theme } from "@/lib/ipc/generated/Theme";
 
 /**
@@ -10,6 +11,9 @@ import type { Theme } from "@/lib/ipc/generated/Theme";
 export interface AppState {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  /** Interface language (`ui.appLanguage`); also sets `<html lang>`. */
+  language: Language;
+  setLanguage: (language: Language) => void;
   /** Latest `capture_state_changed` payload. */
   capture: CaptureState;
   setCapture: (state: CaptureState) => void;
@@ -18,6 +22,11 @@ export interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   theme: "system",
   setTheme: (theme) => set({ theme }),
+  language: "en",
+  setLanguage: (language) => {
+    if (typeof document !== "undefined") document.documentElement.lang = language;
+    set({ language });
+  },
   capture: { status: "idle" },
   setCapture: (capture) => set({ capture }),
 }));

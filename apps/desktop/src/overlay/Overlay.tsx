@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useReducer } from "react";
-import { cancelCapture, pauseCapture, resumeCapture, stopCapture } from "@/lib/ipc/commands";
+import { useAppStore } from "@/app/store";
+import { toLanguage } from "@/i18n/language";
+import {
+  cancelCapture,
+  getSettings,
+  pauseCapture,
+  resumeCapture,
+  stopCapture,
+} from "@/lib/ipc/commands";
 import { onEvent } from "@/lib/ipc/events";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { OverlayView } from "./OverlayView";
@@ -17,6 +25,16 @@ function quiet(run: () => Promise<void>): void {
 export function Overlay() {
   const [model, dispatch] = useReducer(overlayReducer, initialOverlayModel);
   const reducedMotion = useReducedMotion();
+  const setLanguage = useAppStore((s) => s.setLanguage);
+
+  // The pill lives in its own window, so it follows the interface language itself.
+  useEffect(() => {
+    getSettings()
+      .then((s) => setLanguage(toLanguage(s.ui.appLanguage)))
+      .catch(() => undefined);
+    const off = onEvent("settings_changed", (s) => setLanguage(toLanguage(s.ui.appLanguage)));
+    return () => void off.then((f) => f()).catch(() => undefined);
+  }, [setLanguage]);
   const { phase } = model;
 
   useEffect(() => {

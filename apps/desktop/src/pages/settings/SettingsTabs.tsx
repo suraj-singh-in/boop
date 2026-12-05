@@ -1,22 +1,24 @@
 import { NavLink } from "react-router";
 import { cx } from "@/components/ui/cx";
+import { useT } from "@/i18n";
 
 const TABS = [
-  { to: "/settings/general", label: "General" },
-  { to: "/settings/audio", label: "Audio" },
-  { to: "/settings/speech", label: "Speech" },
-  { to: "/settings/ai", label: "AI" },
-  { to: "/settings/privacy", label: "Privacy" },
+  { to: "/settings/general", label: "settings.tabs.general" },
+  { to: "/settings/audio", label: "settings.tabs.audio" },
+  { to: "/settings/speech", label: "settings.tabs.speech" },
+  { to: "/settings/ai", label: "settings.tabs.ai" },
+  { to: "/settings/privacy", label: "settings.tabs.privacy" },
 ] as const;
 
 /** Settings section tabs (underlined active tab, UI_SPEC §3). */
 export function SettingsTabs() {
+  const t = useT();
   return (
-    <nav aria-label="Settings" className="mb-6 flex gap-4 border-b border-border">
-      {TABS.map((t) => (
+    <nav aria-label={t("nav.settings")} className="mb-6 flex gap-4 border-b border-border">
+      {TABS.map((tab) => (
         <NavLink
-          key={t.to}
-          to={t.to}
+          key={tab.to}
+          to={tab.to}
           className={({ isActive }) =>
             cx(
               "-mb-px border-b-2 px-1 pb-2 text-sm focus-visible:outline-2 focus-visible:outline-primary",
@@ -26,7 +28,7 @@ export function SettingsTabs() {
             )
           }
         >
-          {t.label}
+          {t(tab.label)}
         </NavLink>
       ))}
     </nav>

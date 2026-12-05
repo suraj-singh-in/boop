@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Download, FolderOpen, Gauge, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -28,6 +28,7 @@ import {
   runBenchmark,
   setModelRoot,
 } from "@/lib/ipc/commands";
+import { useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { CatalogueEntry } from "@/lib/ipc/generated/CatalogueEntry";
 import type { InstalledModel } from "@/lib/ipc/generated/InstalledModel";
@@ -45,7 +46,7 @@ import {
 } from "./modelsView";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const id = `models-${title.toLowerCase().replace(/\s+/g, "-")}`;
+  const id = useId();
   return (
     <section aria-labelledby={id} className="mb-8">
       <h2 id={id} className="mb-3 text-base font-semibold text-text">
@@ -58,6 +59,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** S11 — recommendation, installed models, catalogue, downloads and the model folder. */
 export function ModelsPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const rec = useQuery({
     queryKey: MODEL_KEYS.recommendations,
@@ -80,7 +82,7 @@ export function ModelsPage() {
     mutationFn: (id: string) => activateModel(id),
     onSuccess: () => {
       refreshInstalled();
-      toast.success("Model switched. The next dictation uses it.");
+      toast.success(t("models.switched"));
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -90,14 +92,14 @@ export function ModelsPage() {
       setToDelete(null);
       refreshInstalled();
       void queryClient.invalidateQueries({ queryKey: MODEL_KEYS.root });
-      toast.success("Model deleted.");
+      toast.success(t("models.deleted"));
     },
   });
   const changeRoot = useMutation({
     mutationFn: (path: string) => setModelRoot(path),
     onSuccess: (info) => {
       queryClient.setQueryData(MODEL_KEYS.root, info);
-      toast.success("New downloads go to the new folder.");
+      toast.success(t("models.newFolder"));
     },
   });
   const bench = useMutation({
@@ -105,9 +107,14 @@ export function ModelsPage() {
     onSuccess: (b, id) => {
       refreshInstalled();
       void queryClient.invalidateQueries({ queryKey: MODEL_KEYS.recommendations });
-      toast.success(`${modelName(id, catalogue.data)}: ${describeSpeed(b.rtf, b.backend)}`);
+      toast.success(
+        t("models.speedResult", {
+          name: modelName(id, catalogue.data),
+          result: describeSpeed(b.rtf, b.backend),
+        }),
+      );
     },
-    onError: (e) => toast.error(`Speed test failed: ${errorMessage(e)}`),
+    onError: (e) => toast.error(t("models.speedFailed", { error: errorMessage(e) })),
   });
   const openFolder = useMutation({
     mutationFn: () => openModelFolder(),
@@ -135,13 +142,13 @@ export function ModelsPage() {
   const installedColumns: TableColumn<InstalledModel>[] = [
     {
       id: "active",
-      header: "Use",
+      header: t("models.colUse"),
       cell: (m) => (
         <input
           type="radio"
           name="active-model"
           className="accent-primary"
-          aria-label={`Use ${modelName(m.artifactId, catalogue.data)}`}
+          aria-label={t("models.useLabel", { name: modelName(m.artifactId, catalogue.data) })}
           checked={m.isActive}
           disabled={m.status !== "installed" || activate.isPending}
           onChange={() => activate.mutate(m.artifactId)}
@@ -150,27 +157,31 @@ export function ModelsPage() {
     },
     {
       id: "name",
-      header: "Model",
+      header: t("models.colModel"),
       cell: (m) => modelName(m.artifactId, catalogue.data),
       sortValue: (m) => modelName(m.artifactId, catalogue.data),
     },
     {
       id: "size",
-      header: "Size",
+      header: t("models.colSize"),
       align: "right",
       cell: (m) => formatWindowsSize(m.sizeBytes),
       sortValue: (m) => m.sizeBytes,
     },
-    { id: "backend", header: "Runs on", cell: (m) => backendLabel(m.benchmark?.backend) },
+    {
+      id: "backend",
+      header: t("models.colRunsOn"),
+      cell: (m) => backendLabel(m.benchmark?.backend),
+    },
     {
       id: "speed",
-      header: "Speed",
+      header: t("models.colSpeed"),
       cell: (m) => rtfLabel(m.benchmark?.rtf),
       sortValue: (m) => m.benchmark?.rtf ?? Number.MAX_VALUE,
     },
     {
       id: "status",
-      header: "Status",
+      header: t("models.colStatus"),
       cell: (m) => (
         <span className="flex flex-wrap gap-1">
           {m.status === "installed" ? (
@@ -178,13 +189,13 @@ export function ModelsPage() {
           ) : (
             <Badge variant="warning">{statusLabel(m)}</Badge>
           )}
-          {m.isCustom && <Badge variant="warning">Unverified</Badge>}
+          {m.isCustom && <Badge variant="warning">{t("models.unverified")}</Badge>}
         </span>
       ),
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("models.colActions"),
       cell: (m) => (
         <span className="flex gap-1">
           <Button
@@ -195,21 +206,25 @@ export function ModelsPage() {
               m.status !== "installed" || (bench.isPending && bench.variables !== m.artifactId)
             }
             loading={bench.isPending && bench.variables === m.artifactId}
-            aria-label={`Test speed of ${modelName(m.artifactId, catalogue.data)}`}
+            aria-label={t("models.testSpeedLabel", {
+              name: modelName(m.artifactId, catalogue.data),
+            })}
             onClick={() => bench.mutate(m.artifactId)}
           >
-            Benchmark
+            {t("models.benchmark")}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             icon={<Trash2 className="h-4 w-4" />}
             disabled={m.isActive}
-            title={m.isActive ? "Switch to another model before deleting this one." : undefined}
-            aria-label={`Delete ${modelName(m.artifactId, catalogue.data)}`}
+            title={m.isActive ? t("models.deleteBlocked") : undefined}
+            aria-label={t("models.deleteLabel", {
+              name: modelName(m.artifactId, catalogue.data),
+            })}
             onClick={() => setToDelete(m)}
           >
-            Delete
+            {t("models.delete")}
           </Button>
         </span>
       ),
@@ -217,29 +232,34 @@ export function ModelsPage() {
   ];
 
   const availableColumns: TableColumn<CatalogueEntry>[] = [
-    { id: "name", header: "Model", cell: (e) => e.displayName, sortValue: (e) => e.displayName },
-    { id: "language", header: "Language", cell: (e) => languageTag(e) },
-    { id: "tier", header: "Type", cell: (e) => tierTag(e.tier) },
+    {
+      id: "name",
+      header: t("models.colModel"),
+      cell: (e) => e.displayName,
+      sortValue: (e) => e.displayName,
+    },
+    { id: "language", header: t("models.colLanguage"), cell: (e) => languageTag(e) },
+    { id: "tier", header: t("models.colType"), cell: (e) => tierTag(e.tier) },
     {
       id: "size",
-      header: "Size",
+      header: t("models.colSize"),
       align: "right",
       cell: (e) => formatWindowsSize(e.sizeBytes),
       sortValue: (e) => e.sizeBytes,
     },
     {
       id: "get",
-      header: "Download",
+      header: t("models.colDownload"),
       cell: (e) => (
         <Button
           variant="secondary"
           size="sm"
           icon={<Download className="h-4 w-4" />}
           disabled={busy}
-          aria-label={`Download ${e.displayName}`}
+          aria-label={t("models.downloadLabel", { name: e.displayName })}
           onClick={() => setToConfirm(e)}
         >
-          Download
+          {t("models.download")}
         </Button>
       ),
     },
@@ -249,10 +269,10 @@ export function ModelsPage() {
 
   return (
     <>
-      <PageHeader title="Models" description="Speech models on this computer." />
+      <PageHeader title={t("models.title")} description={t("models.description")} />
 
       {top && (
-        <Section title="Recommended for this computer">
+        <Section title={t("models.recommended")}>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-primary bg-selected p-4">
             <div className="min-w-0">
               <p className="font-medium text-text">{top.displayName}</p>
@@ -261,10 +281,10 @@ export function ModelsPage() {
               </p>
             </div>
             {topInstalled?.isActive ? (
-              <Badge variant="success">In use</Badge>
+              <Badge variant="success">{t("models.inUse")}</Badge>
             ) : topInstalled ? (
               <Button variant="secondary" onClick={() => activate.mutate(top.artifactId)}>
-                Use it
+                {t("models.useIt")}
               </Button>
             ) : (
               <Button
@@ -274,7 +294,7 @@ export function ModelsPage() {
                   if (entry) setToConfirm(entry);
                 }}
               >
-                Download {formatWindowsSize(top.sizeBytes)}
+                {t("models.downloadSize", { size: formatWindowsSize(top.sizeBytes) })}
               </Button>
             )}
           </div>
@@ -282,18 +302,18 @@ export function ModelsPage() {
       )}
 
       {downloadingId && (
-        <Section title="Downloads">
+        <Section title={t("models.downloads")}>
           <DownloadStatus name={modelName(downloadingId, catalogue.data)} download={download} />
         </Section>
       )}
 
-      <Section title="Installed">
+      <Section title={t("models.installed")}>
         {installed.isPending || catalogue.isPending ? (
           <Skeleton height={96} />
         ) : loadError ? (
           <EmptyState
             icon={<CircleAlert />}
-            title="Couldn't load models"
+            title={t("models.loadError")}
             description={errorMessage(loadError)}
             action={
               <Button
@@ -303,42 +323,42 @@ export function ModelsPage() {
                   void catalogue.refetch();
                 }}
               >
-                Try again
+                {t("common.tryAgain")}
               </Button>
             }
           />
         ) : (
           <Table
-            caption="Installed models"
+            caption={t("models.installedCaption")}
             columns={installedColumns}
             rows={installed.data ?? []}
             rowKey={(m) => m.artifactId}
-            emptyMessage="No models yet. Download one below."
+            emptyMessage={t("models.installedEmpty")}
           />
         )}
       </Section>
 
-      <Section title="Available">
+      <Section title={t("models.available")}>
         <div className="mb-3 flex flex-wrap gap-3">
           <Select
-            label="Language"
+            label={t("models.languageFilter")}
             value={language}
             onChange={(e) => setLanguage(e.target.value as LanguageFilter)}
             options={[
-              { value: "all", label: "All" },
-              { value: "english", label: "English" },
-              { value: "multilingual", label: "Multilingual" },
+              { value: "all", label: t("models.all") },
+              { value: "english", label: t("models.english") },
+              { value: "multilingual", label: t("models.multilingual") },
             ]}
           />
           <Select
-            label="Type"
+            label={t("models.typeFilter")}
             value={tier}
             onChange={(e) => setTier(e.target.value as TierFilter)}
             options={[
-              { value: "all", label: "All" },
-              { value: "fast", label: "Fast" },
-              { value: "balanced", label: "Balanced" },
-              { value: "quality", label: "Quality" },
+              { value: "all", label: t("models.all") },
+              { value: "fast", label: t("models.fast") },
+              { value: "balanced", label: t("models.balanced") },
+              { value: "quality", label: t("models.quality") },
             ]}
           />
         </div>
@@ -346,39 +366,36 @@ export function ModelsPage() {
           <Skeleton height={160} />
         ) : (
           <Table
-            caption="Available models"
+            caption={t("models.availableCaption")}
             columns={availableColumns}
             rows={available}
             rowKey={(e) => e.id}
-            emptyMessage="Every model that matches is already installed."
+            emptyMessage={t("models.availableEmpty")}
           />
         )}
       </Section>
 
-      <Section title="Model folder">
+      <Section title={t("models.folder")}>
         <PathField
-          label="Download folder"
+          label={t("models.downloadFolder")}
           value={root.data?.current ?? ""}
           disabled={busy || changeRoot.isPending}
           onChange={(p) => changeRoot.mutate(p)}
           hint={
             root.data?.freeBytes !== undefined
-              ? `${formatWindowsSize(root.data.freeBytes)} free`
+              ? t("models.freeSpace", { size: formatWindowsSize(root.data.freeBytes) })
               : undefined
           }
           error={changeRoot.error ? errorMessage(changeRoot.error) : undefined}
         />
-        <p className="mt-2 text-sm text-text-muted">
-          Changing the folder affects new downloads. Models you already have stay where they are and
-          keep working.
-        </p>
+        <p className="mt-2 text-sm text-text-muted">{t("models.folderNote")}</p>
         <Button
           variant="ghost"
           className="mt-2"
           icon={<FolderOpen className="h-4 w-4" />}
           onClick={() => openFolder.mutate()}
         >
-          Open in Explorer
+          {t("models.openInExplorer")}
         </Button>
       </Section>
 
@@ -397,23 +414,27 @@ export function ModelsPage() {
       <Dialog
         open={toDelete !== null}
         onOpenChange={(open) => !open && setToDelete(null)}
-        title={`Delete ${toDelete ? modelName(toDelete.artifactId, catalogue.data) : "model"}?`}
+        title={t("models.deleteTitle", {
+          name: toDelete
+            ? modelName(toDelete.artifactId, catalogue.data)
+            : t("models.modelFallback"),
+        })}
         description={
           toDelete
-            ? `Frees ${formatWindowsSize(toDelete.sizeBytes)}. You can download it again later.`
+            ? t("models.deleteFrees", { size: formatWindowsSize(toDelete.sizeBytes) })
             : undefined
         }
         footer={
           <>
             <Button variant="ghost" onClick={() => setToDelete(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
               loading={remove.isPending}
               onClick={() => toDelete && remove.mutate(toDelete.artifactId)}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </>
         }
@@ -435,6 +456,7 @@ function DownloadStatus({
   name: string;
   download: ReturnType<typeof useModelDownload>;
 }) {
+  const t = useT();
   const { view } = download;
   if (view.phase === "active") {
     const p = view.progress;
@@ -442,23 +464,23 @@ function DownloadStatus({
     return (
       <div className="flex flex-col gap-2 rounded-card border border-border p-4" aria-live="polite">
         <p className="font-medium text-text">{name}</p>
-        <ProgressBar label={`Downloading ${name}`} value={pct} />
+        <ProgressBar label={t("models.downloading", { name })} value={pct} />
         <div className="flex items-center justify-between gap-3 text-sm text-text-secondary">
           <span>{progressText(p, formatEta)}</span>
           <Button variant="secondary" size="sm" onClick={download.cancel}>
-            Cancel
+            {t("models.cancel")}
           </Button>
         </div>
       </div>
     );
   }
   if (view.phase === "starting") {
-    return <ProgressBar label={`Starting download of ${name}`} />;
+    return <ProgressBar label={t("models.starting", { name })} />;
   }
   if (view.phase === "ready") {
     return (
       <p role="status" className="text-sm text-success">
-        {name} is installed. Select it under Installed to use it.
+        {t("models.isInstalled", { name })}
       </p>
     );
   }
@@ -466,9 +488,9 @@ function DownloadStatus({
     return (
       <div className="flex items-center justify-between gap-3">
         <p role="status" className="text-sm text-warning">
-          {name}: download paused — {view.message}
+          {t("models.paused", { name, message: view.message })}
         </p>
-        <Button onClick={() => download.start(view.artifactId)}>Resume</Button>
+        <Button onClick={() => download.start(view.artifactId)}>{t("models.resume")}</Button>
       </div>
     );
   }
@@ -476,10 +498,10 @@ function DownloadStatus({
     return (
       <div className="flex items-center justify-between gap-3">
         <p role="alert" className="text-sm text-danger">
-          {name}: {view.message}
+          {t("models.failed", { name, message: view.message })}
         </p>
         <Button variant="secondary" onClick={download.reset}>
-          Dismiss
+          {t("models.dismiss")}
         </Button>
       </div>
     );

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatRelativeDate } from "@/lib/format/date";
+import { useT } from "@/i18n";
 import { createNote, listNotes } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
@@ -16,6 +17,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/pages/history/historyView";
 
 /** S9 — notes, newest first, with search. */
 export function NotesPage() {
+  const t = useT();
   const navigate = useNavigate();
   const now = useMemo(() => new Date(), []);
   const [query, setQuery] = useState("");
@@ -42,24 +44,28 @@ export function NotesPage() {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't load notes"
+        title={t("notes.loadError")}
         description={errorMessage(notes.error)}
         action={
           <Button variant="secondary" onClick={() => void notes.refetch()}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
     );
   } else if (notes.data.length === 0) {
     body = q ? (
-      <EmptyState icon={<Search />} title="No matches" description={`No note mentions "${q}".`} />
+      <EmptyState
+        icon={<Search />}
+        title={t("notes.noMatches")}
+        description={t("notes.noMatchesBody", { query: q })}
+      />
     ) : (
       <EmptyState
         icon={<NotebookPen />}
-        title="No notes yet"
-        description="Record a meeting or a longer thought. SayAI writes it down while you talk."
-        action={<Button onClick={() => create.mutate()}>New note</Button>}
+        title={t("notes.emptyTitle")}
+        description={t("notes.emptyBody")}
+        action={<Button onClick={() => create.mutate()}>{t("notes.newNote")}</Button>}
       />
     );
   } else {
@@ -78,7 +84,7 @@ export function NotesPage() {
                 </span>
               </span>
               <span className="line-clamp-1 text-sm text-text-secondary">
-                {n.preview || "Empty note"}
+                {n.preview || t("notes.emptyPreview")}
               </span>
             </Link>
           </li>
@@ -90,8 +96,8 @@ export function NotesPage() {
   return (
     <>
       <PageHeader
-        title="Notes"
-        description="Longer recordings and typed notes."
+        title={t("notes.title")}
+        description={t("notes.description")}
         actions={
           <div className="flex items-center gap-2">
             <ImportAudioButton />
@@ -100,7 +106,7 @@ export function NotesPage() {
               loading={create.isPending}
               onClick={() => create.mutate()}
             >
-              New note
+              {t("notes.newNote")}
             </Button>
           </div>
         }
@@ -111,7 +117,7 @@ export function NotesPage() {
         </p>
       )}
       <Input
-        label="Search notes"
+        label={t("notes.searchLabel")}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}

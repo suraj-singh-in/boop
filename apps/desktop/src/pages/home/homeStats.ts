@@ -1,3 +1,4 @@
+import { translate } from "@/i18n";
 import type { UsageStats } from "@/lib/ipc/generated/UsageStats";
 
 /** Typing speed used for the "time saved" estimate (UI_SPEC §7 S6). */
@@ -33,12 +34,20 @@ export function formatCount(n: number): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-export function greeting(now: Date): string {
+/** Message key for the greeting at `now` (before 5 am still counts as evening). */
+export function greetingKey(
+  now: Date,
+): "home.goodMorning" | "home.goodAfternoon" | "home.goodEvening" {
   const h = now.getHours();
-  if (h < 5) return "Good evening";
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
+  if (h < 5) return "home.goodEvening";
+  if (h < 12) return "home.goodMorning";
+  if (h < 18) return "home.goodAfternoon";
+  return "home.goodEvening";
+}
+
+/** English greeting (kept for tests and non-React callers). */
+export function greeting(now: Date): string {
+  return translate("en", greetingKey(now));
 }
 
 export interface HomeTiles {

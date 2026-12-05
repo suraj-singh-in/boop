@@ -24,6 +24,7 @@ import {
   searchHistory,
   type HistoryEntry,
 } from "@/lib/ipc/commands";
+import { useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
@@ -61,6 +62,7 @@ function Snippet({ text }: { text: string }) {
 
 /** S7 — search, filter and manage dictation and note history. */
 export function HistoryPage() {
+  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
@@ -86,7 +88,7 @@ export function HistoryPage() {
     onSuccess: () => {
       setToDelete(null);
       refresh();
-      toast.success("Deleted.");
+      toast.success(t("history.deleted"));
     },
   });
 
@@ -94,9 +96,9 @@ export function HistoryPage() {
     try {
       const doc = await getTranscript(e.transcriptId);
       await navigator.clipboard.writeText(displayText(doc));
-      toast.success("Copied.");
+      toast.success(t("history.copied"));
     } catch (err) {
-      toast.error(`Couldn't copy: ${errorMessage(err)}`);
+      toast.error(t("history.copyFailed", { error: errorMessage(err) }));
     }
   };
 
@@ -104,18 +106,18 @@ export function HistoryPage() {
   const rows = useMemo(() => filterEntries(loaded, filters, now), [loaded, filters, now]);
   const hotkey = settings.data
     ? settings.data.hotkeys.dictate.split("+").map(keyDisplayName).join(" + ")
-    : "your hotkey";
+    : t("history.yourHotkey");
 
   const columns: TableColumn<HistoryEntry>[] = [
     {
       id: "text",
-      header: "Text",
-      cell: (e) => <Snippet text={e.snippet || "(empty)"} />,
+      header: t("history.colText"),
+      cell: (e) => <Snippet text={e.snippet || t("common.emptyText")} />,
       className: "max-w-0 w-full",
     },
     {
       id: "when",
-      header: "When",
+      header: t("history.colWhen"),
       cell: (e) => (
         <span className="whitespace-nowrap text-text-secondary">
           {e.startedAt ? formatRelativeDate(e.startedAt, now) : ""}
@@ -125,17 +127,17 @@ export function HistoryPage() {
     },
     {
       id: "duration",
-      header: "Length",
+      header: t("history.colLength"),
       align: "right",
       cell: (e) => <span className="text-text-secondary">{shortDuration(e.durationMs)}</span>,
       sortValue: (e) => e.durationMs ?? 0,
     },
     {
       id: "badges",
-      header: "Type",
+      header: t("history.colType"),
       cell: (e) => (
         <span className="flex gap-1">
-          {e.mode === "note" && <Badge variant="neutral">Note</Badge>}
+          {e.mode === "note" && <Badge variant="neutral">{t("common.note")}</Badge>}
           {e.processingLocation === "cloud" ? (
             <Badge variant="cloud" provider="online" />
           ) : e.processingLocation === "local" ? (
@@ -146,29 +148,32 @@ export function HistoryPage() {
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("history.colActions"),
       cell: (e) => {
         // Screen readers need to know which row a button acts on.
-        const when = e.startedAt ? formatRelativeDate(e.startedAt, now) : "unknown time";
-        const which = `dictation from ${when}: ${rowSnippet(e.snippet)}`;
+        const when = e.startedAt ? formatRelativeDate(e.startedAt, now) : t("history.unknownTime");
+        const which = t("history.rowDescription", {
+          when,
+          snippet: rowSnippet(e.snippet),
+        });
         return (
           // Row click opens; the buttons must not also trigger it.
           <span className="flex gap-1" onClick={(ev) => ev.stopPropagation()}>
             <IconButton
               size="sm"
-              label={`Copy ${which}`}
+              label={t("history.copy", { what: which })}
               icon={<Copy className="h-4 w-4" />}
               onClick={() => void copy(e)}
             />
             <IconButton
               size="sm"
-              label={`Open ${which}`}
+              label={t("history.open", { what: which })}
               icon={<ExternalLink className="h-4 w-4" />}
               onClick={() => void navigate(`/history/${e.transcriptId}`)}
             />
             <IconButton
               size="sm"
-              label={`Delete ${which}`}
+              label={t("history.delete", { what: which })}
               icon={<Trash2 className="h-4 w-4" />}
               onClick={() => setToDelete(e)}
             />
@@ -194,11 +199,11 @@ export function HistoryPage() {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't load history"
+        title={t("history.loadError")}
         description={errorMessage(history.error)}
         action={
           <Button variant="secondary" onClick={() => void history.refetch()}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
@@ -207,22 +212,24 @@ export function HistoryPage() {
     body = (
       <EmptyState
         icon={<FileText />}
-        title="Nothing here yet"
-        description={`Hold ${hotkey} anywhere to dictate.`}
+        title={t("history.emptyTitle")}
+        description={t("history.emptyBody", { hotkey })}
       />
     );
   } else if (rows.length === 0) {
     body = (
       <EmptyState
         icon={<Search />}
-        title="No matches"
+        title={t("history.noMatches")}
         description={
-          debounced ? `Nothing found for "${debounced}".` : "Nothing matches these filters."
+          debounced
+            ? t("history.noMatchesSearch", { query: debounced })
+            : t("history.noMatchesFilters")
         }
         action={
           hasFilters(filters) ? (
             <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
-              Clear filters
+              {t("history.clearFilters")}
             </Button>
           ) : undefined
         }
@@ -232,7 +239,7 @@ export function HistoryPage() {
     body = (
       <>
         <Table
-          caption="History"
+          caption={t("history.tableCaption")}
           columns={columns}
           rows={rows}
           rowKey={(e) => e.transcriptId}
@@ -245,7 +252,7 @@ export function HistoryPage() {
               loading={history.isFetchingNextPage}
               onClick={() => void history.fetchNextPage()}
             >
-              Load more
+              {t("common.loadMore")}
             </Button>
           </div>
         )}
@@ -255,45 +262,45 @@ export function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="History" description="Everything you dictated, searchable." />
+      <PageHeader title={t("history.title")} description={t("history.description")} />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Input
-          label="Search"
+          label={t("history.search")}
           type="search"
-          placeholder="Search your words"
+          placeholder={t("history.searchPlaceholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           wrapperClassName="min-w-56 flex-1"
         />
         <Select
-          label="Type"
+          label={t("history.type")}
           value={filters.mode}
           onChange={(e) => setFilter("mode", e.target.value as ModeFilter)}
           options={[
-            { value: "all", label: "All" },
-            { value: "dictation", label: "Dictation" },
-            { value: "note", label: "Notes" },
+            { value: "all", label: t("common.all") },
+            { value: "dictation", label: t("history.dictation") },
+            { value: "note", label: t("history.notes") },
           ]}
         />
         <Select
-          label="Where"
+          label={t("history.where")}
           value={filters.where}
           onChange={(e) => setFilter("where", e.target.value as WhereFilter)}
           options={[
-            { value: "all", label: "All" },
-            { value: "local", label: "This computer" },
-            { value: "cloud", label: "Online" },
+            { value: "all", label: t("common.all") },
+            { value: "local", label: t("history.thisComputer") },
+            { value: "cloud", label: t("history.online") },
           ]}
         />
         <Select
-          label="Date"
+          label={t("history.date")}
           value={filters.date}
           onChange={(e) => setFilter("date", e.target.value as DateFilter)}
           options={[
-            { value: "any", label: "Any time" },
-            { value: "today", label: "Today" },
-            { value: "7d", label: "Last 7 days" },
-            { value: "30d", label: "Last 30 days" },
+            { value: "any", label: t("history.anyTime") },
+            { value: "today", label: t("history.today") },
+            { value: "7d", label: t("history.last7") },
+            { value: "30d", label: t("history.last30") },
           ]}
         />
       </div>
@@ -309,19 +316,19 @@ export function HistoryPage() {
       <Dialog
         open={toDelete !== null}
         onOpenChange={(open) => !open && setToDelete(null)}
-        title="Delete this dictation?"
-        description="It is removed from this computer and can't be recovered."
+        title={t("history.deleteTitle")}
+        description={t("history.deleteBody")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setToDelete(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
               loading={remove.isPending}
               onClick={() => toDelete && remove.mutate(toDelete.transcriptId)}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </>
         }

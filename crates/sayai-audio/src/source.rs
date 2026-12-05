@@ -204,6 +204,30 @@ impl AudioSource for MockAudioSource {
 /// Test source that generates speech-like tone and silence in turns, on the fly, for
 /// long runs (NOTE-01: 30 minutes) without holding the audio in memory. It never
 /// drops: the producer waits for ring space, so it plays faster than real time.
+/// Recorded speech (48 kHz mono) for test sources: the transcription gate (T-103) rejects
+/// synthetic tones. Read from the repo's fixture at run time; `None` outside the source tree.
+pub fn fixture_voice_48k() -> Option<Arc<[f32]>> {
+    static VOICE: std::sync::OnceLock<Option<Arc<[f32]>>> = std::sync::OnceLock::new();
+    VOICE
+        .get_or_init(|| {
+            let p = concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/fixtures/hello_en_3s.wav"
+            );
+            let bytes = std::fs::read(p).ok()?;
+            let (rate, ch, s) = sayai_core::wav::decode_wav_pcm16(&bytes).ok()?;
+            (rate == 48_000).then(|| {
+                s.chunks(usize::from(ch.max(1)))
+                    .map(|f| f.iter().sum::<f32>() / f.len() as f32)
+                    // The clip starts with ~0.7 s of silence and a breath; steady speech from 0.95 s.
+                    .skip(48 * 950)
+                    .collect::<Vec<_>>()
+                    .into()
+            })
+        })
+        .clone()
+}
+
 #[derive(Debug, Clone)]
 pub struct PatternSource {
     pub sample_rate_hz: u32,
@@ -229,6 +253,13 @@ impl AudioSource for PatternSource {
             let speech = u64::from(cfg.speech_ms) * rate / 1000;
             let block = (rate / 100).max(1) as usize; // 10 ms
             let mut buf = vec![0.0_f32; block];
+            let voice = match rate {
+                48_000 => fixture_voice_48k(),
+                16_000 => fixture_voice_48k()
+                    .and_then(|v| crate::resample_to_16k(&v, 48_000).ok())
+                    .map(Arc::from),
+                _ => None,
+            };
             let mut n = 0u64;
             while n < total {
                 if fail_at.is_some_and(|f| n >= f) {
@@ -239,7 +270,10 @@ impl AudioSource for PatternSource {
                 for (i, s) in buf[..len].iter_mut().enumerate() {
                     let t = n + i as u64;
                     *s = if t % cycle < speech {
-                        ((t as f32) * 0.04).sin() * 0.4
+                        match &voice {
+                            Some(v) => v[((t % cycle) as usize) % v.len()],
+                            None => ((t as f32) * 0.04).sin() * 0.4,
+                        }
                     } else {
                         0.0
                     };

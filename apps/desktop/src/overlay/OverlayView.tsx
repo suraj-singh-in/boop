@@ -10,6 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { Waveform } from "@/components/ui/Waveform";
+import { useT, type TFunction } from "@/i18n";
+import { formatDuration } from "@/lib/format/duration";
 import type { OverlayModel } from "./overlayModel";
 
 export interface OverlayViewProps {
@@ -23,6 +25,29 @@ export interface OverlayViewProps {
 }
 
 const ICON = "h-4 w-4";
+
+/** Pill text per phase, in the app language. Error text comes from the error itself. */
+function pillLabel(model: OverlayModel, t: TFunction): string {
+  const time = formatDuration(model.elapsedMs);
+  switch (model.phase) {
+    case "listening":
+      return t("overlay.listening", { time });
+    case "note":
+      return t("overlay.note", { time });
+    case "paused":
+      return t("overlay.paused", { time });
+    case "processing":
+      return t("overlay.processing");
+    case "inserted":
+      return t("overlay.inserted");
+    case "copied":
+      return t("overlay.copied");
+    case "error":
+      return model.error ?? t("overlay.error");
+    case "hidden":
+      return "";
+  }
+}
 
 function ControlButton({
   label,
@@ -87,6 +112,7 @@ export function OverlayView({
   onStop,
   onOpenMain,
 }: OverlayViewProps) {
+  const t = useT();
   const { phase } = model;
   if (phase === "hidden") return null;
   const cloud = model.providerBadge.startsWith("Cloud");
@@ -113,7 +139,7 @@ export function OverlayView({
         />
       )}
 
-      <span className="min-w-0 flex-1 truncate">{model.label}</span>
+      <span className="min-w-0 flex-1 truncate">{pillLabel(model, t)}</span>
 
       {phase === "error" && (
         <button
@@ -121,7 +147,7 @@ export function OverlayView({
           onClick={onOpenMain}
           className="shrink-0 rounded-full px-2 py-0.5 text-xs underline hover:bg-on-overlay/15"
         >
-          Open SayAI
+          {t("overlay.openSayAI")}
         </button>
       )}
 
@@ -133,22 +159,22 @@ export function OverlayView({
       </span>
 
       {(phase === "listening" || phase === "processing") && (
-        <ControlButton label="Cancel" onClick={onCancel}>
+        <ControlButton label={t("overlay.cancel")} onClick={onCancel}>
           <X aria-hidden="true" className={ICON} />
         </ControlButton>
       )}
       {phase === "note" && (
-        <ControlButton label="Pause" onClick={onPause}>
+        <ControlButton label={t("overlay.pause")} onClick={onPause}>
           <Pause aria-hidden="true" className={ICON} />
         </ControlButton>
       )}
       {phase === "paused" && (
-        <ControlButton label="Resume" onClick={onResume}>
+        <ControlButton label={t("overlay.resume")} onClick={onResume}>
           <Play aria-hidden="true" className={ICON} />
         </ControlButton>
       )}
       {(phase === "note" || phase === "paused") && (
-        <ControlButton label="Stop" onClick={onStop}>
+        <ControlButton label={t("overlay.stop")} onClick={onStop}>
           <Square aria-hidden="true" className={ICON} />
         </ControlButton>
       )}

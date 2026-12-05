@@ -14,6 +14,7 @@ vi.mock("@/lib/ipc/events", () => ({
 }));
 
 const cmds = vi.hoisted(() => ({
+  getSettings: vi.fn(() => Promise.reject(new Error("no settings in this test"))),
   cancelCapture: vi.fn(() => Promise.resolve()),
   stopCapture: vi.fn(() => Promise.resolve()),
   pauseCapture: vi.fn(() => Promise.resolve()),

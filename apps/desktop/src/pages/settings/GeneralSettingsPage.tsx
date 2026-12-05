@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import { useAppStore } from "@/app/store";
+import { toLanguage, useT } from "@/i18n";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import type { HotkeyMode } from "@/lib/ipc/generated/HotkeyMode";
@@ -96,8 +97,10 @@ function RangedNumberInput({
 
 /** S12— hotkeys, mode, language, start-up, window and theme (P0-19). */
 export function GeneralSettingsPage() {
+  const t = useT();
   const { query, save } = useSettings();
   const setTheme = useAppStore((s) => s.setTheme);
+  const setLanguage = useAppStore((s) => s.setLanguage);
 
   const update = (patch: (s: AppSettings) => AppSettings, done?: string) => {
     if (!query.data) return;
@@ -114,11 +117,11 @@ export function GeneralSettingsPage() {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title="Couldn't load settings"
+        title={t("common.settingsLoadError")}
         description={errorMessage(query.error)}
         action={
           <Button variant="secondary" onClick={() => void query.refetch()}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       />
@@ -127,41 +130,50 @@ export function GeneralSettingsPage() {
     const s = query.data;
     body = (
       <div>
-        <Row title="Dictation hotkey" hint="Speak into whatever app has the cursor.">
+        <Row
+          title={t("settings.general.dictationHotkey")}
+          hint={t("settings.general.dictationHotkeyHint")}
+        >
           <HotkeyRecorder
-            label="Dictation hotkey"
+            label={t("settings.general.dictationHotkey")}
             value={s.hotkeys.dictate}
             disabled={save.isPending}
             checkConflict={(v) => hotkeyConflict(v, s.hotkeys.note)}
             onChange={(dictate) =>
-              update((x) => ({ ...x, hotkeys: { ...x.hotkeys, dictate } }), "Hotkey saved.")
+              update(
+                (x) => ({ ...x, hotkeys: { ...x.hotkeys, dictate } }),
+                t("settings.general.hotkeySaved"),
+              )
             }
           />
         </Row>
-        <Row title="Notes hotkey" hint="Starts and stops a note from any app. Optional.">
+        <Row title={t("settings.general.notesHotkey")} hint={t("settings.general.notesHotkeyHint")}>
           {s.hotkeys.note ? (
             <>
               <HotkeyRecorder
-                label="Notes hotkey"
+                label={t("settings.general.notesHotkey")}
                 value={s.hotkeys.note}
                 disabled={save.isPending}
                 checkConflict={(v) => noteHotkeyProblem(v, s.hotkeys.dictate)}
                 onChange={(note) =>
-                  update((x) => ({ ...x, hotkeys: { ...x.hotkeys, note } }), "Hotkey saved.")
+                  update(
+                    (x) => ({ ...x, hotkeys: { ...x.hotkeys, note } }),
+                    t("settings.general.hotkeySaved"),
+                  )
                 }
               />
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label="Remove Notes hotkey"
+                aria-label={t("settings.general.removeNotesHotkey")}
                 onClick={() =>
                   update(
                     (x) => ({ ...x, hotkeys: { ...x.hotkeys, note: undefined } }),
-                    "Notes hotkey removed.",
+                    t("settings.general.notesHotkeyRemoved"),
                   )
                 }
               >
-                Remove
+                {t("common.remove")}
               </Button>
             </>
           ) : (
@@ -172,20 +184,17 @@ export function GeneralSettingsPage() {
               onClick={() =>
                 update(
                   (x) => ({ ...x, hotkeys: { ...x.hotkeys, note: "Ctrl+Alt+N" } }),
-                  "Notes hotkey: Ctrl+Alt+N.",
+                  t("settings.general.notesDefaultSet"),
                 )
               }
             >
-              Use Ctrl+Alt+N
+              {t("settings.general.useNotesDefault")}
             </Button>
           )}
         </Row>
-        <Row
-          title="How the hotkey works"
-          hint="Hold-to-talk records while the key is down. Press-to-start records until you press it again."
-        >
+        <Row title={t("settings.general.howItWorks")} hint={t("settings.general.howItWorksHint")}>
           <Select
-            label="Hotkey mode"
+            label={t("settings.general.hotkeyMode")}
             hideLabel
             value={s.hotkeys.mode}
             onChange={(e) =>
@@ -195,23 +204,42 @@ export function GeneralSettingsPage() {
               }))
             }
             options={[
-              { value: "hold", label: "Hold to talk" },
-              { value: "toggle", label: "Press to start and stop" },
+              { value: "hold", label: t("settings.general.modeHold") },
+              { value: "toggle", label: t("settings.general.modeToggle") },
             ]}
           />
         </Row>
-        <Row title="Language" hint="The language you speak. English-only models ignore this.">
+        <Row title={t("settings.general.language")} hint={t("settings.general.languageHint")}>
           <Select
-            label="Spoken language"
+            label={t("settings.general.spokenLanguage")}
             hideLabel
             value={s.language}
             onChange={(e) => update((x) => ({ ...x, language: e.target.value }))}
             options={LANGUAGES}
           />
         </Row>
-        <Row title="Launch at login" hint="Start SayAI in the tray when you sign in to Windows.">
+        <Row title={t("settings.general.appLanguage")} hint={t("settings.general.appLanguageHint")}>
+          <Select
+            label={t("settings.general.appLanguage")}
+            hideLabel
+            value={toLanguage(s.ui.appLanguage)}
+            onChange={(e) => {
+              const appLanguage = toLanguage(e.target.value);
+              setLanguage(appLanguage);
+              update((x) => ({ ...x, ui: { ...x.ui, appLanguage } }));
+            }}
+            options={[
+              { value: "en", label: t("settings.general.appLanguageEnglish") },
+              { value: "hi", label: t("settings.general.appLanguageHindi") },
+            ]}
+          />
+        </Row>
+        <Row
+          title={t("settings.general.launchAtLogin")}
+          hint={t("settings.general.launchAtLoginHint")}
+        >
           <Switch
-            label="Launch at login"
+            label={t("settings.general.launchAtLogin")}
             hideLabel
             checked={s.ui.launchAtLogin}
             disabled={save.isPending}
@@ -220,12 +248,9 @@ export function GeneralSettingsPage() {
             }
           />
         </Row>
-        <Row
-          title="Close to tray"
-          hint="Closing the window keeps SayAI running so the hotkey still works. Turn off to quit instead."
-        >
+        <Row title={t("settings.general.closeToTray")} hint={t("settings.general.closeToTrayHint")}>
           <Switch
-            label="Close to tray"
+            label={t("settings.general.closeToTray")}
             hideLabel
             checked={s.ui.closeToTray}
             disabled={save.isPending}
@@ -234,9 +259,9 @@ export function GeneralSettingsPage() {
             }
           />
         </Row>
-        <Row title="Theme">
+        <Row title={t("settings.general.theme")}>
           <Select
-            label="Theme"
+            label={t("settings.general.theme")}
             hideLabel
             value={s.ui.theme}
             onChange={(e) => {
@@ -245,22 +270,23 @@ export function GeneralSettingsPage() {
               update((x) => ({ ...x, ui: { ...x.ui, theme } }));
             }}
             options={[
-              { value: "system", label: "Same as Windows" },
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
+              { value: "system", label: t("settings.general.themeSystem") },
+              { value: "light", label: t("settings.general.themeLight") },
+              { value: "dark", label: t("settings.general.themeDark") },
             ]}
           />
         </Row>
-        <h2 className="mt-8 text-lg font-semibold text-text">Overlay</h2>
-        <Row title="Overlay position" hint="Where the small recording pill appears.">
+        <h2 className="mt-8 text-lg font-semibold text-text">{t("settings.general.overlay")}</h2>
+        <Row
+          title={t("settings.general.overlayPosition")}
+          hint={t("settings.general.overlayPositionHint")}
+        >
           <Select
-            label="Overlay position"
+            label={t("settings.general.overlayPosition")}
             hideLabel
             value={s.overlay.position}
             hint={
-              s.overlay.position === "hidden"
-                ? "You'll still see the state in the tray icon."
-                : undefined
+              s.overlay.position === "hidden" ? t("settings.general.overlayHiddenHint") : undefined
             }
             onChange={(e) =>
               update((x) => ({
@@ -272,13 +298,16 @@ export function GeneralSettingsPage() {
           />
         </Row>
         <details className="mt-8 rounded-md border border-border px-4 py-3">
-          <summary className="cursor-pointer text-lg font-semibold text-text">Pasting</summary>
-          <p className="mt-1 text-sm text-text-muted">
-            Advanced. Change these only if text doesn't appear in some app.
-          </p>
-          <Row title="Paste method" hint="How SayAI puts the text into the app.">
+          <summary className="cursor-pointer text-lg font-semibold text-text">
+            {t("settings.general.pasting")}
+          </summary>
+          <p className="mt-1 text-sm text-text-muted">{t("settings.general.pastingNote")}</p>
+          <Row
+            title={t("settings.general.pasteMethod")}
+            hint={t("settings.general.pasteMethodHint")}
+          >
             <Select
-              label="Paste method"
+              label={t("settings.general.pasteMethod")}
               hideLabel
               value={s.insertion.method}
               onChange={(e) =>
@@ -292,8 +321,8 @@ export function GeneralSettingsPage() {
           </Row>
           <div className="flex flex-col gap-4 border-b border-border py-4">
             <RangedNumberInput
-              label="Wait before pasting (ms)"
-              hint="For apps that need a moment after the hotkey. 0 to 500."
+              label={t("settings.general.pasteDelay")}
+              hint={t("settings.general.pasteDelayHint")}
               value={s.insertion.pasteDelayMs}
               range={PASTE_DELAY_RANGE}
               disabled={save.isPending}
@@ -302,8 +331,8 @@ export function GeneralSettingsPage() {
               }
             />
             <RangedNumberInput
-              label="Restore clipboard after (ms)"
-              hint="How long to wait before your clipboard comes back. 100 to 2000."
+              label={t("settings.general.restoreDelay")}
+              hint={t("settings.general.restoreDelayHint")}
               value={s.insertion.pasteRestoreDelayMs}
               range={RESTORE_DELAY_RANGE}
               disabled={save.isPending}
@@ -313,11 +342,11 @@ export function GeneralSettingsPage() {
             />
           </div>
           <Row
-            title="Restore my clipboard afterwards"
-            hint="Puts back what you had copied before dictating."
+            title={t("settings.general.restoreClipboard")}
+            hint={t("settings.general.restoreClipboardHint")}
           >
             <Switch
-              label="Restore my clipboard afterwards"
+              label={t("settings.general.restoreClipboard")}
               hideLabel
               checked={s.insertion.restoreClipboard}
               disabled={save.isPending}
@@ -330,7 +359,7 @@ export function GeneralSettingsPage() {
         <HookSettings
           hook={s.hook}
           disabled={save.isPending}
-          onChange={(hook) => update((x) => ({ ...x, hook }), "Post-processing saved.")}
+          onChange={(hook) => update((x) => ({ ...x, hook }), t("settings.general.hookSaved"))}
         />
       </div>
     );
@@ -339,7 +368,10 @@ export function GeneralSettingsPage() {
   return (
     <>
       <SettingsTabs />
-      <PageHeader title="General" description="Hotkey, language and theme." />
+      <PageHeader
+        title={t("settings.general.title")}
+        description={t("settings.general.description")}
+      />
       {body}
     </>
   );

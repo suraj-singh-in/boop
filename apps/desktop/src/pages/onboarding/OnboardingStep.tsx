@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { useT } from "@/i18n";
+
 export const ONBOARDING_STEPS = 5;
 
 export interface OnboardingStepProps {
@@ -20,11 +22,12 @@ export function OnboardingStep({
   children,
   footer,
 }: OnboardingStepProps) {
+  const t = useT();
   return (
     <section aria-labelledby="onboarding-title" className="flex flex-col gap-6">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-          Step {step} of {ONBOARDING_STEPS}
+          {t("onboarding.step", { step, total: ONBOARDING_STEPS })}
         </p>
         <div aria-hidden="true" className="mt-2 flex gap-1" data-testid="step-dots">
           {Array.from({ length: ONBOARDING_STEPS }, (_, i) => (

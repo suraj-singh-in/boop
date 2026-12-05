@@ -12,6 +12,7 @@ pub mod playback;
 pub mod pump;
 pub mod resample;
 pub mod source;
+pub mod speech;
 
 pub use device::{list_input_devices, CpalSource};
 pub use pump::{CapturePump, PumpEvent};

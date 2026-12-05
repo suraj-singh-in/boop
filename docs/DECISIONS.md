@@ -84,3 +84,25 @@ Status values: **Accepted**, **Proposed** (to confirm during a spike), **Superse
 **Decision:** The default dictation trigger is holding Ctrl (either side) for 300 ms; release stops. It stays configurable: any chord (e.g. `Ctrl+Shift+Space`) or a single hold-key (`LCtrl`, `RCtrl`, `Alt`, `RAlt`, …) with `holdMs` 150–1000.
 **Reason:** Product owner's choice (2026-12-03), like Wispr Flow's modifier-hold. Alt was considered first and rejected for the default because a bare Alt tap opens menu bars and Right Alt is AltGr on many layouts.
 **Consequence:** Single-modifier triggers can't use RegisterHotKey / tauri-plugin-global-shortcut, so Windows needs a low-level keyboard hook (`WH_KEYBOARD_LL`) in `sayai-platform`. Pressing any other key before 300 ms cancels the hold, so Ctrl+C/Ctrl+V and other shortcuts never trigger dictation. Our own injected Ctrl+V is ignored by the detector.
+
+## ADR-017: Interface translations use a tiny typed dictionary, no i18n library — Accepted (2026-12-05)
+**Decision:** UI text lives in `apps/desktop/src/i18n/en.ts` (`as const` object, nested by screen). Other languages (`hi.ts`) are typed `Messages` (same shape, string values), so a missing or extra key fails `tsc`. `useT()` returns `t("nav.home", { name })` with `{name}` interpolation; keys are type-checked as dotted leaf paths. The language is `ui.appLanguage` (`"en" | "hi"`), mirrored into the zustand store by `SettingsSync` (and by the overlay window itself), which also sets `<html lang>`. A missing or empty entry falls back to English.
+**Reason:** Two languages, no plurals or locale formatting needed yet; react-i18next adds a dependency and runtime for little gain, and a plain TS object is easy for a small local model to fill in (T-116).
+**Consequence:** Moving to ICU plurals or more languages later means swapping `translate()` only. Key and placeholder parity is tested in `i18n.test.ts`. Pages migrate gradually; unmigrated screens show English in every language until T-116 finishes them.
+
+## ADR-018 — Earshot instead of Silero for speech detection (T-103), 2026-12-05
+
+**Context.** The transcription gate (T-102) used an energy threshold, so loud non-speech (fan,
+music, keyboard) still reached Whisper, which then invents text ("Thank you."). T-103 planned
+Silero VAD (ONNX), which would add the ONNX Runtime DLL (~10 MB) and a native dependency.
+
+**Decision.** Use Earshot 2 (pure Rust, MIT/Apache, by the author of the `ort` crate): AUROC
+0.93–0.94 vs Silero v6 0.94–0.95 on AISHELL-4/VoxConverse, ~100× faster, any language, no
+runtime files. Gate = energy check (≥150 ms above −50 dBFS) **and** a sustained voice run
+≥128 ms after the detector's 256 ms warm-up (a fresh detector flags the first ~240 ms of any
+loud sound). Measured: speech 1.4 s run; white noise, steady hum, silence: 0 ms; a 300 ms word
+right after the key press passes; −26 dB quiet speech passes.
+
+**Consequences.** Tests that fed sine tones as "speech" now use the recorded fixture
+(`sayai_audio::source::fixture_voice_48k`). If Earshot misses a real voice, the user sees
+"Nothing was heard" — watch for reports; thresholds live in `sayai_audio::speech`.

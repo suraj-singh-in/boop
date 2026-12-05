@@ -10,13 +10,21 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Card } from "@/components/ui/Card";
 import { formatRelativeDate } from "@/lib/format/date";
+import { useT } from "@/i18n";
 import { createNote, getUsageStats, listSpeechProviders, searchHistory } from "@/lib/ipc/commands";
 import { errorMessage } from "@/lib/ipc/errors";
 import { onEvent } from "@/lib/ipc/events";
-import { clockTime, greeting, groupByDay, homeTiles, startOfWeek } from "./homeStats";
+import { clockTime, greetingKey, groupByDay, homeTiles, startOfWeek } from "./homeStats";
+
+const GROUP_KEYS = {
+  Today: "home.today",
+  Yesterday: "home.yesterday",
+  Earlier: "home.earlier",
+} as const;
 
 /** S6 — greeting, weekly stats, recent dictations and the active speech provider. */
 export function HomePage() {
+  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
@@ -53,44 +61,44 @@ export function HomePage() {
   return (
     <>
       <PageHeader
-        title={greeting(now)}
-        description="Hold your hotkey in any app to dictate."
+        title={t(greetingKey(now))}
+        description={t("home.description")}
         actions={
           <section
-            aria-label="This week"
+            aria-label={t("home.thisWeek")}
             aria-busy={stats.isPending || undefined}
             className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-pill border border-border bg-surface-muted px-3 py-1 text-sm text-text-secondary"
           >
             <span className="flex items-center gap-1">
               <Mic aria-hidden="true" className="h-3.5 w-3.5 text-icon" />
-              <span className="font-medium text-text">{tiles?.words ?? "—"}</span> words this week
+              <span className="font-medium text-text">{tiles?.words ?? "—"}</span>{" "}
+              {t("home.wordsThisWeek")}
             </span>
             <span aria-hidden="true">·</span>
             <span className="flex items-center gap-1">
               <NotebookPen aria-hidden="true" className="h-3.5 w-3.5 text-icon" />
-              <span className="font-medium text-text">{tiles?.notes ?? "—"}</span> notes
+              <span className="font-medium text-text">{tiles?.notes ?? "—"}</span>{" "}
+              {t("home.notesCount")}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="flex items-center gap-1" title="Estimate vs typing at 40 wpm">
+            <span className="flex items-center gap-1" title={t("home.savedTitle")}>
               <Clock aria-hidden="true" className="h-3.5 w-3.5 text-icon" />≈
-              <span className="font-medium text-text">{tiles?.saved ?? "—"}</span> saved
-              <span className="sr-only">(estimate vs typing at 40 wpm)</span>
+              <span className="font-medium text-text">{tiles?.saved ?? "—"}</span> {t("home.saved")}
+              <span className="sr-only">{t("home.savedSr")}</span>
             </span>
           </section>
         }
       />
       {stats.isError && (
         <p role="alert" className="-mt-3 mb-4 text-sm text-danger">
-          Couldn't load this week's totals. {errorMessage(stats.error)}
+          {t("home.statsError")} {errorMessage(stats.error)}
         </p>
       )}
 
       <Card variant="highlight" className="mb-8">
         <div className="flex flex-col items-start gap-3">
-          <h2 className="font-display text-3xl text-text">Capture a meeting or a long thought</h2>
-          <p className="text-sm text-text-secondary">
-            Start a note and talk. SayAI writes it down while you speak, on this computer.
-          </p>
+          <h2 className="font-display text-3xl text-text">{t("home.captureTitle")}</h2>
+          <p className="text-sm text-text-secondary">{t("home.captureBody")}</p>
           <Button
             variant="strong"
             size="sm"
@@ -98,7 +106,7 @@ export function HomePage() {
             loading={newNote.isPending}
             onClick={() => newNote.mutate()}
           >
-            New note
+            {t("home.newNote")}
           </Button>
           {newNote.isError && (
             <p role="alert" className="text-sm text-danger">
@@ -108,7 +116,7 @@ export function HomePage() {
         </div>
       </Card>
 
-      <section aria-label="Recent" className="mb-8">
+      <section aria-label={t("home.recent")} className="mb-8">
         {recent.isPending ? (
           <div className="flex flex-col gap-2">
             {[0, 1, 2].map((i) => (
@@ -118,30 +126,30 @@ export function HomePage() {
         ) : recent.isError ? (
           <EmptyState
             icon={<CircleAlert />}
-            title="Couldn't load history"
+            title={t("home.loadErrorTitle")}
             description={errorMessage(recent.error)}
             action={
               <Button variant="secondary" onClick={() => void recent.refetch()}>
-                Try again
+                {t("common.tryAgain")}
               </Button>
             }
           />
         ) : groups.length === 0 ? (
           <EmptyState
             icon={<FileText />}
-            title="Nothing dictated yet"
-            description="Hold your hotkey in any app, speak, and let go. Your dictations show up here."
+            title={t("home.emptyTitle")}
+            description={t("home.emptyBody")}
           />
         ) : (
           groups.map((g, gi) => (
             <div key={g.label} className="mb-4">
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-xs font-medium uppercase tracking-wide text-text-muted">
-                  {g.label}
+                  {t(GROUP_KEYS[g.label])}
                 </h2>
                 {gi === 0 && (
                   <Link to="/history" className="text-sm text-primary hover:underline">
-                    See all
+                    {t("home.seeAll")}
                   </Link>
                 )}
               </div>
@@ -160,9 +168,9 @@ export function HomePage() {
                           : ""}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-sm text-text">
-                        {e.snippet || "(empty)"}
+                        {e.snippet || t("common.emptyText")}
                       </span>
-                      {e.mode === "note" && <Badge variant="neutral">Note</Badge>}
+                      {e.mode === "note" && <Badge variant="neutral">{t("common.note")}</Badge>}
                       {e.processingLocation === "cloud" && (
                         <Badge variant="cloud" provider="online" />
                       )}
@@ -181,7 +189,7 @@ export function HomePage() {
       >
         <div className="min-w-0">
           <h2 id="provider-title" className="text-sm text-text-muted">
-            Speech provider
+            {t("home.providerTitle")}
           </h2>
           {providers.isPending ? (
             <Skeleton width={180} height={20} />
@@ -197,11 +205,11 @@ export function HomePage() {
               )}
             </p>
           ) : (
-            <p className="text-sm text-text-muted">None selected</p>
+            <p className="text-sm text-text-muted">{t("home.noProvider")}</p>
           )}
         </div>
         <Button variant="secondary" size="sm" onClick={() => void navigate("/settings/speech")}>
-          Change
+          {t("home.change")}
         </Button>
       </section>
     </>
