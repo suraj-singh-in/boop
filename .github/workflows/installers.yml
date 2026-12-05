@@ -1,5 +1,6 @@
 # Builds the installers on GitHub's runners: Windows (.exe + .msi) and macOS (.dmg for
-# Apple Silicon and Intel). Runs when a version tag is pushed, or by hand from the
+# Apple Silicon and Intel), then publishes whatever built as a GitHub Release, even
+# when one platform fails. Runs when a version tag is pushed, or by hand from the
 # Actions tab. Unsigned unless the signing secrets are set (see docs/RELEASING.md).
 name: installers
 
@@ -23,15 +24,17 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             features: metal,parakeet
-          - os: macos-13
+          # Intel Macs: cross-compiled on the Apple Silicon runner (GitHub is retiring
+          # the Intel macos-13 runners; jobs there sit in the queue).
+          - os: macos-latest
             target: x86_64-apple-darwin
             features: whisper,parakeet
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # pnpm version comes from package.json "packageManager".
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -39,6 +42,8 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
       - name: Short target folder (whisper.cpp path limit on Windows, ADR-011)
@@ -47,16 +52,27 @@ jobs:
       - name: Library folders for sherpa-onnx's build script
         shell: bash
         run: mkdir -p "${CARGO_TARGET_DIR:-target}/release/deps" "${CARGO_TARGET_DIR:-target}/${{ matrix.target }}/release/deps"
-      - name: Build installers
+      - name: Apple signing (only when the secrets are set)
+        if: runner.os == 'macOS'
         shell: bash
         env:
-          # Optional: macOS signing + notarisation (docs/RELEASING.md). Empty = unsigned.
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        # An empty APPLE_CERTIFICATE makes Tauri try (and fail) to import a certificate,
+        # so each variable is exported only when its secret has a value.
+        run: |
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -n "${!v}" ]; then
+              { echo "$v<<__END__"; echo "${!v}"; echo "__END__"; } >> "$GITHUB_ENV"
+            fi
+          done
+          [ -n "$APPLE_CERTIFICATE" ] && echo "Signing enabled" || echo "No signing secrets: building unsigned"
+      - name: Build installers
+        shell: bash
         run: pnpm -C apps/desktop tauri build --target ${{ matrix.target }} --features ${{ matrix.features }}
       - uses: actions/upload-artifact@v4
         with:
@@ -66,3 +82,66 @@ jobs:
             ${{ env.CARGO_TARGET_DIR || 'target' }}/${{ matrix.target }}/release/bundle/msi/*.msi
             ${{ env.CARGO_TARGET_DIR || 'target' }}/${{ matrix.target }}/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+  # Publishes every installer that built, even if another platform failed.
+  release:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Collect installers
+        uses: actions/download-artifact@v5
+        with:
+          path: dist
+          pattern: installers-*
+          merge-multiple: true
+      - name: Release name and notes
+        id: meta
+        shell: bash
+        run: |
+          version=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          else
+            tag="v${version}-build.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          count=$(find dist -type f | wc -l)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          {
+            echo "Boop ${version}: build ${GITHUB_RUN_NUMBER} from ${GITHUB_SHA:0:7}."
+            echo
+            echo "| Download | For |"
+            echo "|---|---|"
+            for f in dist/*; do
+              n=$(basename "$f")
+              case "$n" in
+                *-setup.exe) echo "| \`$n\` | Windows 10/11 (installer) |" ;;
+                *.msi) echo "| \`$n\` | Windows (MSI, for managed installs) |" ;;
+                *aarch64*.dmg) echo "| \`$n\` | macOS, Apple Silicon |" ;;
+                *x64*.dmg) echo "| \`$n\` | macOS, Intel |" ;;
+                *) echo "| \`$n\` | |" ;;
+              esac
+            done
+            echo
+            echo "Not code-signed yet. Windows: SmartScreen › **More info** › **Run anyway**."
+            echo "macOS: right-click the app › **Open**, then allow Microphone and Accessibility."
+            if [ "${{ needs.build.result }}" != "success" ]; then
+              echo
+              echo "> Some platforms failed to build in this run; only the files above are included."
+            fi
+          } > notes.md
+          cat notes.md
+      - name: Publish release
+        if: steps.meta.outputs.count != '0'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Boop ${{ steps.meta.outputs.tag }}
+          body_path: notes.md
+          files: dist/*
+          make_latest: true

@@ -4,6 +4,10 @@
 
 Hold a hotkey, speak, let go, and clean text appears wherever your cursor is: email, chat, code editor, any app. Speech recognition runs **on your computer** by default. Boop checks your hardware, recommends a speech model that fits, and downloads it to a folder you choose. Online providers and AI features are optional, and always clearly labelled when anything leaves your machine.
 
+[![Watch the 20-second Boop launch video](docs/media/boop-launch.jpg)](docs/media/boop-launch.mp4)
+
+<p align="center"><a href="docs/media/boop-launch.mp4"><b>▶ Watch the 20-second video</b></a> · <a href="https://github.com/suraj-singh-in/boop/releases/latest"><b>⬇ Download for Windows / macOS</b></a></p>
+
 > **Status:** v0.1.0. Windows 10/11 is the main platform. macOS support is written but not yet tested on real hardware (see [Platforms](#platforms)).
 
 ---
@@ -31,9 +35,11 @@ Hold a hotkey, speak, let go, and clean text appears wherever your cursor is: em
 
 ## Install
 
-**Windows:** download `Boop_<version>_x64-setup.exe` from the [Releases](https://github.com/suraj-singh-in/boop/releases) page, or from the latest **installers** run in the [Actions](https://github.com/suraj-singh-in/boop/actions) tab, and run it. Builds aren't code-signed yet, so Windows SmartScreen will warn you; choose **More info › Run anyway**.
+Every run of the **installers** workflow publishes a release with the installers that built. Get the newest from [**Releases › Latest**](https://github.com/suraj-singh-in/boop/releases/latest).
 
-**macOS:** a `.dmg` is built by the same workflow. It isn't signed yet, so right-click the app and choose **Open** the first time. Then allow Boop under **System Settings › Privacy & Security** for the **Microphone** and **Accessibility** (needed for the hotkey and for pasting).
+**Windows:** download `Boop_<version>_x64-setup.exe` and run it. Builds aren't code-signed yet, so Windows SmartScreen will warn you; choose **More info › Run anyway**.
+
+**macOS:** download the `.dmg` for your Mac (`aarch64` = Apple Silicon, `x64` = Intel). It isn't signed yet, so right-click the app and choose **Open** the first time. Then allow Boop under **System Settings › Privacy & Security** for the **Microphone** and **Accessibility** (needed for the hotkey and for pasting).
 
 On first launch, onboarding walks you through: microphone check, hardware scan, model choice and download, optional AI setup, and a practice dictation.
 
@@ -69,7 +75,7 @@ bash scripts/check.sh
 |---|---|---|
 | Windows (.exe + .msi) | `scripts\build-installer.bat` | `<target>\release\bundle\nsis\` and `…\msi\` |
 | macOS (.dmg), on a Mac | `bash scripts/build-mac.sh` (add `universal` for Intel + Apple Silicon) | `target/<target>/release/bundle/dmg/` |
-| Both, on GitHub | Actions › **installers** › Run workflow, or push a `v*` tag | Run artifacts |
+| Both, on GitHub | Actions › **installers** › Run workflow, or push a `v*` tag | A GitHub Release (published even if one platform fails) |
 
 Signing, notarisation, the updater and winget are covered in [`docs/RELEASING.md`](docs/RELEASING.md).
 
