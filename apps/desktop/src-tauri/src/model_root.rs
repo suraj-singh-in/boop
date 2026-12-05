@@ -33,6 +33,21 @@ impl SettingsState {
             .clone()
     }
 
+    /// Changes settings atomically: `change` sees the current value and the result is
+    /// validated and saved under one lock, so two concurrent changes can't undo each
+    /// other (a get-then-replace could). Returns the saved settings.
+    pub fn update(&self, change: impl FnOnce(&mut AppSettings)) -> Result<AppSettings, SayAIError> {
+        let mut guard = self.current.lock().unwrap_or_else(|p| p.into_inner());
+        let mut next = guard.clone();
+        change(&mut next);
+        next.validate()?;
+        if let Some(db) = &self.db {
+            crate::app_db::save_settings(db, &next)?;
+        }
+        *guard = next.clone();
+        Ok(next)
+    }
+
     /// Validates, saves, then updates memory — a failed save changes nothing.
     pub fn replace(&self, next: AppSettings) -> Result<(), SayAIError> {
         next.validate()?;
@@ -132,6 +147,24 @@ mod model_root_tests {
 
     fn state() -> SettingsState {
         SettingsState::new(AppSettings::defaults(r"D:\SayAI\models", "en"), None)
+    }
+
+    #[test]
+    fn update_changes_atomically_and_rejects_invalid_changes() {
+        let s = state();
+        let saved = s.update(|x| x.local_only = true).unwrap();
+        assert!(saved.local_only && s.get().local_only);
+        // Two concurrent toggles can't undo each other: each sees the latest value.
+        std::thread::scope(|t| {
+            t.spawn(|| s.update(|x| x.ui.close_to_tray = false).unwrap());
+            t.spawn(|| s.update(|x| x.local_only = false).unwrap());
+        });
+        assert!(!s.get().ui.close_to_tray && !s.get().local_only);
+        // An invalid change leaves everything as it was.
+        assert!(s
+            .update(|x| x.insertion.paste_restore_delay_ms = 5)
+            .is_err());
+        assert_ne!(s.get().insertion.paste_restore_delay_ms, 5);
     }
 
     #[test]

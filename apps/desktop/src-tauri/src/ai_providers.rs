@@ -395,9 +395,9 @@ pub fn select_in(db: &Db, settings: &SettingsState, id: &str) -> Result<(), SayA
 }
 
 fn set_active(settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
-    let mut next = settings.get();
-    next.active_ai_provider_id = Some(id.to_string());
-    settings.replace(next)
+    settings
+        .update(|s| s.active_ai_provider_id = Some(id.to_string()))
+        .map(|_| ())
 }
 
 /// Registers Ollama and every saved provider whose key can be read (startup).

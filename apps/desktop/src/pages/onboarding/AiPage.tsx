@@ -85,7 +85,8 @@ export function AiPage() {
             {t("onboarding.ai.skipTitle")}
           </h2>
           <p className="text-sm text-text-secondary">{t("onboarding.ai.skipBody")}</p>
-          <Button variant="ghost" onClick={goOn} disabled={busy}>
+          {/* Skip stays available: the download carries on or fails in the background. */}
+          <Button variant="ghost" onClick={goOn}>
             {t("onboarding.ai.skip")}
           </Button>
         </section>

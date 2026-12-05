@@ -42,7 +42,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (settings.isError) {
+  // A failed refresh with settings already loaded keeps the app (it has good data).
+  if (settings.isError && !settings.data) {
     return (
       <div className="flex h-screen items-center justify-center bg-bg p-6">
         <EmptyState
@@ -58,7 +59,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (!settings.data.ui.onboardingCompleted) {
+  if (!settings.data?.ui.onboardingCompleted) {
     return <Navigate to="/onboarding/welcome" replace />;
   }
   return <>{children}</>;

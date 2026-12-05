@@ -80,10 +80,39 @@ pub fn update_settings(
             return Err(e);
         }
     }
-    if next.ui.launch_at_login != previous.ui.launch_at_login {
-        apply_launch_at_login(&app, next.ui.launch_at_login)?;
+    // If anything below fails, the hotkeys registered above go back to the old ones,
+    // so the keys that work always match the settings that are saved.
+    let restore_hotkeys = || {
+        if next.hotkeys != previous.hotkeys {
+            let mut manager = hotkeys.lock().unwrap_or_else(|p| p.into_inner());
+            let handler = crate::trigger_handler(&app, &coordinator, previous.hotkeys.mode);
+            let _ = manager.apply(&app, &previous.hotkeys, handler);
+            let _ = manager.apply_note(
+                &app,
+                previous.hotkeys.note.as_deref(),
+                crate::note_handler(&coordinator),
+            );
+            let _ = manager.apply_command(
+                &app,
+                previous.hotkeys.command.as_deref(),
+                crate::command_handler(&coordinator),
+            );
+        }
+    };
+    let login_changed = next.ui.launch_at_login != previous.ui.launch_at_login;
+    if login_changed {
+        if let Err(e) = apply_launch_at_login(&app, next.ui.launch_at_login) {
+            restore_hotkeys();
+            return Err(e);
+        }
     }
-    settings.replace(next.clone())?;
+    if let Err(e) = settings.replace(next.clone()) {
+        restore_hotkeys();
+        if login_changed {
+            let _ = apply_launch_at_login(&app, previous.ui.launch_at_login);
+        }
+        return Err(e);
+    }
     if let Some(gate) = app.try_state::<Arc<crate::policy::PolicyGate>>() {
         gate.set_local_only(next.local_only);
     }
@@ -127,10 +156,8 @@ pub fn toggle_local_only(app: &AppHandle) {
     ) else {
         return;
     };
-    let mut next = settings.get();
-    next.local_only = !next.local_only;
     // A failed save leaves the old value everywhere; the menu check re-syncs on next open.
-    if settings.replace(next.clone()).is_ok() {
+    if let Ok(next) = settings.update(|s| s.local_only = !s.local_only) {
         gate.set_local_only(next.local_only);
         let _ = app.emit(SETTINGS_CHANGED, &next);
     }

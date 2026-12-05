@@ -68,7 +68,7 @@ describe("onboarding AI step", () => {
     expect(await screen.findByText(/installed but not running/i)).toBeInTheDocument();
   });
 
-  it("can't continue, go back or skip while Ollama is installing", async () => {
+  it("can't continue or go back while Ollama is installing, but can still skip", async () => {
     cmd.ollamaStatus.mockResolvedValue({ installed: false, running: false, models: [] });
     let finish: (s: OllamaStatus) => void = () => undefined;
     cmd.installOllama.mockReturnValue(new Promise<OllamaStatus>((r) => (finish = r)));
@@ -78,7 +78,7 @@ describe("onboarding AI step", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Install Ollama" }));
     await waitFor(() => expect(next).toBeDisabled());
     expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Skip for now" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Skip for now" })).toBeEnabled();
     expect(screen.getByText("Wait for the download to finish…")).toBeInTheDocument();
     finish({ installed: true, running: true, models: [] });
     await waitFor(() => expect(next).toBeEnabled());

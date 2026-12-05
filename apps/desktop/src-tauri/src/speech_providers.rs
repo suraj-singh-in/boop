@@ -424,9 +424,9 @@ fn check_selectable(conn: &Connection, id: &str) -> Result<(), SayAIError> {
 }
 
 fn set_active(settings: &SettingsState, id: &str) -> Result<(), SayAIError> {
-    let mut next = settings.get();
-    next.active_speech_provider_id = id.to_string();
-    settings.replace(next)
+    settings
+        .update(|s| s.active_speech_provider_id = id.to_string())
+        .map(|_| ())
 }
 
 /// First half of "Test connection": provider construction and the policy check. No

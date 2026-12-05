@@ -109,7 +109,11 @@ pub fn run() {
             }
             // T-113: --start-hidden (e.g. from a start-up shortcut) stays in the tray.
             let args: Vec<String> = std::env::args().collect();
-            if cli::parse_startup(&args).start_hidden {
+            let onboarded = app
+                .try_state::<model_root::SettingsState>()
+                .is_some_and(|s| s.get().ui.onboarding_completed);
+            // Before onboarding there is no tray to come back from: always show the window.
+            if cli::parse_startup(&args).start_hidden && onboarded {
                 if let Some(win) = app.get_webview_window("main") {
                     let _ = win.hide();
                 }
