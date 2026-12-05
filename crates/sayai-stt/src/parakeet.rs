@@ -147,11 +147,14 @@ impl SpeechProvider for ParakeetProvider {
         Some("cpu")
     }
 
+    /// Never blocks: the engine lock is held for seconds while loading or decoding,
+    /// and this runs on the hotkey thread. Busy counts as loaded (nothing to warm).
     fn is_loaded(&self) -> bool {
-        self.state
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .is_some()
+        match self.state.try_lock() {
+            Ok(g) => g.is_some(),
+            Err(std::sync::TryLockError::WouldBlock) => true,
+            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner().is_some(),
+        }
     }
 
     fn display_name(&self) -> &str {

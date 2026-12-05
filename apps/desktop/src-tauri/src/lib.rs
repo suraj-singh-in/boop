@@ -401,7 +401,21 @@ struct BoopAwareControl<R: tauri::Runtime> {
     inner: Box<dyn sayai_platform::control::ComputerControl>,
 }
 
+impl<R: tauri::Runtime> BoopAwareControl<R> {
+    fn is_me(&self, name: &str) -> bool {
+        let me = [sayai_platform::control::apps::AppEntry {
+            name: self.app.package_info().name.clone(),
+            path: std::path::PathBuf::new(),
+        }];
+        sayai_platform::control::apps::best_match(name, &me).is_some()
+    }
+}
+
 impl<R: tauri::Runtime> sayai_platform::control::ComputerControl for BoopAwareControl<R> {
+    fn knows_app(&self, name: &str) -> bool {
+        self.is_me(name) || self.inner.knows_app(name)
+    }
+
     fn perform(
         &mut self,
         action: &sayai_core::voice_control::ComputerAction,
@@ -409,14 +423,9 @@ impl<R: tauri::Runtime> sayai_platform::control::ComputerControl for BoopAwareCo
         use sayai_core::voice_control::ComputerAction;
         if let ComputerAction::OpenApp { name } = action {
             // This app, by its own product name (tauri.conf.json), installed or not.
-            let own = self.app.package_info().name.clone();
-            let me = [sayai_platform::control::apps::AppEntry {
-                name: own.clone(),
-                path: std::path::PathBuf::new(),
-            }];
-            if sayai_platform::control::apps::best_match(name, &me).is_some() {
+            if self.is_me(name) {
                 show_main(&self.app);
-                return Ok(format!("Opened {own}"));
+                return Ok(format!("Opened {}", self.app.package_info().name));
             }
         }
         self.inner.perform(action)

@@ -524,11 +524,21 @@ impl Coordinator {
     /// apply the spoken instruction and returns the text to paste. With nothing
     /// selected: voice control — performs the spoken action (ADR-020).
     fn run_command(&self, instruction: &str) -> Result<CommandResult, SayAIError> {
-        // A phrase the offline parser knows ("open Chrome", "press Enter") is always a
-        // command. Checking it first also avoids a false "selection": with nothing
-        // selected, some apps (VS Code) copy the whole current line on Ctrl+C.
-        if let Some(action) = sayai_core::voice_control::parse(instruction) {
-            return self.perform(action).map(|()| CommandResult::Performed);
+        use sayai_core::voice_control::ComputerAction;
+        let parsed = sayai_core::voice_control::parse(instruction);
+        // Unambiguous commands run without looking at the selection (that also avoids a
+        // false "selection": with nothing selected, VS Code copies the current line on
+        // Ctrl+C). "open X" only counts when X is an installed app: "open the second
+        // paragraph up" is an edit. "type/write …" is decided by the selection below.
+        let unambiguous = match &parsed {
+            Some(ComputerAction::OpenApp { name }) => self.knows_app(name),
+            Some(ComputerAction::Type { .. }) | None => false,
+            Some(_) => true,
+        };
+        if unambiguous {
+            if let Some(action) = parsed {
+                return self.perform(action).map(|()| CommandResult::Performed);
+            }
         }
         let selection = self
             .deps
@@ -536,14 +546,25 @@ impl Coordinator {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .capture_selection();
-        match selection {
-            Some(selection) => self
+        match (selection, parsed) {
+            // Text selected: the whole phrase is an instruction for it ("write this in a
+            // friendlier tone" must not type over the selection).
+            (Some(selection), _) => self
                 .edit_selection(instruction, &selection)
                 .map(CommandResult::Paste),
-            None => self
+            (None, Some(action)) => self.perform(action).map(|()| CommandResult::Performed),
+            (None, None) => self
                 .voice_control(instruction)
                 .map(|()| CommandResult::Performed),
         }
+    }
+
+    /// Whether voice control would find an installed app called `name`.
+    fn knows_app(&self, name: &str) -> bool {
+        self.deps
+            .control
+            .as_ref()
+            .is_some_and(|c| c.lock().unwrap_or_else(|p| p.into_inner()).knows_app(name))
     }
 
     /// Voice control for a phrase the offline parser didn't know: the AI fallback picks
@@ -2004,6 +2025,80 @@ mod tests {
         // Loading began while still recording, before any real transcription.
         assert_eq!(cold.requests.lock().unwrap().as_slice(), ["warm-up"]);
         h.coordinator.cancel();
+    }
+
+    /// Holds the command key with `selection` selected and says `phrase`; the AI replies
+    /// "EDITED" and the app list knows only `apps`.
+    fn edit_or_command(
+        phrase: &str,
+        selection: Option<&str>,
+        apps: &'static [&'static str],
+    ) -> (Harness, RecordingControl, Arc<TestCommander>) {
+        #[derive(Clone)]
+        struct Apps(RecordingControl, &'static [&'static str]);
+        impl sayai_platform::control::ComputerControl for Apps {
+            fn perform(
+                &mut self,
+                a: &sayai_core::voice_control::ComputerAction,
+            ) -> Result<String, SayAIError> {
+                self.0.perform(a)
+            }
+            fn knows_app(&self, name: &str) -> bool {
+                self.1.iter().any(|a| a.eq_ignore_ascii_case(name.trim()))
+            }
+        }
+        let control = RecordingControl::default();
+        let shared: SharedControl = Arc::new(Mutex::new(Box::new(Apps(control.clone(), apps))));
+        let ai = Arc::new(TestCommander {
+            reply: Ok("EDITED".into()),
+            asked: Mutex::new(Vec::new()),
+        });
+        let h = harness_ctl(
+            Arc::new(FixedProvider(Arc::new(MockSttProvider::new(phrase)))),
+            mock_source(3_000),
+            false,
+            None,
+            None,
+            Some(ai.clone() as Arc<dyn Commander>),
+            Some(shared),
+        );
+        h.inserter.lock().unwrap().selection = selection.map(str::to_string);
+        h.coordinator.handle_command_trigger(CommandSignal::Pressed);
+        wait_for(&h, CaptureStatus::Capturing);
+        std::thread::sleep(Duration::from_millis(600));
+        h.coordinator
+            .handle_command_trigger(CommandSignal::Released);
+        wait_for(&h, CaptureStatus::Completed);
+        (h, control, ai)
+    }
+
+    #[test]
+    fn write_with_a_selection_edits_it_instead_of_typing_over_it() {
+        let (h, control, ai) =
+            edit_or_command("write this in a friendlier tone", Some("Send it now."), &[]);
+        assert!(control.0.lock().unwrap().is_empty(), "nothing typed");
+        assert_eq!(ai.asked.lock().unwrap()[0].1, "Send it now.");
+        assert_eq!(h.inserter.lock().unwrap().inserted[0].0, "EDITED");
+        // Without a selection, "type …" types.
+        let (_, control, ai) = edit_or_command("type hello world", None, &[]);
+        assert_eq!(control.0.lock().unwrap().len(), 1);
+        assert!(ai.asked.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn open_counts_only_for_installed_apps() {
+        // "open the second paragraph up" isn't an app: with a selection it's an edit.
+        let (h, control, _) = edit_or_command(
+            "open the second paragraph up",
+            Some("Para one."),
+            &["Chrome"],
+        );
+        assert!(control.0.lock().unwrap().is_empty());
+        assert_eq!(h.inserter.lock().unwrap().inserted[0].0, "EDITED");
+        // A real app opens even when Ctrl+C returned text (VS Code copies the line).
+        let (_, control, ai) = edit_or_command("open chrome", Some("let x = 1;"), &["Chrome"]);
+        assert_eq!(control.0.lock().unwrap().len(), 1);
+        assert!(ai.asked.lock().unwrap().is_empty());
     }
 
     #[test]

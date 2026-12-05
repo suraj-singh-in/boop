@@ -11,6 +11,10 @@ use super::{input, ComputerControl, Os};
 pub struct MacControl;
 
 impl ComputerControl for MacControl {
+    fn knows_app(&self, name: &str) -> bool {
+        super::apps::best_match(name, &super::apps::cached_apps()).is_some()
+    }
+
     fn perform(&mut self, action: &ComputerAction) -> Result<String, SayAIError> {
         input::perform(action, Os::MacOs, &launch)
     }

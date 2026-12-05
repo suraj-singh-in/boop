@@ -1,5 +1,6 @@
 //! Performs voice-control actions (ADR-020): keys, typing, scrolling, clicks and app
-//! launching. Nothing here runs a shell; apps open only from the OS's own app list.
+//! launching. Apps open only from the OS's own app list, never through a shell; key
+//! chords that open the Run box or power menu are refused (`voice_control::validate`).
 
 use sayai_core::error::{ErrorCode, SayAIError};
 use sayai_core::voice_control::{ComputerAction, NamedShortcut, VoiceKey, VoiceModifier};
@@ -16,6 +17,11 @@ mod windows;
 pub trait ComputerControl: Send {
     /// Returns a short user-facing summary, e.g. "Opened Google Chrome".
     fn perform(&mut self, action: &ComputerAction) -> Result<String, SayAIError>;
+    /// Whether "open <name>" would find an installed app. Lets Command mode tell a real
+    /// "open Chrome" from an edit instruction like "open the second paragraph up".
+    fn knows_app(&self, _name: &str) -> bool {
+        true
+    }
 }
 
 /// The real implementation for this OS.
@@ -154,30 +160,11 @@ pub(crate) fn shortcut_label(shortcut: NamedShortcut) -> &'static str {
     }
 }
 
-/// Rejects out-of-range actions before anything touches the keyboard or mouse.
-// TODO: replace with `sayai_core::voice_control::validate` once the parser agent adds it.
+/// Rejects out-of-range or disallowed actions before anything touches the keyboard or
+/// mouse: the same rules as the parser and the AI fallback.
 #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub(crate) fn validate_action(action: &ComputerAction) -> Result<(), SayAIError> {
-    let bad = |msg: &str| Err(SayAIError::new(ErrorCode::SettingsInvalid, msg));
-    match action {
-        ComputerAction::PressKey { times, key, .. } => {
-            if !(1..=20).contains(times) {
-                return bad("Couldn't press the key: the repeat count must be between 1 and 20.");
-            }
-            if matches!(key, VoiceKey::F(n) if !(1..=12).contains(n)) {
-                return bad("Couldn't press the key: function keys go from F1 to F12.");
-            }
-            Ok(())
-        }
-        ComputerAction::Scroll { amount, .. } if !(1..=50).contains(amount) => {
-            bad("Couldn't scroll: the amount must be between 1 and 50.")
-        }
-        ComputerAction::Type { text } if text.is_empty() => bad("There was no text to type."),
-        ComputerAction::OpenApp { name } if name.trim().is_empty() => {
-            bad("Couldn't open an app: no app name was given.")
-        }
-        _ => Ok(()),
-    }
+    sayai_core::voice_control::validate(action)
 }
 
 #[cfg(test)]

@@ -480,7 +480,7 @@ pub fn parse(phrase: &str) -> Option<ComputerAction> {
 }
 
 fn invalid(message: &str) -> SayAIError {
-    SayAIError::new(ErrorCode::SettingsInvalid, message)
+    SayAIError::new(ErrorCode::VoiceCommandFailed, message)
 }
 
 /// Checks an action (e.g. from the AI fallback) is within limits: times 1..=20, scroll 1..=50,
@@ -496,9 +496,19 @@ pub fn validate(action: &ComputerAction) -> Result<(), SayAIError> {
                 return Err(invalid("App name can't contain path separators."));
             }
         }
-        ComputerAction::PressKey { key, times, .. } => {
+        ComputerAction::PressKey {
+            key,
+            times,
+            modifiers,
+        } => {
             if !(1..=20).contains(times) {
                 return Err(invalid("A key can be pressed 1 to 20 times."));
+            }
+            // Win+R (Run box) and Win+X (power menu) would let a phrase start any
+            // program; voice control only opens installed apps (ADR-020).
+            if modifiers.contains(&VoiceModifier::Meta) && matches!(key, VoiceKey::Char('r' | 'x'))
+            {
+                return Err(invalid("That shortcut can't be used by voice."));
             }
             match key {
                 VoiceKey::F(n) if !(1..=12).contains(n) => {
@@ -816,7 +826,7 @@ mod tests {
                 times,
             };
             let err = validate(&action).unwrap_err();
-            assert_eq!(err.code, ErrorCode::SettingsInvalid);
+            assert_eq!(err.code, ErrorCode::VoiceCommandFailed);
         }
     }
 
@@ -862,5 +872,20 @@ mod tests {
             };
             assert!(validate(&action).is_err());
         }
+    }
+
+    #[test]
+    fn run_box_and_power_menu_are_refused() {
+        let press = |key| ComputerAction::PressKey {
+            modifiers: vec![VoiceModifier::Meta],
+            key,
+            times: 1,
+        };
+        assert!(validate(&press(VoiceKey::Char('r'))).is_err());
+        assert!(validate(&press(VoiceKey::Char('x'))).is_err());
+        assert!(
+            validate(&press(VoiceKey::Char('d'))).is_ok(),
+            "Win+D (desktop) is fine"
+        );
     }
 }

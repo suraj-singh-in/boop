@@ -205,6 +205,10 @@ impl<C: Clipboard, D: Desktop> Inserter<C, D> {
             self.desktop.sleep_ms(POLL_MS);
             waited += POLL_MS;
         }
+        // Still held: a "copy" now would be Ctrl+Alt+C etc. — a different shortcut.
+        if self.desktop.modifiers_down() {
+            return None;
+        }
         if self.desktop.foreground() != Foreground::Normal {
             return None;
         }
@@ -702,6 +706,20 @@ mod tests {
             World {
                 selection: Some("x".into()),
                 foreground: Some(Foreground::SelfApp),
+                ..World::default()
+            },
+            InsertionMethod::Paste,
+        );
+        assert_eq!(ins.capture_selection(), None);
+        assert!(!w.borrow().log.iter().any(|l| l == "copy"));
+    }
+
+    #[test]
+    fn no_copy_while_the_hotkey_modifiers_are_still_held() {
+        let (w, mut ins) = setup(
+            World {
+                selection: Some("x".into()),
+                modifiers_held_polls: 10_000,
                 ..World::default()
             },
             InsertionMethod::Paste,
