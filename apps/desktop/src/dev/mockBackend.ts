@@ -88,7 +88,7 @@ const catalogue = [
   ["whisper-small", "Whisper Small", "balanced", 466, ["en", "de", "fr", "hi"]],
   [
     "whisper-large-v3-turbo-q5_0",
-    "Whisper Large v3 Turbo",
+    "Whisper Large v3 Turbo (compressed)",
     "quality",
     547,
     ["en", "de", "fr", "hi"],
@@ -292,7 +292,7 @@ const responses: Record<string, (args: Record<string, unknown>) => unknown> = {
     faster: recommendation("whisper-base-en", "Whisper Base (EN)", "fast", 142, []),
     moreAccurate: recommendation(
       "whisper-large-v3-turbo-q5_0",
-      "Whisper Large v3 Turbo",
+      "Whisper Large v3 Turbo (compressed)",
       "quality",
       547,
       [],

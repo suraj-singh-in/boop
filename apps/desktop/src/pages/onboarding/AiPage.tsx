@@ -42,6 +42,10 @@ export function AiPage() {
           >
             {t("onboarding.back")}
           </Button>
+          {/* Always available: a download carries on (or fails) in the background. */}
+          <Button variant="ghost" onClick={goOn}>
+            {t("onboarding.ai.skip")}
+          </Button>
           <Button disabled={busy} onClick={goOn}>
             {t("onboarding.continue")}
           </Button>
@@ -77,19 +81,7 @@ export function AiPage() {
           )}
         </section>
 
-        <section
-          aria-labelledby="ai-skip-title"
-          className="flex flex-col items-start gap-3 rounded-card border border-border p-4"
-        >
-          <h2 id="ai-skip-title" className="font-medium text-text">
-            {t("onboarding.ai.skipTitle")}
-          </h2>
-          <p className="text-sm text-text-secondary">{t("onboarding.ai.skipBody")}</p>
-          {/* Skip stays available: the download carries on or fails in the background. */}
-          <Button variant="ghost" onClick={goOn}>
-            {t("onboarding.ai.skip")}
-          </Button>
-        </section>
+        <p className="text-sm text-text-muted">{t("onboarding.ai.skipBody")}</p>
       </div>
 
       <AiProviderDialog

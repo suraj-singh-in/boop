@@ -39,6 +39,7 @@ import {
   type ModelChoice,
 } from "./modelChoice";
 import { OnboardingStep } from "./OnboardingStep";
+import { backendText } from "@/i18n/backendText";
 
 /** The backend's confidence word ("high"…) in the app language. */
 function confidenceLabel(value: string, t: ReturnType<typeof useT>): string {
@@ -276,7 +277,7 @@ export function ModelPage() {
                         <p className="font-medium text-text">{t("onboarding.model.whyThis")}</p>
                         <ul className="list-disc pl-5 text-text-secondary">
                           {c.model.reasons.map((r) => (
-                            <li key={r}>{r}</li>
+                            <li key={r}>{backendText(r, lang)}</li>
                           ))}
                         </ul>
                       </div>
@@ -284,7 +285,7 @@ export function ModelPage() {
                     {c.model.warnings.map((w) => (
                       <p key={w} className="flex gap-2 text-warning">
                         <TriangleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                        {w}
+                        {backendText(w, lang)}
                       </p>
                     ))}
                     <span className="text-xs text-text-muted">

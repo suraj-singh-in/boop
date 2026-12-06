@@ -28,6 +28,6 @@ export const hi24 = {
       confidenceMedium: "मध्यम",
       confidenceLow: "कम",
     },
-    ai: { skipBody: "आप AI कभी भी सेटिंग्स > AI में सेट कर सकते हैं।" },
+    ai: { skipBody: "आप AI कभी भी सेटिंग्स › AI में सेट कर सकते हैं।" },
   },
 } satisfies DeepPartial<Messages>;

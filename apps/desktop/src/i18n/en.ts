@@ -528,7 +528,7 @@ export const en = {
       keyAddedHint: "Make it your default in Settings, AI, when you're ready.",
       waitForDownload: "Wait for the download to finish…",
       skipTitle: "Skip for now",
-      skipBody: "You can set up AI any time in Settings, AI.",
+      skipBody: "You can set up AI any time in Settings › AI.",
       skip: "Skip for now",
     },
     welcome: {

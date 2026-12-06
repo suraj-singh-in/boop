@@ -7,7 +7,7 @@ import { cx } from "@/components/ui/cx";
 import { Input } from "@/components/ui/Input";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import {
   installOllama,
   listAiProviders,
@@ -21,6 +21,7 @@ import { onEvent, type EventMap } from "@/lib/ipc/events";
 import { errorMessage } from "@/lib/ipc/errors";
 import type { OllamaProgress } from "@/lib/ipc/generated/OllamaProgress";
 import { chatModels, hasModel, isValidModelName, progressPercent, sizeLabel } from "./ollamaView";
+import { backendText } from "@/i18n/backendText";
 
 const OLLAMA_ID = "ollama";
 const OLLAMA_NAME = "Ollama (this computer)";
@@ -67,6 +68,7 @@ export interface OllamaSetupCardProps {
  * Shared by the onboarding AI step and Settings › AI. */
 export function OllamaSetupCard({ className, onBusyChange }: OllamaSetupCardProps) {
   const t = useT();
+  const lang = useLanguage();
   const titleId = useId();
   const queryClient = useQueryClient();
   const status = useQuery({ queryKey: OLLAMA_STATUS_KEY, queryFn: ollamaStatus, retry: false });
@@ -231,7 +233,7 @@ export function OllamaSetupCard({ className, onBusyChange }: OllamaSetupCardProp
               {t("aiSetup.suggestTitle")}:{" "}
               <span className="font-mono">{suggestion.data.model}</span>
             </p>
-            <p className="text-text-secondary">{suggestion.data.reason}</p>
+            <p className="text-text-secondary">{backendText(suggestion.data.reason, lang)}</p>
             <p className="text-text-muted">
               {t("aiSetup.suggestSize", { size: sizeLabel(suggestion.data.sizeMb) })}
             </p>

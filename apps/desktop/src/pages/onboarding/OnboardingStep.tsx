@@ -43,7 +43,10 @@ export function OnboardingStep({
         {description && <p className="mt-1 text-sm text-text-muted">{description}</p>}
       </div>
       <div>{children}</div>
-      <div className="flex items-center justify-end gap-2">{footer}</div>
+      {/* Sticky: on long steps (Model, AI) Continue stays in the same place on screen. */}
+      <div className="sticky bottom-0 -mx-8 -mb-8 flex items-center justify-end gap-2 rounded-b-card border-t border-border bg-surface px-8 py-4">
+        {footer}
+      </div>
     </section>
   );
 }

@@ -44,6 +44,7 @@ import {
   type LanguageFilter,
   type TierFilter,
 } from "./modelsView";
+import { backendText } from "@/i18n/backendText";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const id = useId();
@@ -292,7 +293,9 @@ export function ModelsPage() {
             <div className="min-w-0">
               <p className="font-medium text-text">{top.displayName}</p>
               <p className="text-sm text-text-secondary">
-                {top.reasons[0] ?? `${tierTag(top.tier)} · ${formatWindowsSize(top.sizeBytes)}`}
+                {top.reasons[0]
+                  ? backendText(top.reasons[0], lang)
+                  : `${tierTag(top.tier)} · ${formatWindowsSize(top.sizeBytes)}`}
               </p>
             </div>
             {topInstalled?.isActive ? (

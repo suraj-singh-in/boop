@@ -27,4 +27,10 @@
   :lang(hi) {
     line-height: 1.65;
   }
+  /* …and one step larger for the two smallest sizes (12/13 px Devanagari is hard to read,
+     most of all in dark mode). */
+  :root:lang(hi) {
+    --text-xs: 13px;
+    --text-sm: 14px;
+  }
 }
