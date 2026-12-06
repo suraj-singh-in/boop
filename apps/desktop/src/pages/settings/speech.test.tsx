@@ -362,4 +362,24 @@ describe("SpeechSettingsPage (S14)", () => {
       ),
     );
   });
+
+  it("custom words: Hinglish note only when the language is Hinglish", async () => {
+    const note = /Custom words aren't used for Hinglish/;
+    cmd.getSettings.mockResolvedValue({ ...SETTINGS, language: "hinglish" });
+    const first = render(
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider
+          router={createMemoryRouter([{ path: "/s", element: <SpeechSettingsPage /> }], {
+            initialEntries: ["/s"],
+          })}
+        />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    first.unmount();
+    cmd.getSettings.mockResolvedValue({ ...SETTINGS, language: "en" });
+    renderPage();
+    expect(await screen.findByText(/Names and terms Boop should spell right/)).toBeInTheDocument();
+    expect(screen.queryByText(note)).toBeNull();
+  });
 });

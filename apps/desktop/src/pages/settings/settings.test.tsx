@@ -14,6 +14,8 @@ import { GeneralSettingsPage } from "./GeneralSettingsPage";
 import { hotkeyConflict, LANGUAGES } from "./generalSettings";
 
 const cmd = vi.hoisted(() => ({
+  getModelCatalogue: vi.fn(() => Promise.resolve([])),
+  listInstalledModels: vi.fn(() => Promise.resolve([])),
   getSettings: vi.fn<() => Promise<AppSettings>>(),
   updateSettings: vi.fn<(s: AppSettings) => Promise<AppSettings>>(),
   listInputDevices: vi.fn<() => Promise<InputDeviceInfo[]>>(),

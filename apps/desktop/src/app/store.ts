@@ -17,6 +17,9 @@ export interface AppState {
   /** Latest `capture_state_changed` payload. */
   capture: CaptureState;
   setCapture: (state: CaptureState) => void;
+  /** The "Download the Hinglish model?" dialog is open (opened by a switch to Hinglish or a hint). */
+  hinglishOfferOpen: boolean;
+  setHinglishOfferOpen: (open: boolean) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -29,4 +32,6 @@ export const useAppStore = create<AppState>((set) => ({
   },
   capture: { status: "idle" },
   setCapture: (capture) => set({ capture }),
+  hinglishOfferOpen: false,
+  setHinglishOfferOpen: (hinglishOfferOpen) => set({ hinglishOfferOpen }),
 }));

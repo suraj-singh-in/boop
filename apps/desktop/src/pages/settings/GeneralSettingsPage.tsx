@@ -28,6 +28,7 @@ import {
   noteHotkeyProblem,
   parseRangedInt,
 } from "./generalSettings";
+import { HinglishHint } from "@/features/hinglish/HinglishHint";
 import { HookSettings } from "./HookSettings";
 import { SettingsTabs } from "./SettingsTabs";
 import { UpdatesSection } from "./UpdatesSection";
@@ -275,6 +276,7 @@ export function GeneralSettingsPage() {
             options={languageOptions(t)}
           />
         </Row>
+        <HinglishHint />
         <Row title={t("settings.general.appLanguage")} hint={t("settings.general.appLanguageHint")}>
           <Select
             label={t("settings.general.appLanguage")}

@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from "react-router";
 import { onEvent } from "@/lib/ipc/events";
 import { Sidebar } from "@/components/Sidebar";
 import { Toaster } from "@/components/toast/Toaster";
+import { HinglishOffer } from "@/features/hinglish/HinglishOffer";
 import { DiagnosticsDialog } from "@/features/diagnostics/DiagnosticsDialog";
 
 /** Main window frame: sidebar + an inset content panel (S6 layout). */
@@ -23,6 +24,7 @@ export function Shell() {
       </main>
       <Toaster />
       <DiagnosticsDialog />
+      <HinglishOffer />
     </div>
   );
 }

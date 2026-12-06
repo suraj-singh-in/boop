@@ -297,6 +297,19 @@ pub fn refresh_menu<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+/// True when the chosen language has a made-for-it model that is not installed yet.
+fn needs_model_offer(language: &str, installed: bool) -> bool {
+    language == sayai_stt::provider::HINGLISH && !installed
+}
+
+fn hinglish_model_installed<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.try_state::<Arc<crate::model_manager::ModelManager>>()
+        .is_some_and(|m| {
+            m.installed_model_for_language(sayai_stt::provider::HINGLISH)
+                .is_some()
+        })
+}
+
 /// Saves a language or activates a model from a tray click, then re-syncs menu and UI.
 fn apply_choice<R: Runtime>(app: &AppHandle<R>, choice: DynamicChoice) {
     match choice {
@@ -307,6 +320,10 @@ fn apply_choice<R: Runtime>(app: &AppHandle<R>, choice: DynamicChoice) {
                 // Same path as Settings: validate, persist, tell the UI.
                 if settings.replace(next.clone()).is_ok() {
                     let _ = app.emit(crate::settings_commands::SETTINGS_CHANGED, &next);
+                    // The window offers the Hinglish model download (it watches the language).
+                    if needs_model_offer(&next.language, hinglish_model_installed(app)) {
+                        crate::show_main(app);
+                    }
                 }
             }
         }
@@ -352,6 +369,13 @@ mod tests {
         for (status, want) in cases {
             assert_eq!(tray_state_for(status), want, "{status:?}");
         }
+    }
+
+    #[test]
+    fn picking_hinglish_without_its_model_opens_the_window() {
+        assert!(needs_model_offer("hinglish", false));
+        assert!(!needs_model_offer("hinglish", true));
+        assert!(!needs_model_offer("en", false));
     }
 
     #[test]

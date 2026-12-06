@@ -719,6 +719,19 @@ export const en = {
     reading: "Reading the file…",
     progress: "Import progress",
   },
+  hinglish: {
+    offerTitle: "Download the Hinglish model?",
+    offerBody:
+      "Hinglish uses the Swift model ({size}), made for Hindi-English speech. It writes Roman script, like you type in chats.",
+    download: "Download",
+    notNow: "Not now",
+    close: "Close",
+    ready: "The Hinglish model is ready. Boop will use it for Hinglish.",
+    hint: "Hinglish works better with the Swift model.",
+    hintAction: "Download",
+    customWordsNote:
+      "Custom words aren't used for Hinglish: the Hinglish model works best without hints.",
+  },
   downloadConfirm: {
     title: "Download {name}?",
     description: "Boop downloads the model once; after that it works offline.",

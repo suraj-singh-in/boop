@@ -93,6 +93,7 @@ const catalogue = [
     547,
     ["en", "de", "fr", "hi"],
   ],
+  ["whisper-hinglish-swift", "Hinglish (Swift)", "fast", 148, ["hinglish"]],
 ].map(([id, displayName, tier, mb, languages]) => ({
   id,
   displayName,

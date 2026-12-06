@@ -82,7 +82,11 @@ function CustomWords() {
           wrapperClassName="flex-1"
           value={draft}
           error={error ?? undefined}
-          hint={t("settings.speech.customWordsHint")}
+          hint={
+            settings.language === "hinglish"
+              ? t("hinglish.customWordsNote")
+              : t("settings.speech.customWordsHint")
+          }
           placeholder={t("settings.speech.customWordsPlaceholder")}
           onChange={(e) => {
             setDraft(e.target.value);

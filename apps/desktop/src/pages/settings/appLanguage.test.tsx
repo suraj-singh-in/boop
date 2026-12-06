@@ -10,6 +10,8 @@ import type { AppSettings } from "@/lib/ipc/generated/AppSettings";
 import { GeneralSettingsPage } from "./GeneralSettingsPage";
 
 const cmd = vi.hoisted(() => ({
+  getModelCatalogue: vi.fn(() => Promise.resolve([])),
+  listInstalledModels: vi.fn(() => Promise.resolve([])),
   getSettings: vi.fn<() => Promise<AppSettings>>(),
   updateSettings: vi.fn<(s: AppSettings) => Promise<AppSettings>>(),
   listSpeechProviders: vi.fn(() => Promise.resolve([])),
