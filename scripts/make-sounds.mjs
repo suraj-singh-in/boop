@@ -17,7 +17,9 @@ function render(notes, totalMs) {
       const t = i / RATE;
       const attack = Math.min(1, i / (RATE * 0.006)); // 6 ms fade-in
       const decay = Math.exp((-4.5 * i) / len); // bell-like tail
-      const tone = Math.sin(2 * Math.PI * hz * t) + 0.25 * Math.sin(2 * Math.PI * hz * 2 * t);
+      const tone =
+        Math.sin(2 * Math.PI * hz * t) +
+        0.25 * Math.sin(2 * Math.PI * hz * 2 * t);
       out[start + i] += (tone / 1.25) * amp * attack * decay;
     }
   }
@@ -31,7 +33,9 @@ function render(notes, totalMs) {
 
 function wav(samples) {
   const data = Buffer.alloc(samples.length * 2);
-  samples.forEach((s, i) => data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, s)) * 32767), i * 2));
+  samples.forEach((s, i) =>
+    data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, s)) * 32767), i * 2),
+  );
   const h = Buffer.alloc(44);
   h.write("RIFF", 0);
   h.writeUInt32LE(36 + data.length, 4);
@@ -48,23 +52,9 @@ function wav(samples) {
   return Buffer.concat([h, data]);
 }
 
+// start.wav and stop.wav are made from a supplied beep by scripts/prepare-cue.mjs
+// (2026-12-06); only the error tone is generated here.
 const cues = {
-  // Rising fifth: "listening".
-  start: render(
-    [
-      { hz: 659.25, at: 0, ms: 110, amp: 0.45 },
-      { hz: 987.77, at: 70, ms: 140, amp: 0.45 },
-    ],
-    220,
-  ),
-  // Falling fifth: "got it".
-  stop: render(
-    [
-      { hz: 987.77, at: 0, ms: 110, amp: 0.4 },
-      { hz: 659.25, at: 70, ms: 140, amp: 0.4 },
-    ],
-    220,
-  ),
   // Low double tone: "something went wrong".
   error: render(
     [
