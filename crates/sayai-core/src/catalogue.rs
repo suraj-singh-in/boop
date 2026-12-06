@@ -60,6 +60,10 @@ pub struct Artifact {
     /// Sub-folder of the runtime folder holding every file of a multi-file model.
     #[serde(default)]
     pub folder: Option<String>,
+    /// The model was fine-tuned without prompts: any initial prompt (custom words, the
+    /// Hinglish example) degrades its output, so none may be sent.
+    #[serde(default)]
+    pub no_prompt: bool,
 }
 
 impl Artifact {
@@ -343,6 +347,16 @@ mod tests {
         let res = parse_catalogue(&json).expect("should parse");
         assert_eq!(res.artifacts.len(), 2);
         assert_eq!(res.artifacts[0].tier, Tier::Fast);
+    }
+
+    #[test]
+    fn no_prompt_parses_true_and_defaults_to_false() {
+        let mut swift = artifact_json("swift");
+        swift["no_prompt"] = json!(true);
+        let res = parse_catalogue(&catalogue_json(vec![artifact_json("plain"), swift]))
+            .expect("should parse");
+        assert!(!res.artifacts[0].no_prompt, "absent means prompts are fine");
+        assert!(res.artifacts[1].no_prompt);
     }
 
     #[test]

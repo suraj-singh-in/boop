@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalogue_version": "2026.12.2",
+  "catalogue_version": "2026.12.3",
   "_comment": "size_bytes and sha256 are filled by scripts/fill-catalogue-hashes.mjs (task T-031). Artifacts with sha256=null cannot be downloaded. Memory estimates are conservative placeholders refined by benchmarks.",
   "artifacts": [
     {
@@ -347,6 +347,41 @@
         }
       ],
       "folder": "parakeet-tdt-0.6b-v3-int8"
+    },
+    {
+      "id": "whisper-hinglish-swift",
+      "model_family": "whisper",
+      "display_name": "Hinglish (Swift)",
+      "runtime_id": "whisper.cpp",
+      "format": "ggml",
+      "quantization": null,
+      "file_name": "ggml-hinglish-swift.bin",
+      "download_url": "https://github.com/suraj-singh-in/boop/releases/latest/download/ggml-hinglish-swift.bin",
+      "size_bytes": 147951465,
+      "sha256": "4e9caa5f4b0416824d7cbeec22a37ef78a05e4b0189864eed65cd56d81c6b0a8",
+      "sha1_upstream": null,
+      "license": "Apache-2.0",
+      "source_name": "Oriserve Whisper-Hindi2Hinglish-Swift on Hugging Face (converted to whisper.cpp format by Boop)",
+      "source_url": "https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift",
+      "languages": [
+        "hinglish"
+      ],
+      "task": "transcription",
+      "tier": "fast",
+      "quality_prior": 0.35,
+      "speed_prior": 0.9,
+      "est_working_memory_bytes": 420000000,
+      "min_ram_bytes": 2000000000,
+      "gpu_recommended": false,
+      "supported_platforms": [
+        "windows-x86_64",
+        "macos-aarch64",
+        "linux-x86_64"
+      ],
+      "notes": [
+        "Made for Hindi-English (Hinglish) speech; writes Roman script."
+      ],
+      "no_prompt": true
     }
   ]
 }

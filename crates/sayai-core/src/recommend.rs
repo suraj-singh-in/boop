@@ -1,4 +1,4 @@
-//! Model recommendation (MODEL_STRATEGY §5): a pure function from a hardware
+//! Model recommendatassert!(en.assert!(en.infeasible.iter().all(|i| i.artifact_id != SWIFT));nfeasible.iter().all(|i| i.artifact_id != SWIFT), "not listed as ruled out");on (MODEL_STRATEGY §5): a pure function from a hardware
 //! profile, a catalogue and a user request to a ranked, explained result.
 //!
 //! Interpretations of places where the doc is open (kept simple on purpose):
@@ -289,6 +289,24 @@ fn is_english(request: &RecommendationRequest) -> bool {
             l.is_empty() || l == "en" || l.starts_with("en-")
         }
     }
+}
+
+/// True when the model supports neither English nor every language, and not the
+/// requested one either.
+fn is_other_language_only(art: &Artifact, request: &RecommendationRequest) -> bool {
+    let wanted = if is_english(request) {
+        "en".to_string()
+    } else {
+        request
+            .required_language
+            .as_deref()
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+    };
+    !art.languages
+        .iter()
+        .any(|l| l == "en" || l == "multilingual" || *l == wanted)
 }
 
 fn resource_class(
@@ -630,6 +648,11 @@ pub fn recommend(
         // With a usable GPU, Whisper on the GPU is the better choice: the CPU-only engine
         // is not suggested (it stays available in the Models list).
         if art.runtime_id == SHERPA_RUNTIME && gpu_pick.is_some() {
+            continue;
+        }
+        // A model made for one other language (Hinglish) is not an option to rule out here:
+        // it is simply not part of the question, so it is not listed as infeasible either.
+        if is_other_language_only(art, request) {
             continue;
         }
         match evaluate(
@@ -1013,6 +1036,35 @@ mod tests {
             .find(|i| i.artifact_id == PARAKEET)
             .expect("parakeet is ruled out");
         assert!(why.reason.contains("'hi'"), "{}", why.reason);
+    }
+
+    const SWIFT: &str = "whisper-hinglish-swift";
+
+    #[test]
+    fn the_hinglish_model_is_never_recommended_for_english_or_hindi() {
+        for p in [cpu_machine(), laptop()] {
+            for lang in ["en", "hi", "de"] {
+                let rec = ask(&p, lang);
+                let all = [&rec.recommended, &rec.faster, &rec.more_accurate]
+                    .into_iter()
+                    .chain([&rec.smaller, &rec.language_variant]);
+                for m in all {
+                    assert_ne!(id(m), Some(SWIFT), "{lang}");
+                }
+            }
+            assert_ne!(id(&run(&p).recommended), Some(SWIFT));
+        }
+    }
+
+    #[test]
+    fn the_hinglish_model_is_feasible_for_hinglish_only() {
+        let rec = ask(&cpu_machine(), "hinglish");
+        let all = [&rec.recommended, &rec.faster, &rec.more_accurate]
+            .into_iter()
+            .chain([&rec.smaller, &rec.language_variant]);
+        assert!(all.into_iter().any(|m| id(m) == Some(SWIFT)), "{rec:?}");
+        let en = ask(&cpu_machine(), "en");
+        assert!(en.infeasible.iter().all(|i| i.artifact_id != SWIFT));
     }
 
     #[test]

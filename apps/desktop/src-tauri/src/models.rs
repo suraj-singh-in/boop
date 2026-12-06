@@ -105,8 +105,8 @@ mod recommendations_cmd {
     }
 
     #[test]
-    fn shipped_catalogue_has_nine_artifacts() {
-        assert_eq!(shipped_catalogue().expect("parses").artifacts.len(), 9);
+    fn shipped_catalogue_has_ten_artifacts() {
+        assert_eq!(shipped_catalogue().expect("parses").artifacts.len(), 10);
     }
 
     #[test]

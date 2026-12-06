@@ -609,6 +609,7 @@ pub fn find<'a>(catalogue: &'a Catalogue, artifact_id: &str) -> Result<&'a Artif
 }
 
 pub mod custom;
+pub mod language;
 
 #[cfg(test)]
 mod tests;

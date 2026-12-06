@@ -6,15 +6,17 @@ use sayai_core::catalogue::{parse_catalogue, Tier, SHERPA_RUNTIME};
 
 const SEED: &str = include_str!("../../../model-catalogue/catalogue.v1.json");
 
+const SWIFT: &str = "whisper-hinglish-swift";
+
 #[test]
-fn catalogue_seed_parses_with_nine_unique_artifacts() {
+fn catalogue_seed_parses_with_ten_unique_artifacts() {
     let cat = parse_catalogue(SEED).expect("shipped catalogue must be valid");
     assert_eq!(cat.schema_version, 1);
-    assert_eq!(cat.artifacts.len(), 9);
+    assert_eq!(cat.artifacts.len(), 10);
     let ids: HashSet<_> = cat.artifacts.iter().map(|a| a.id.as_str()).collect();
-    assert_eq!(ids.len(), 9, "artifact ids must be unique");
+    assert_eq!(ids.len(), 10, "artifact ids must be unique");
     let files: HashSet<_> = cat.artifacts.iter().map(|a| a.file_name.as_str()).collect();
-    assert_eq!(files.len(), 9, "file names must be unique");
+    assert_eq!(files.len(), 10, "file names must be unique");
 }
 
 #[test]
@@ -23,7 +25,7 @@ fn catalogue_seed_english_only_models_say_so() {
     for a in cat
         .artifacts
         .iter()
-        .filter(|a| a.runtime_id != SHERPA_RUNTIME)
+        .filter(|a| a.runtime_id != SHERPA_RUNTIME && a.id != SWIFT)
     {
         if a.file_name.contains(".en.") || a.id.ends_with("-en") {
             assert_eq!(a.languages, ["en"], "{} is English-only", a.id);
@@ -43,7 +45,7 @@ fn catalogue_seed_covers_every_tier_from_one_source() {
     for a in cat
         .artifacts
         .iter()
-        .filter(|a| a.runtime_id != SHERPA_RUNTIME)
+        .filter(|a| a.runtime_id != SHERPA_RUNTIME && a.id != SWIFT)
     {
         assert!(
             a.download_url
@@ -100,4 +102,18 @@ fn every_catalogue_entry_has_size_checksum_source_and_licence() {
             a.id
         );
     }
+}
+
+#[test]
+fn catalogue_seed_hinglish_swift_is_hinglish_only_and_takes_no_prompt() {
+    let cat = parse_catalogue(SEED).expect("valid");
+    let a = cat
+        .artifacts
+        .iter()
+        .find(|a| a.id == SWIFT)
+        .expect("swift is in the catalogue");
+    assert_eq!(a.languages, ["hinglish"]);
+    assert!(a.no_prompt, "any initial prompt breaks this model");
+    assert!(a.sha256.is_some(), "downloads are verified");
+    assert_eq!(a.file_name, "ggml-hinglish-swift.bin");
 }

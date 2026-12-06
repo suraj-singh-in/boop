@@ -77,6 +77,7 @@ fn artifact(id: &str, url: String, data: &[u8]) -> Artifact {
         notes: vec![],
         extra_files: vec![],
         folder: None,
+        no_prompt: false,
     }
 }
 

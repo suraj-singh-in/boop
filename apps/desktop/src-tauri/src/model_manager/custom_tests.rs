@@ -71,6 +71,7 @@ fn catalogue_with(file_name: &str) -> Catalogue {
         notes: vec![],
         extra_files: vec![],
         folder: None,
+        no_prompt: false,
     };
     Catalogue {
         schema_version: 1,
