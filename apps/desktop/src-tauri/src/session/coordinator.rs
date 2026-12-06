@@ -119,6 +119,9 @@ pub struct ActiveProvider {
     pub provider: Arc<dyn SpeechProvider>,
     /// `None` = auto-detect.
     pub language: Option<String>,
+    /// False for a model fine-tuned without prompts (catalogue `no_prompt`): the session
+    /// then sends no initial prompt at all, not even custom words.
+    pub prompt_allowed: bool,
     /// Model artifact id, for history (local whisper).
     pub model_id: Option<String>,
     /// Filler removal and custom words (T-100, T-101).
@@ -142,6 +145,7 @@ impl ProviderResolver for FixedProvider {
         Ok(ActiveProvider {
             provider: Arc::clone(&self.0),
             language: None,
+            prompt_allowed: true,
             model_id: None,
             text: sayai_core::settings::TextSettings::default(),
             keep_audio_in: None,
@@ -705,6 +709,7 @@ impl Coordinator {
         // T-101: custom words (and the Hinglish example) steer spelling.
         let (language, prompt) =
             sayai_stt::provider::speech_prompt(active.language.as_deref(), &active.text.vocabulary);
+        let prompt = prompt.filter(|_| active.prompt_allowed);
         let req = TranscribeRequest {
             session_id: id.to_string(),
             audio,
@@ -1495,6 +1500,7 @@ mod tests {
             Ok(ActiveProvider {
                 provider: Arc::clone(&self.0),
                 language: None,
+                prompt_allowed: true,
                 model_id: None,
                 text: self.1.clone(),
                 keep_audio_in: self.2.clone(),
@@ -1503,6 +1509,88 @@ mod tests {
         }
     }
 
+    /// Records the prompt and language of every real request (not the warm-up).
+    struct PromptSpy(Mutex<Vec<(Option<String>, Option<String>)>>);
+
+    #[async_trait::async_trait]
+    impl SpeechProvider for PromptSpy {
+        fn id(&self) -> &str {
+            "whisper-local"
+        }
+        fn display_name(&self) -> &str {
+            "spy"
+        }
+        fn location(&self) -> ProcessingLocation {
+            ProcessingLocation::Local
+        }
+        fn capabilities(&self) -> sayai_stt::SpeechCapabilities {
+            MockSttProvider::new("x").capabilities()
+        }
+        async fn transcribe(
+            &self,
+            req: TranscribeRequest,
+            _cancel: CancellationToken,
+        ) -> Result<Vec<TranscriptSegment>, SayAIError> {
+            if req.session_id != "warm-up" {
+                self.0.lock().unwrap().push((req.language, req.prompt));
+            }
+            Ok(Vec::new())
+        }
+        async fn health_check(&self) -> Result<(), SayAIError> {
+            Ok(())
+        }
+    }
+
+    struct HinglishResolver(Arc<PromptSpy>, bool);
+    impl ProviderResolver for HinglishResolver {
+        fn resolve(&self) -> Result<ActiveProvider, SayAIError> {
+            Ok(ActiveProvider {
+                provider: self.0.clone(),
+                language: Some("hinglish".into()),
+                prompt_allowed: self.1,
+                model_id: None,
+                text: sayai_core::settings::TextSettings {
+                    remove_fillers: true,
+                    vocabulary: vec!["Boop".into()],
+                },
+                keep_audio_in: None,
+                hook: None,
+            })
+        }
+    }
+
+    fn prompts_sent(prompt_allowed: bool) -> Vec<(Option<String>, Option<String>)> {
+        let spy = Arc::new(PromptSpy(Mutex::new(Vec::new())));
+        let h = harness_full(
+            Arc::new(HinglishResolver(spy.clone(), prompt_allowed)),
+            mock_source(3_000),
+            false,
+            None,
+        );
+        dictate_once(&h);
+        let sent = spy.0.lock().unwrap().clone();
+        sent
+    }
+
+    #[test]
+    fn a_no_prompt_model_gets_no_prompt_even_with_custom_words_and_hinglish() {
+        let sent = prompts_sent(false);
+        assert!(!sent.is_empty(), "audio was transcribed");
+        for (language, prompt) in sent {
+            assert_eq!(language.as_deref(), Some("hi"), "language is still mapped");
+            assert_eq!(prompt, None);
+        }
+    }
+
+    #[test]
+    fn a_normal_model_still_gets_the_hinglish_example_and_custom_words() {
+        let sent = prompts_sent(true);
+        assert!(!sent.is_empty());
+        for (_, prompt) in sent {
+            let p = prompt.expect("prompt sent");
+            assert!(p.contains("Vocabulary: Boop.") && p.contains("Haan"), "{p}");
+        }
+    }
     #[test]
     fn t100_fillers_are_removed_unless_turned_off() {
         let on = harness(

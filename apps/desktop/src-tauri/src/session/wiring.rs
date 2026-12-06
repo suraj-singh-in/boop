@@ -7,6 +7,7 @@ use sayai_core::domain::CaptureMode;
 use sayai_core::error::{ErrorAction, ErrorCode, SayAIError};
 use sayai_core::settings::HistoryRetention;
 use sayai_store::repo::{history, notes};
+use sayai_stt::provider::HINGLISH;
 use sayai_stt::{ProviderRegistry, SpeechProvider};
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -183,12 +184,22 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
             .flatten();
         if settings.active_speech_provider_id == WHISPER_PROVIDER_ID {
             let (artifact, path) = self.models.active_model_file()?;
+            let active_no_prompt = self.models.model_takes_no_prompt(&artifact);
+            let for_language = (language.as_deref() == Some(HINGLISH))
+                .then(|| self.models.installed_model_for_language(HINGLISH))
+                .flatten();
+            let (artifact, path, prompt_allowed) = pick_model(
+                language.as_deref(),
+                (artifact, path, active_no_prompt),
+                for_language,
+            );
             if path.is_dir() {
                 check_parakeet_language(language.as_deref())?;
             }
             return Ok(ActiveProvider {
                 provider: self.local_provider(path)?,
                 language,
+                prompt_allowed,
                 model_id: Some(artifact),
                 text: settings.text.clone(),
                 keep_audio_in,
@@ -202,12 +213,28 @@ impl<R: Runtime> ProviderResolver for AppProviders<R> {
         Ok(ActiveProvider {
             provider: self.registry.get(&settings.active_speech_provider_id)?,
             language,
+            prompt_allowed: true,
             model_id: None,
             text: settings.text.clone(),
             keep_audio_in,
             hook,
         })
     }
+}
+
+/// Which local model file a session uses, and whether it may send an initial prompt.
+/// Hinglish prefers an installed model made for it (`for_language`); otherwise the active
+/// model is used as today. `active` and `for_language` carry the catalogue `no_prompt` flag.
+pub fn pick_model(
+    language: Option<&str>,
+    active: (String, PathBuf, bool),
+    for_language: Option<(String, PathBuf, bool)>,
+) -> (String, PathBuf, bool) {
+    let (id, path, no_prompt) = match for_language {
+        Some(m) if language == Some(HINGLISH) => m,
+        _ => active,
+    };
+    (id, path, !no_prompt)
 }
 
 /// Parakeet has no Hindi: say so plainly instead of returning garbage text.
@@ -533,6 +560,7 @@ mod wiring_tests {
         ActiveProvider {
             provider: Arc::new(MockSttProvider::new("x")),
             language: Some("en".into()),
+            prompt_allowed: true,
             model_id: Some("whisper-base-en".into()),
             text: Default::default(),
             keep_audio_in: None,
@@ -707,5 +735,54 @@ mod wiring_tests {
         let list = notes::list(&conn, 10, 0).unwrap();
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].transcript_id.as_deref(), Some("t-r2"));
+    }
+}
+
+#[cfg(test)]
+mod pick_model_tests {
+    use super::*;
+
+    fn active() -> (String, PathBuf, bool) {
+        ("whisper-base".into(), PathBuf::from("/m/base.bin"), false)
+    }
+
+    fn swift() -> Option<(String, PathBuf, bool)> {
+        Some(("swift".into(), PathBuf::from("/m/swift.bin"), true))
+    }
+
+    #[test]
+    fn hinglish_with_the_model_installed_uses_it_without_a_prompt() {
+        let (id, path, prompt_allowed) = pick_model(Some("hinglish"), active(), swift());
+        assert_eq!(id, "swift");
+        assert_eq!(path, PathBuf::from("/m/swift.bin"));
+        assert!(!prompt_allowed);
+    }
+
+    #[test]
+    fn hinglish_without_the_model_keeps_the_active_model_and_prompts() {
+        let (id, path, prompt_allowed) = pick_model(Some("hinglish"), active(), None);
+        assert_eq!(
+            (id.as_str(), path),
+            ("whisper-base", PathBuf::from("/m/base.bin"))
+        );
+        assert!(prompt_allowed);
+    }
+
+    #[test]
+    fn other_languages_ignore_the_hinglish_model() {
+        for lang in [Some("en"), Some("hi"), None] {
+            let (id, _, prompt_allowed) = pick_model(lang, active(), swift());
+            assert_eq!(id, "whisper-base", "{lang:?}");
+            assert!(prompt_allowed);
+        }
+    }
+
+    #[test]
+    fn an_active_no_prompt_model_never_gets_a_prompt() {
+        let mut a = active();
+        a.2 = true;
+        let (id, _, prompt_allowed) = pick_model(Some("en"), a, None);
+        assert_eq!(id, "whisper-base");
+        assert!(!prompt_allowed);
     }
 }

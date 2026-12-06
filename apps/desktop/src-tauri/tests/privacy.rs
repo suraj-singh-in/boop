@@ -262,6 +262,7 @@ fn active() -> ActiveProvider {
     ActiveProvider {
         provider: Arc::new(sayai_stt::MockSttProvider::new("x")),
         language: Some("en".into()),
+        prompt_allowed: true,
         model_id: None,
         text: Default::default(),
         keep_audio_in: None,

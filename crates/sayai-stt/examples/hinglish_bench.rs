@@ -199,6 +199,9 @@ async fn main() {
     );
     rows.sort_by(|x, y| y.0.total_cmp(&x.0));
     for (rate, file, reference, text) in rows.iter().take(a.show) {
-        println!("\n{file}  WER {:.0}%\n  ref: {reference}\n  got: {text}", rate * 100.0);
+        println!(
+            "\n{file}  WER {:.0}%\n  ref: {reference}\n  got: {text}",
+            rate * 100.0
+        );
     }
 }
