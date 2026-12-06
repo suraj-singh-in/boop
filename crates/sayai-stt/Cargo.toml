@@ -38,3 +38,7 @@ parakeet = ["dep:sherpa-rs"]
 [[example]]
 name = "cpu_window_bench"
 required-features = ["whisper"]
+
+[[example]]
+name = "hinglish_bench"
+required-features = ["whisper"]
