@@ -31,6 +31,31 @@ function render(notes, totalMs) {
   return out.map((v) => (v / peak) * 0.89);
 }
 
+/**
+ * A soft "boop": a pure tone gliding from `fromHz` to `toHz` over the first part of
+ * the sound, with a gentle 10 ms rise and a smooth fade. A whisper of the octave adds
+ * warmth without buzz. Normalised to the same -1 dBFS peak as the other cues.
+ */
+function boop(fromHz, toHz, totalMs) {
+  const n = Math.round((RATE * totalMs) / 1000);
+  const out = new Float32Array(n);
+  const glide = n * 0.45;
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const k = Math.min(1, i / glide);
+    // Ease-out glide: quick at first, settling on the target pitch.
+    const hz = fromHz + (toHz - fromHz) * (1 - (1 - k) * (1 - k));
+    phase += (2 * Math.PI * hz) / RATE;
+    const attack = Math.sin((Math.PI / 2) * Math.min(1, i / (RATE * 0.01)));
+    const decay = Math.exp((-3.2 * i) / n);
+    const tail = Math.min(1, (n - 1 - i) / (RATE * 0.02)); // 20 ms fade to silence
+    out[i] =
+      (Math.sin(phase) + 0.06 * Math.sin(2 * phase)) * attack * decay * tail;
+  }
+  const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
+  return out.map((v) => (v / peak) * 0.89);
+}
+
 function wav(samples) {
   const data = Buffer.alloc(samples.length * 2);
   samples.forEach((s, i) =>
@@ -52,9 +77,11 @@ function wav(samples) {
   return Buffer.concat([h, data]);
 }
 
-// start.wav and stop.wav are made from a supplied beep by scripts/prepare-cue.mjs
-// (2026-12-06); only the error tone is generated here.
 const cues = {
+  // A soft rising "boop": listening.
+  start: boop(620, 880, 150),
+  // The same, falling: done.
+  stop: boop(880, 620, 150),
   // Low double tone: "something went wrong".
   error: render(
     [
