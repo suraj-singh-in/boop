@@ -12,3 +12,8 @@
 - JetBrains Mono: SIL Open Font License 1.1.
 
 Bundling the font files happens in T-060.
+
+## Speech models
+
+- **Hinglish (Swift)**: [Oriserve Whisper-Hindi2Hinglish-Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift), Apache-2.0, fine-tuned from OpenAI Whisper (MIT). Boop converts it to whisper.cpp format in its release workflow and hosts it as a release asset.
+- **Test data**: the Hinglish benchmark uses clips from the MUCS 2021 Hindi-English test set ([OpenSLR 104](https://www.openslr.org/104), CC BY-SA 4.0), kept outside the repo.

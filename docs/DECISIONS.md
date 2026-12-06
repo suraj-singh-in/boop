@@ -136,3 +136,16 @@ the model appears on the Models page. Custom words map to sherpa-onnx hotwords w
   - Repeats and scroll amounts are capped.
   - Local-only and the online-provider disclosure apply to the AI fallback.
 - **Later:** "click <button name>" through UI Automation (Windows) / AX API (macOS).
+
+## ADR-021 — Hinglish uses Oriserve's Swift model, with no prompt (Phase 12), 2026-12-06
+
+**Context:** "Hinglish" sent stock Whisper Hindi plus a Roman-script example prompt. On 150 code-mixed clips from the MUCS 2021 Hindi-English test set it got 86.7% of words wrong (Base) and Small mostly wrote Devanagari. Hinglish-trained Whispers from Oriserve (Apache-2.0) did far better: Swift (Base size) 49.1%, Apex q5 46.9% (docs/HINGLISH_PLAN.md).
+
+**Decision (developer, from the benchmark):**
+- One Hinglish model: **Swift**, catalogue id `whisper-hinglish-swift`, 148 MB, languages `["hinglish"]`. When the language is Hinglish and it's installed, local sessions use it whatever the active model is (chosen by catalogue language, not by id).
+- **No prompt:** any initial prompt makes Swift output "reason" (72–77% WER), so the catalogue marks it `no_prompt` and sessions send neither the Hinglish example nor Custom words. Custom words don't apply to Hinglish; the Custom words page says so.
+- Switching to Hinglish (Settings or tray) offers the download; until it's installed, Hinglish works as before.
+- Hosting: there's no public whisper.cpp file, and 148 MB is too big for git. The release workflow converts it from pinned inputs (Oriserve revision, whisper.cpp converter commit, package versions), checks the SHA-256 and attaches it to each release; Boop downloads `releases/latest/download/ggml-hinglish-swift.bin` and verifies the same hash.
+- The recommender skips a model that supports neither English, multilingual nor the requested language, so Swift never appears for English or Hindi.
+
+**Dropped:** Apex, spelling normalisation (ham → hum), Devanagari output, per-app script switching. **Unchanged:** the model writes its own spelling ("ham karen"); the AI clean-up's handling of Hinglish is checked by hand (T-176).

@@ -31,6 +31,7 @@ When on:
 - Cloud AI providers cannot be invoked; Auto-polish with a cloud provider is skipped with a visible notice.
 - Endpoints on `localhost`, `127.0.0.1` or `::1` (e.g. Ollama) count as local and stay allowed. Any other host, including LAN IPs, counts as cloud.
 - No telemetry exists at all in the MVP. Model downloads remain possible only by explicit user action (they carry no user data); a future "Strict offline" setting blocks them too.
+- Model download hosts: Hugging Face for the catalogue models, and Boop's own GitHub releases (github.com, redirecting to release-assets.githubusercontent.com) for the Hinglish model. Every file is checked against the SHA-256 pinned in the catalogue; redirects must stay HTTPS.
 - Blocked features explain why and offer a local alternative.
 
 Host classification uses the parsed URL host after DNS-independent checks (literal loopback names/IPs only). `localhost.example.com` is **not** local.

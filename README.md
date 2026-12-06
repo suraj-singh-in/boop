@@ -21,6 +21,7 @@ Hold a hotkey, speak, let go, and clean text appears wherever your cursor is: em
 - **Fast local speech engines.**
   - Whisper (whisper.cpp) with GPU acceleration through Vulkan on Windows and Metal on Apple Silicon.
   - Parakeet TDT 0.6B on the CPU, about 4× faster than Whisper Base on the CPU, for English and 24 other European languages.
+  - **Hinglish:** choose Hinglish and Boop offers a 148 MB model made for Hindi-English speech ([Oriserve Whisper-Hindi2Hinglish-Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift)), which writes Roman script the way you type in chats. On our test set it makes about half the mistakes of standard Whisper.
 - **The right model for your PC.** A hardware scan (CPU, RAM, GPU, disk) leads to a recommended model with the reasons, a speed test, and verified, resumable downloads.
 - **Cleaner text.** Filler words are removed, and custom words (names, jargon) are spelled the way you want.
 - **Optional AI.** Clean up, summarize, list action items or rewrite, using a local model through **Ollama** or your own API key.
