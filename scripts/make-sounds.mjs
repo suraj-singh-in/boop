@@ -33,13 +33,13 @@ function render(notes, totalMs) {
 
 /**
  * A soft "boop": a pure tone gliding from `fromHz` to `toHz` over the first part of
- * the sound, with a gentle 10 ms rise and a smooth fade. A whisper of the octave adds
- * warmth without buzz. Normalised to the same -1 dBFS peak as the other cues.
+ * the sound, with a gentle 10 ms rise and a smooth fade. A pure sine: round, not
+ * shrill. Normalised to the same -1 dBFS peak as the other cues.
  */
 function boop(fromHz, toHz, totalMs) {
   const n = Math.round((RATE * totalMs) / 1000);
   const out = new Float32Array(n);
-  const glide = n * 0.45;
+  const glide = n * 0.3;
   let phase = 0;
   for (let i = 0; i < n; i++) {
     const k = Math.min(1, i / glide);
@@ -49,8 +49,7 @@ function boop(fromHz, toHz, totalMs) {
     const attack = Math.sin((Math.PI / 2) * Math.min(1, i / (RATE * 0.01)));
     const decay = Math.exp((-3.2 * i) / n);
     const tail = Math.min(1, (n - 1 - i) / (RATE * 0.02)); // 20 ms fade to silence
-    out[i] =
-      (Math.sin(phase) + 0.06 * Math.sin(2 * phase)) * attack * decay * tail;
+    out[i] = Math.sin(phase) * attack * decay * tail;
   }
   const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
   return out.map((v) => (v / peak) * 0.89);
@@ -78,10 +77,10 @@ function wav(samples) {
 }
 
 const cues = {
-  // A soft rising "boop": listening.
-  start: boop(620, 880, 150),
-  // The same, falling: done.
-  stop: boop(880, 620, 150),
+  // A round "boop": low, with a quick drop in pitch. Start is the higher one.
+  start: boop(520, 380, 170),
+  // Stop: the same shape, a little lower.
+  stop: boop(440, 300, 170),
   // Low double tone: "something went wrong".
   error: render(
     [
