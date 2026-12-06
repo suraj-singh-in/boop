@@ -30,10 +30,12 @@ struct Args {
     limit: usize,
     cpu: bool,
     show: usize,
+    /// Replaces the app's initial prompt, to test spelling steering.
+    prompt: Option<String>,
 }
 
 fn parse_args() -> Args {
-    let usage = "usage: <model.bin> <test-set dir> [--language L] [--script roman|devanagari] [--limit N] [--cpu] [--show N]";
+    let usage = "usage: <model.bin> <test-set dir> [--language L] [--script roman|devanagari] [--limit N] [--cpu] [--show N] [--prompt TEXT]";
     let mut it = std::env::args().skip(1);
     let model = PathBuf::from(it.next().expect(usage));
     let dir = PathBuf::from(it.next().expect(usage));
@@ -45,6 +47,7 @@ fn parse_args() -> Args {
         limit: usize::MAX,
         cpu: false,
         show: 8,
+        prompt: None,
     };
     while let Some(flag) = it.next() {
         match flag.as_str() {
@@ -59,6 +62,7 @@ fn parse_args() -> Args {
             "--limit" => a.limit = it.next().expect(usage).parse().expect("--limit N"),
             "--show" => a.show = it.next().expect(usage).parse().expect("--show N"),
             "--cpu" => a.cpu = true,
+            "--prompt" => a.prompt = Some(it.next().expect(usage)),
             _ => panic!("{usage}"),
         }
     }
@@ -110,7 +114,8 @@ async fn main() {
         unload_after: Duration::from_secs(600),
     })
     .expect("start whisper");
-    let (language, prompt) = speech_prompt(Some(&a.language), &[]);
+    let (language, app_prompt) = speech_prompt(Some(&a.language), &[]);
+    let prompt = a.prompt.clone().or(app_prompt);
 
     let mut total = WordErrors::default();
     let mut loose = WordErrors::default();

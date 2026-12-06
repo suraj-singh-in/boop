@@ -622,7 +622,7 @@ List every Windows-only path (hotkey hook, insertion, hardware probe, credential
 ## Phase 12 — Hinglish done right (branch feature/hinglish; plan in docs/HINGLISH_PLAN.md)
 
 ### [x] T-170 · CLAUDE · Hinglish test set: 150 code-mixed clips (16 min, 24 speakers) sampled from the MUCS 2021 Hindi-English test split (OpenSLR 104, CC BY-SA 4.0) into D:oop-testdatamucs-hinglish (manifest.json; not committed). Developer chose public data over recording.
-### [ ] T-171 · CLAUDE · Test-set runner: word error rate with Roman spelling variants normalised; baseline today's prompt approach. Accept: cargo example prints per-model scores
+### [x] T-171 · CLAUDE · Test-set runner: word error rate with Roman spelling variants normalised; baseline today's prompt approach. Accept: cargo example prints per-model scores
 ### [ ] T-172 · CLAUDE · Hinglish speech models: confirm licences, convert Oriserve Swift + Apex to GGML, host with checksums, add to the catalogue; recommender picks per hardware; score vs baseline
 ### [ ] T-173 · SUBAGENT · Roman spelling normaliser (sayai-core, pure, tested) + Custom words win over it
 ### [ ] T-174 · CLAUDE · Devanagari path (stock Whisper Hindi mode or Roman→Devanagari transliteration, chosen by score) + setting "keep English words in English"
