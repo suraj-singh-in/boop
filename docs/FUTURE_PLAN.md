@@ -13,8 +13,6 @@ a task with an Accept line when we pick it up.
   overrides in Settings.
 - **Styles.** "Formal", "Casual", "Very casual", "Excited" per app category, applied by the polish
   model, previewed in Settings.
-- **Command mode.** Select text, hold a second hotkey, say "make this shorter", "translate to
-  Hindi", "turn into bullet points", "reply politely saying yes" → replaces the selection.
 - **Spoken edits and backtracking.** "Actually, make that Thursday", "scratch that", "new
   paragraph", "bullet point", "all caps that" — understood in-line, not typed literally.
 - **Lists and numbers.** Spoken lists become real lists; "three hundred rupees" → ₹300;
@@ -74,13 +72,26 @@ a task with an Accept line when we pick it up.
 - **Ask your notes.** Local RAG: "what did I decide about pricing last week?"
 - **Export targets.** Notion, Obsidian (vault folder), Google Docs, Markdown folder sync.
 
-## 5. Hands-free and accessibility
+## 5. Command mode and hands-free
 
-- **Wake word / voice activation** ("Hey Say") with on-device keyword spotting, off by default.
-- **Voice control of the computer.** "Open Chrome", "press Enter", "scroll down" for users who
-  cannot use a keyboard; pairs with Windows accessibility APIs.
+Command mode shipped in Phase 11: hold Ctrl and speak. With text selected it edits the selection
+("make this shorter", "translate to Hindi"); with nothing selected it runs simple commands ("open
+Chrome", "press Enter", "scroll down"). Next:
+
+- **Full desktop control by voice, commands only.** Grow voice control into a proper way to run
+  the computer without keyboard or mouse:
+  - Windows and tabs: switch, close, minimise, snap, "next tab", "go back".
+  - Click things by name ("click Send", "open the File menu") using the accessibility tree
+    (Windows UI Automation, macOS Accessibility).
+  - Numbered labels over clickable items ("show numbers", "click 7") when a name isn't enough.
+  - Multi-step commands ("open Gmail and start a new email").
+  - Files and settings: "open Downloads", "turn up the volume".
+  - Same safety rules as today: no Run box or power menu, confirmation for anything destructive.
+- **Hands-free mode** (a setting, off by default). Boop listens without holding Ctrl: a wake word
+  ("Hey Boop") with on-device keyword spotting starts a command or a dictation, and it stops by
+  itself on silence. A clear on-screen and sound cue shows when Boop is listening, and a hotkey
+  or "stop listening" turns it off. Nothing leaves the machine.
 - **Read back (TTS)** of selected text or the last dictation, with local voices (Piper).
-- **Hold-free dictation** with auto-stop on silence.
 
 ## 6. Developers and power users
 
