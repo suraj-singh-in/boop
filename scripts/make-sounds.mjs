@@ -32,7 +32,8 @@ function render(notes, totalMs) {
 }
 
 /**
- * "Boop", shaped after the developer's own recording (2026-12-06), measured in 10 ms
+ * Not used now (kept as an alternative cue). "Boop", shaped after the developer's own
+ * recording (2026-12-06), measured in 10 ms
  * steps: a quiet lip-closed hum (the "b") at ~140 Hz dipping to ~120, then the "oo"
  * swells to full at 160 ms while the pitch RISES 136 → 186 Hz, eases off, and stops
  * abruptly at ~260 ms (the "p"). In the voice the 2nd harmonic is about twice the
@@ -87,6 +88,36 @@ function boop(transpose, totalMs = 280) {
   return out.map((v) => (v / peak) * 0.89);
 }
 
+/**
+ * The usual "start/stop listening" cue in dictation apps: a short two-note chime,
+ * rising to start and falling to stop. Original sound: soft mallet strikes (fast
+ * attack, bell-like ring-out) with a quiet octave partial; the second note overlaps the
+ * first's tail. Mid pitch (G4/D5) so it reads as friendly, not shrill.
+ */
+function chime(firstHz, secondHz, totalMs = 260) {
+  const n = Math.round((RATE * totalMs) / 1000);
+  const out = new Float32Array(n);
+  const strike = (hz, atMs, amp) => {
+    const start = Math.round((RATE * atMs) / 1000);
+    for (let i = 0; start + i < n; i++) {
+      const t = i / RATE;
+      const attack = Math.min(1, i / (RATE * 0.004)); // 4 ms mallet
+      const ring = Math.exp(-t / 0.075); // ~75 ms ring
+      const tone =
+        Math.sin(2 * Math.PI * hz * t) +
+        0.18 * Math.sin(2 * Math.PI * hz * 2 * t) * Math.exp(-t / 0.03);
+      out[start + i] += tone * attack * ring * amp;
+    }
+  };
+  strike(firstHz, 0, 0.85);
+  strike(secondHz, 95, 1.0);
+  // Soft end so the ring-out never clicks.
+  const fade = Math.round(RATE * 0.02);
+  for (let i = 0; i < fade; i++) out[n - 1 - i] *= i / fade;
+  const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
+  return out.map((v) => (v / peak) * 0.89);
+}
+
 function wav(samples) {
   const data = Buffer.alloc(samples.length * 2);
   samples.forEach((s, i) =>
@@ -109,10 +140,10 @@ function wav(samples) {
 }
 
 const cues = {
-  // "Boop" (listening): the recorded shape, half an octave up for small speakers.
-  start: boop(1.5),
-  // Stop (done): the same boop, a little lower.
-  stop: boop(1.2),
+  // Start: rising two-note chime (G4 → D5), the usual "listening" cue.
+  start: chime(392, 587.33),
+  // Stop: the same two notes falling (D5 → G4), "got it".
+  stop: chime(587.33, 392),
   // Low double tone: "something went wrong".
   error: render(
     [
