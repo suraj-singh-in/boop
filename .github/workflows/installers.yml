@@ -97,13 +97,29 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      # whisper.cpp defaults to GGML_NATIVE: code for the build machine's own CPU. GitHub's
+      # runners have AVX-512, so build 6 crashed with 0xc000001d (illegal instruction) on
+      # CPUs without it (a Ryzen 5 7235HS). Build x86-64 for a portable baseline instead:
+      # AVX2 + FMA + F16C (every Intel since 2013 and every Ryzen), no AVX-512.
+      - name: Portable CPU code (x86-64)
+        if: startsWith(matrix.target, 'x86_64')
+        shell: bash
+        run: |
+          {
+            echo "GGML_NATIVE=OFF"
+            echo "GGML_AVX=ON"
+            echo "GGML_AVX2=ON"
+            echo "GGML_FMA=ON"
+            echo "GGML_F16C=ON"
+            echo "GGML_AVX512=OFF"
+          } >> "$GITHUB_ENV"
       # sherpa-onnx (Parakeet) downloads its libraries into the user cache folder, outside
       # target/. Cache that folder with the build, or a restored build skips the download
-      # and the link fails ("library onnxruntime not found"). The key changed (v2) so the
-      # earlier, incomplete caches are not reused.
+      # and the link fails ("library onnxruntime not found"). v3: whisper-rs-sys doesn't
+      # rebuild when GGML_* changes, so the native-CPU caches must not be reused.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}-v2
+          key: ${{ matrix.target }}-v3
           cache-directories: |
             ~/Library/Caches/sherpa-rs
             ~/AppData/Local/sherpa-rs

@@ -18,6 +18,12 @@ else
   if [[ "$TARGET" == aarch64-* ]]; then FEATURES=metal,parakeet; else FEATURES=whisper,parakeet; fi
 fi
 
+# Intel code must run on other Macs too: build whisper.cpp for a portable x86-64 baseline
+# (AVX2 + FMA + F16C, no AVX-512), not for this machine's CPU (see .github/workflows/installers.yml).
+if [[ "$TARGET" != aarch64-* ]]; then
+  export GGML_NATIVE=OFF GGML_AVX=ON GGML_AVX2=ON GGML_FMA=ON GGML_F16C=ON GGML_AVX512=OFF
+fi
+
 pnpm install --frozen-lockfile
 # sherpa-onnx's build script copies its libraries here and fails if the folder is missing.
 mkdir -p target/release/deps "target/$TARGET/release/deps"

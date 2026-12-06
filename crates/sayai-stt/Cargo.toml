@@ -42,3 +42,7 @@ required-features = ["whisper"]
 [[example]]
 name = "hinglish_bench"
 required-features = ["whisper"]
+
+[[example]]
+name = "cpu_features"
+required-features = ["whisper"]

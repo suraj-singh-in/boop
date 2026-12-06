@@ -1,6 +1,6 @@
 @echo off
 rem Builds the Windows installers (NSIS .exe and .msi) with GPU (Vulkan) support (T-095).
-rem Output: %SAYAI_VULKAN_TARGET%\release\bundle\nsis\ and ...\bundle\msi\
+rem Output: %SAYAI_INSTALLER_TARGET% (default D:\sxi)\release\bundle\nsis\ and ...\bundle\msi\
 rem
 rem The exe needs the Visual C++ runtime and the Vulkan loader. A clean Windows may have
 rem neither, so both are installed next to the exe (app-local deployment, allowed by the
@@ -8,6 +8,21 @@ rem VC++ redistributable licence and the Khronos loader's Apache-2.0 licence). W
 rem Vulkan driver the loader finds no GPU and transcription runs on the CPU.
 setlocal
 cd /d "%~dp0.."
+
+rem Installers run on other people's PCs: build whisper.cpp for a portable x86-64 baseline
+rem (AVX2 + FMA + F16C, no AVX-512), not for this machine's CPU (GGML_NATIVE). A native
+rem build crashed with 0xc000001d on a Ryzen without AVX-512. whisper-rs-sys doesn't rebuild
+rem when these change, so installers get their own build folder, apart from D:\sxv.
+set "GGML_NATIVE=OFF"
+set "GGML_AVX=ON"
+set "GGML_AVX2=ON"
+set "GGML_FMA=ON"
+set "GGML_F16C=ON"
+set "GGML_AVX512=OFF"
+if "%SAYAI_INSTALLER_TARGET%"=="" (
+  if exist D:\ (set "SAYAI_INSTALLER_TARGET=D:\sxi") else (set "SAYAI_INSTALLER_TARGET=C:\sxi")
+)
+set "SAYAI_VULKAN_TARGET=%SAYAI_INSTALLER_TARGET%"
 
 set "REDIST=apps\desktop\src-tauri\redist"
 if not exist "%REDIST%" mkdir "%REDIST%"
