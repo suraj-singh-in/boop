@@ -17,10 +17,15 @@ const cmd = vi.hoisted(() => ({
   listInstalledModels: vi.fn<() => Promise<InstalledModel[]>>(),
   downloadModel: vi.fn<(id: string) => Promise<string>>(),
   cancelModelDownload: vi.fn<(job?: string) => Promise<void>>(),
+  activateModel: vi.fn<(id: string) => Promise<void>>(),
 }));
 vi.mock("@/lib/ipc/commands", () => cmd);
+const events = vi.hoisted(() => ({ handlers: new Map<string, (p: unknown) => void>() }));
 vi.mock("@/lib/ipc/events", () => ({
-  onEvent: () => Promise.resolve(() => undefined),
+  onEvent: (name: string, handler: (p: unknown) => void) => {
+    events.handlers.set(name, handler);
+    return Promise.resolve(() => undefined);
+  },
 }));
 
 const MiB = 1024 ** 2;
@@ -106,6 +111,26 @@ describe("HinglishOffer", () => {
     switchTo(settings("hinglish"));
     await userEvent.click(await screen.findByRole("button", { name: "Download" }));
     expect(cmd.downloadModel).toHaveBeenCalledWith("some-hinglish-model");
+  });
+
+  it("a finished download becomes the model in use", async () => {
+    cmd.activateModel.mockResolvedValue(undefined);
+    const { switchTo } = mount(settings("en"));
+    await waitFor(() => expect(cmd.listInstalledModels).toHaveBeenCalled());
+    switchTo(settings("hinglish"));
+    await userEvent.click(await screen.findByRole("button", { name: "Download" }));
+    await waitFor(() => expect(cmd.downloadModel).toHaveBeenCalled());
+    await screen.findByRole("progressbar");
+    const done = {
+      jobId: "job-1",
+      artifactId: "some-hinglish-model",
+      state: "ready",
+      bytesDownloaded: 1,
+      totalBytes: 1,
+    };
+    act(() => events.handlers.get("model_download_state")?.(done));
+    await waitFor(() => expect(cmd.activateModel).toHaveBeenCalledWith("some-hinglish-model"));
+    expect(cmd.activateModel).toHaveBeenCalledTimes(1);
   });
 
   it("Not now closes it, and switching away and back asks again", async () => {

@@ -9,6 +9,7 @@ import { MODEL_KEYS } from "@/features/models/modelKeys";
 import { useModelDownload } from "@/features/models/useModelDownload";
 import { formatWindowsSize } from "@/lib/format/bytes";
 import { useT } from "@/i18n";
+import { activateModel } from "@/lib/ipc/commands";
 import { HINGLISH, useHinglishState } from "./hinglish";
 
 /**
@@ -35,12 +36,14 @@ export function HinglishOffer() {
     previous.current = language;
   }, [language, setOpen]);
 
-  // A finished download shows up as installed.
+  // A finished download becomes the model in use, so nobody has to pick it in Models.
+  const readyId = view.phase === "ready" ? view.artifactId : undefined;
   useEffect(() => {
-    if (view.phase === "ready") {
-      void queryClient.invalidateQueries({ queryKey: MODEL_KEYS.installed });
-    }
-  }, [view.phase, queryClient]);
+    if (!readyId) return;
+    void activateModel(readyId)
+      .catch(() => undefined)
+      .finally(() => void queryClient.invalidateQueries({ queryKey: MODEL_KEYS.installed }));
+  }, [readyId, queryClient]);
 
   if (!entry) return null;
   const downloading = view.phase !== "idle";
