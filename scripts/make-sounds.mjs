@@ -32,29 +32,56 @@ function render(notes, totalMs) {
 }
 
 /**
- * A "booop": a low, held tone like a hummed "oo". The pitch slides slowly from
- * `fromHz` to `toHz` across the whole sound. Soft 2nd and 3rd harmonics give it the
- * round "oo" colour and keep it audible on small laptop speakers (a bare low sine
- * nearly vanishes there). A 15 ms rise ("b"), a steady body, then a 30 ms close ("p").
- * Normalised to the same -1 dBFS peak as the other cues.
+ * "Boop", shaped after the developer's own recording (2026-12-06), measured in 10 ms
+ * steps: a quiet lip-closed hum (the "b") at ~140 Hz dipping to ~120, then the "oo"
+ * swells to full at 160 ms while the pitch RISES 136 → 186 Hz, eases off, and stops
+ * abruptly at ~260 ms (the "p"). In the voice the 2nd harmonic is about twice the
+ * fundamental. Keyframes: [ms, loudness 0..1, pitch Hz (voice), 2nd-harmonic level].
  */
-function boop(fromHz, toHz, totalMs) {
+const BOOP_SHAPE = [
+  [0, 0, 148, 0.8],
+  [12, 0.15, 146, 0.8],
+  [40, 0.17, 124, 1.1],
+  [80, 0.16, 120, 1.2],
+  [100, 0.27, 136, 1.3],
+  [130, 0.6, 150, 2.0],
+  [160, 1.0, 159, 2.0],
+  [190, 0.62, 177, 1.4],
+  [220, 0.45, 186, 0.9],
+  [245, 0.24, 186, 0.7],
+  [258, 0.0, 184, 0.7], // "p": the lips close
+];
+
+/** Voice-shaped "boop" with every pitch multiplied by `transpose`. */
+function boop(transpose, totalMs = 280) {
   const n = Math.round((RATE * totalMs) / 1000);
   const out = new Float32Array(n);
-  const rise = RATE * 0.015;
-  const close = RATE * 0.03;
+  // Smooth (cosine) interpolation between keyframes, so nothing clicks.
+  const at = (ms, col) => {
+    const k = BOOP_SHAPE;
+    if (ms <= k[0][0]) return k[0][col];
+    for (let j = 1; j < k.length; j++) {
+      if (ms <= k[j][0]) {
+        const u = (ms - k[j - 1][0]) / (k[j][0] - k[j - 1][0]);
+        const w = (1 - Math.cos(Math.PI * u)) / 2;
+        return k[j - 1][col] + (k[j][col] - k[j - 1][col]) * w;
+      }
+    }
+    return k[k.length - 1][col];
+  };
   let phase = 0;
   for (let i = 0; i < n; i++) {
-    const k = i / n;
-    const hz = fromHz + (toHz - fromHz) * k;
+    const ms = (i / RATE) * 1000;
+    const level = at(ms, 1);
+    const hz = at(ms, 2) * transpose;
+    const h2 = at(ms, 3);
     phase += (2 * Math.PI * hz) / RATE;
-    const env =
-      Math.sin((Math.PI / 2) * Math.min(1, i / rise)) * // b
-      Math.exp(-1.1 * k) * // gentle sag through the body
-      Math.min(1, (n - 1 - i) / close); // p
     const tone =
-      Math.sin(phase) + 0.35 * Math.sin(2 * phase) + 0.12 * Math.sin(3 * phase);
-    out[i] = tone * env;
+      Math.sin(phase) +
+      h2 * Math.sin(2 * phase) +
+      0.15 * Math.sin(3 * phase) +
+      0.1 * Math.sin(4 * phase);
+    out[i] = tone * level;
   }
   const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
   return out.map((v) => (v / peak) * 0.89);
@@ -82,10 +109,10 @@ function wav(samples) {
 }
 
 const cues = {
-  // "Booop" (listening): held, sliding gently down.
-  start: boop(260, 220, 350),
-  // Stop: the same, a little lower (done).
-  stop: boop(220, 180, 350),
+  // "Boop" (listening): the recorded shape, half an octave up for small speakers.
+  start: boop(1.5),
+  // Stop (done): the same boop, a little lower.
+  stop: boop(1.2),
   // Low double tone: "something went wrong".
   error: render(
     [
