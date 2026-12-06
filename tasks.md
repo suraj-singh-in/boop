@@ -615,3 +615,4 @@ List every Windows-only path (hotkey hook, insertion, hardware probe, credential
 ### [x] T-162 · SUBAGENT · Voice-control executor: keys, typing, scroll, clicks, named shortcuts, app launch from Start menu / Applications (Windows + macOS)
 ### [x] T-163 · CLAUDE · AI fallback: unknown phrase → one ComputerAction (validated JSON) via the selected provider
 ### [ ] T-164 · LATER · "click <name>" via UI Automation / AX API
+- Live dictation like Win+H (parked 2026-12-06; plan in docs/FUTURE_PLAN.md §2): experiment → live preview in the pill → "As I pause" dictation mode with Undo dictation. Not planned: a word-by-word input method.

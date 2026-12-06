@@ -31,6 +31,26 @@ a task with an Accept line when we pick it up.
 - **Streaming transcription.** Show words in the overlay while you speak (whisper streaming /
   Parakeet streaming); insert instantly on release because most of the work is already done.
   Target: < 200 ms release → text for 10 s dictations on a mid-range GPU.
+- **Live dictation like Win+H (investigated 2026-12-06; parked by the developer).**
+  - **Why Win+H feels better:**
+    - It's an input method that types straight into the field and revises provisional words.
+    - By default it uses Microsoft's cloud models.
+    - Boop pastes once, after release.
+  - **Boop already has the parts:**
+    - Notes cut at pauses (≥ 700 ms after ≥ 1 s) and transcribe while recording.
+    - A 3 s clip now takes about 0.3 s on CPU (sized Whisper window), less on GPU or Parakeet.
+  - **Plan, in order:**
+    1. A half-day experiment: measure live-preview update speed on Base, Small and Parakeet, on GPU and CPU.
+    2. **Live preview:** the pill shows the words while you speak, re-decoding the growing buffer about twice a second. Insertion stays at release, so it carries no risk to the user's text. Preview updates less often on slow CPUs.
+    3. **Dictation mode "As I pause"** (next to today's "When I let go"):
+       - Each phrase is typed into the app at a pause; the current phrase shows live in the pill.
+       - The previous text goes to the model as context, for accuracy.
+       - Typing instead of paste avoids clipboard churn.
+       - Add "Undo dictation", since Esc can't take back typed phrases.
+       - Clean-up runs per phrase.
+       - Command mode stays "When I let go".
+  - **Not planned:** true word-by-word typing with corrections needs a platform input method (Windows TSF, macOS InputMethodKit). That's large and fragile. Faking it with backspaces garbles many apps.
+  - **Accuracy:** matching Microsoft's cloud English needs bigger local models (Small, or Turbo on a GPU), or an online provider, which Boop already supports.
 - **Speculative polish.** Start Auto-polish on the partial transcript before release.
 - **Model keep-warm policy.** Learn the user's dictation rhythm; keep GPU clocks up only around
   expected use (battery-aware).
