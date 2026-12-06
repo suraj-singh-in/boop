@@ -1,6 +1,7 @@
 //! Pure Boop domain logic: no I/O, no OS calls, no network.
 
 pub mod ai;
+pub mod asr_score;
 pub mod benchmark;
 pub mod capture_fsm;
 pub mod catalogue;
