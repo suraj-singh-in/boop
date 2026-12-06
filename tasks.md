@@ -621,12 +621,17 @@ List every Windows-only path (hotkey hook, insertion, hardware probe, credential
 
 ## Phase 12 — Hinglish done right (branch feature/hinglish; plan in docs/HINGLISH_PLAN.md)
 
-### [x] T-170 · CLAUDE · Hinglish test set: 150 code-mixed clips (16 min, 24 speakers) sampled from the MUCS 2021 Hindi-English test split (OpenSLR 104, CC BY-SA 4.0) into D:oop-testdatamucs-hinglish (manifest.json; not committed). Developer chose public data over recording.
-### [x] T-171 · CLAUDE · Test-set runner: word error rate with Roman spelling variants normalised; baseline today's prompt approach. Accept: cargo example prints per-model scores
-### [ ] T-172 · CLAUDE · Hinglish speech models: confirm licences, convert Oriserve Swift + Apex to GGML, host with checksums, add to the catalogue; recommender picks per hardware; score vs baseline
-### [ ] T-173 · SUBAGENT · Roman spelling normaliser (sayai-core, pure, tested) + Custom words win over it
-### [ ] T-174 · CLAUDE · Devanagari path (stock Whisper Hindi mode or Roman→Devanagari transliteration, chosen by score) + setting "keep English words in English"
-### [ ] T-175 · CLAUDE · Focused-app detection at record start (Windows, macOS) + Settings "App → script" table with chat-app defaults + tray toggle that remembers per app
-### [ ] T-176 · CLAUDE · Hinglish-safe AI polish: Hinglish examples in the prompt, keep-script/keep-words check, fall back to unpolished text
-### [ ] T-177 · CLAUDE · Phase 12 review, docs (ADR-021), README language section
+Decided 2026-12-06 (developer), from the benchmark: **one Hinglish model, Swift**, used as it comes
+(its own spelling, no prompt, no extra processing). Stock Base in today's Hinglish mode: 86.7% WER;
+Swift: 49.1% (loose 41.7%), Roman only, 12.5× real time on GPU, 148 MB.
+
+### [x] T-170 · CLAUDE · Hinglish test set: 150 code-mixed clips (16 min, 24 speakers) sampled from the MUCS 2021 Hindi-English test split (OpenSLR 104, CC BY-SA 4.0) into D:/boop-testdata/mucs-hinglish (manifest.json; not committed). Roman references by local gemma4:12b, spot-checked.
+### [x] T-171 · CLAUDE · Benchmark: sayai-core::asr_score (strict + loose Roman WER, Devanagari WER) + sayai-stt example hinglish_bench. Results in progress.log.
+### [ ] T-172 · HUMAN · Upload the converted Swift model to a GitHub release in suraj-singh-in/boop (e.g. tag `models-1`): file `D:/boop-testdata/models/swift-ggml/ggml-swift-hinglish-f16.bin` renamed `ggml-hinglish-swift.bin`, 147,951,465 bytes, SHA-256 4e9caa5f4b0416824d7cbeec22a37ef78a05e4b0189864eed65cd56d81c6b0a8. Tell Claude the asset URL.
+### [ ] T-173 · CLAUDE · Catalogue entry "Hinglish (Swift)": Whisper GGML, 148 MB, the release URL + checksum, language hinglish only, licence Apache-2.0 with credit to Oriserve (About + docs/THIRD_PARTY). Accept: catalogue tests; download + checksum verified in the app.
+### [ ] T-174 · CLAUDE · Switching the language to Hinglish (Settings, tray, onboarding) tells the user: "Hinglish uses the Swift model (148 MB), made for Hindi-English speech. Download it now?" → downloads it and uses it for Hinglish sessions. Until it's downloaded (declined, offline, failed), Hinglish keeps today's behaviour. Accept: UI tests for the notice and both answers; Rust test that a Hinglish session picks Swift when installed.
+### [ ] T-175 · CLAUDE · No prompt for Swift: Hinglish sessions on Swift send neither the Hinglish example nor Custom words (any prompt makes Swift output "reason"); the Custom words page notes they don't apply to Hinglish. Accept: provider test (no prompt for Swift), UI test for the note; bench confirms 49.1% on 150 clips.
+### [ ] T-176 · HUMAN · Dictate Hinglish with Swift in real apps (WhatsApp Web, Notepad); try Auto-polish on and off and report whether polish keeps Hinglish or turns it into English.
+### [ ] T-177 · CLAUDE · Phase 12 review, docs (ADR-021: Hinglish = Swift, no prompt), README language section, progress.log.
+- Dropped by the developer (2026-12-06): Apex, spelling normaliser/rules, Devanagari output, per-app script switching, Custom words as find-and-replace for Hinglish.
 - Later: opt-in online Hinglish provider (e.g. Sarvam) with the user's own key — new external endpoint, own task.

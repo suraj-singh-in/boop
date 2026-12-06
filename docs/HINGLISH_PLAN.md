@@ -5,6 +5,29 @@ it — Roman Hinglish in chats ("kal meeting 5 baje hai, please confirm karo"), 
 that fits ("कल मीटिंग 5 बजे है") — accurately, offline, fast, and in the right script for the app
 you're typing into.
 
+## Decision (2026-12-06, after the benchmark)
+
+Measured on 150 MUCS clips (Roman word error rate, strict / loose; GPU):
+
+| Model | Size | Strict | Loose | Writes | Speed |
+|---|---|---|---|---|---|
+| Stock Base, today's Hinglish prompt | 148 MB | 86.7% | 82.5% | Roman | 15× |
+| Stock Small, today's Hinglish prompt | 488 MB | 113% | 113% | 80% Devanagari | 2× |
+| **Swift** (Oriserve, Hinglish-trained) | 148 MB | **49.1%** | **41.7%** | Roman | 12.5× |
+| Apex q5 (Oriserve) | 574 MB | 46.9% | 38.6% | Roman | 6× |
+| Apex q8 | 874 MB | 46.2% | 38.0% | Roman | 6.5× |
+
+- Absolute numbers are pessimistic: clips are cut from longer recordings (neighbouring words
+  bleed in), the references have their own slips, and the speech is technical tutorials.
+- **Any initial prompt breaks Swift** (it outputs "reason"; 72–77% WER), including today's
+  Hinglish example and Custom words.
+
+The developer chose: **Swift only**, used as it comes (no spelling rules, no prompt); switching
+to Hinglish offers to download it; hosted on our GitHub release; Custom words don't apply to
+Hinglish. **Dropped:** Apex, spelling normaliser, Devanagari output, per-app script switching,
+Hinglish-safe polish (checked by hand instead, T-176). Sections 3–5 below are kept only as the
+record of what was considered. Tasks: tasks.md Phase 12.
+
 ## Where we are today
 
 - Language setting `hinglish` = stock Whisper in Hindi mode plus an example sentence in Roman
