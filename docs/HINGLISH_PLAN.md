@@ -1,0 +1,91 @@
+# Hinglish done right — plan (branch feature/hinglish, 2026-12-06)
+
+Goal: speak Hindi-English the way Indians actually talk and get text the way they actually type
+it — Roman Hinglish in chats ("kal meeting 5 baje hai, please confirm karo"), Devanagari where
+that fits ("कल मीटिंग 5 बजे है") — accurately, offline, fast, and in the right script for the app
+you're typing into.
+
+## Where we are today
+
+- Language setting `hinglish` = stock Whisper in Hindi mode plus an example sentence in Roman
+  script as the prompt, to steer it away from Devanagari (`sayai-stt/src/provider.rs`).
+- The AI polish has a "write in Hinglish, Roman script" line (`sayai-core/src/prompts.rs`).
+- Parakeet refuses Hindi and Hinglish (English-only model).
+- Weak spots: the prompt only *nudges* Whisper, so output flips between Devanagari, Roman and
+  English translation; spellings vary (nahi / nahin / nhi); no per-app script; no way to measure
+  quality.
+
+## The approach (recommended)
+
+Quality comes from four layers. Each is independent and testable.
+
+### 1. Measure first: a Hinglish test set
+Without numbers, "very good" is a feeling. Record ~60 short clips (chat-style, email-style,
+numbers/dates, names, tech words) from 3–4 speakers, with reference text in both scripts.
+Score with word error rate after normalising Roman spelling variants (so "nahi" = "nahin").
+Every later change has to beat the previous score. Clips stay local (not committed if any speaker
+objects); the runner is a cargo example like `cpu_window_bench`.
+
+### 2. A speech model trained for Hinglish (the biggest win)
+Instead of steering stock Whisper with a prompt, use a Whisper fine-tuned to *output* Roman
+Hinglish. Open candidates (Apache-2.0, to be confirmed on each model card before we ship them):
+
+| Model | Base | Size | Fit |
+|---|---|---|---|
+| Oriserve Whisper-Hindi2Hinglish-Swift | Whisper base | ~150 MB | CPU, low-end laptops |
+| Oriserve Whisper-Hindi2Hinglish-Apex | Whisper large-v3-turbo | ~1.6 GB (≈550 MB quantised) | GPU / good CPU, best quality |
+| Shunya Labs zero-stt-hinglish | Whisper medium | ~1.5 GB | compare in the test set |
+
+They're Whisper models, so they run in our existing whisper.cpp path after a one-time GGML
+conversion (a community GGML of Apex already exists; we'd convert and host our own checksums).
+They join the model catalogue as "Hinglish" models, and the recommender suggests Swift or Apex
+from the machine's hardware when the language is Hinglish. The prompt trick stays as the fallback
+for stock models.
+
+### 3. One script layer: Roman ⇄ Devanagari
+- **Roman target:** the Hinglish model's output as is.
+- **Devanagari target:** two options, chosen by the test set:
+  a) decode with stock Whisper in Hindi mode (native Devanagari, very good for pure Hindi), or
+  b) transliterate the Roman output to Devanagari (one model in memory, works offline, but Roman
+     loses vowel length, so it needs a word list; Google's Dakshina data has Roman↔Devanagari
+     pairs for this).
+- **English words inside Hindi:** a setting — keep them in English ("मेरी meeting है") or write
+  them in Devanagari ("मेरी मीटिंग है").
+- **Spelling style:** one consistent Roman spelling (a normaliser table: nahin→nahi, kya,
+  hai) that the user can override with Custom words. Later: learn from corrections.
+
+### 4. The right script per app
+- At the moment recording starts, read the focused app (process name + window title; for
+  browsers, the title tells WhatsApp Web, Gmail, Docs apart).
+- A Settings table "App → script": defaults WhatsApp / Telegram / Slack / Teams / Discord /
+  Instagram → Roman; Word / Google Docs → follow the language setting; anything else → the
+  language setting. The user can add or change rows; a tray toggle flips script for the current
+  app and remembers it.
+- Nothing about the app leaves the machine; only the script choice is stored.
+
+### 5. AI polish that doesn't translate
+Small local models tend to "fix" Hinglish into English. The polish prompt gets Hinglish examples
+and a hard rule to keep the script and language; after polish, Boop checks the result kept the
+script and most of the words, and falls back to the unpolished text if not. Tested with the
+test set on the Ollama models we recommend.
+
+### Optional, later: online
+Cloud speech built for Indian code-mixing (e.g. Sarvam) as an opt-in provider with the user's
+own key in Settings. It's a new external endpoint, so it's its own task, off by default.
+
+## Order of work (tasks in tasks.md, Phase 12)
+
+1. Test set + scoring runner; baseline today's prompt approach. (HUMAN: record clips)
+2. Convert, host and add Swift + Apex to the catalogue; score them; recommender picks per hardware.
+3. Spelling normaliser + Custom words in both scripts.
+4. Devanagari path (option a or b, by score) + "English words in English" setting.
+5. Focused-app detection (Windows, then macOS) + App → script settings + tray toggle.
+6. Hinglish-safe polish with the keep-script check.
+7. Review, docs, ADR.
+
+## Risks
+- Model licences: confirm Apache-2.0 on each card before hosting; credit in About.
+- Download size: Apex is large; Swift is the default on CPU.
+- Romanisation has no single correct spelling: the scorer normalises variants; the user's custom
+  words win.
+- App detection of browser tabs depends on window titles; unknown tabs follow the setting.

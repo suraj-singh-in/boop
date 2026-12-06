@@ -616,3 +616,17 @@ List every Windows-only path (hotkey hook, insertion, hardware probe, credential
 ### [x] T-163 · CLAUDE · AI fallback: unknown phrase → one ComputerAction (validated JSON) via the selected provider
 ### [ ] T-164 · LATER · "click <name>" via UI Automation / AX API
 - Live dictation like Win+H (parked 2026-12-06; plan in docs/FUTURE_PLAN.md §2): experiment → live preview in the pill → "As I pause" dictation mode with Undo dictation. Not planned: a word-by-word input method.
+
+---
+
+## Phase 12 — Hinglish done right (branch feature/hinglish; plan in docs/HINGLISH_PLAN.md)
+
+### [ ] T-170 · HUMAN · Record the Hinglish test set: ~60 short clips from 3–4 speakers (chat, email, numbers/dates, names, tech words), reference text in Roman and Devanagari
+### [ ] T-171 · CLAUDE · Test-set runner: word error rate with Roman spelling variants normalised; baseline today's prompt approach. Accept: cargo example prints per-model scores
+### [ ] T-172 · CLAUDE · Hinglish speech models: confirm licences, convert Oriserve Swift + Apex to GGML, host with checksums, add to the catalogue; recommender picks per hardware; score vs baseline
+### [ ] T-173 · SUBAGENT · Roman spelling normaliser (sayai-core, pure, tested) + Custom words win over it
+### [ ] T-174 · CLAUDE · Devanagari path (stock Whisper Hindi mode or Roman→Devanagari transliteration, chosen by score) + setting "keep English words in English"
+### [ ] T-175 · CLAUDE · Focused-app detection at record start (Windows, macOS) + Settings "App → script" table with chat-app defaults + tray toggle that remembers per app
+### [ ] T-176 · CLAUDE · Hinglish-safe AI polish: Hinglish examples in the prompt, keep-script/keep-words check, fall back to unpolished text
+### [ ] T-177 · CLAUDE · Phase 12 review, docs (ADR-021), README language section
+- Later: opt-in online Hinglish provider (e.g. Sarvam) with the user's own key — new external endpoint, own task.
