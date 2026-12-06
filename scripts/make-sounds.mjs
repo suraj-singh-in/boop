@@ -32,24 +32,29 @@ function render(notes, totalMs) {
 }
 
 /**
- * A soft "boop": a pure tone gliding from `fromHz` to `toHz` over the first part of
- * the sound, with a gentle 10 ms rise and a smooth fade. A pure sine: round, not
- * shrill. Normalised to the same -1 dBFS peak as the other cues.
+ * A "booop": a low, held tone like a hummed "oo". The pitch slides slowly from
+ * `fromHz` to `toHz` across the whole sound. Soft 2nd and 3rd harmonics give it the
+ * round "oo" colour and keep it audible on small laptop speakers (a bare low sine
+ * nearly vanishes there). A 15 ms rise ("b"), a steady body, then a 30 ms close ("p").
+ * Normalised to the same -1 dBFS peak as the other cues.
  */
 function boop(fromHz, toHz, totalMs) {
   const n = Math.round((RATE * totalMs) / 1000);
   const out = new Float32Array(n);
-  const glide = n * 0.3;
+  const rise = RATE * 0.015;
+  const close = RATE * 0.03;
   let phase = 0;
   for (let i = 0; i < n; i++) {
-    const k = Math.min(1, i / glide);
-    // Ease-out glide: quick at first, settling on the target pitch.
-    const hz = fromHz + (toHz - fromHz) * (1 - (1 - k) * (1 - k));
+    const k = i / n;
+    const hz = fromHz + (toHz - fromHz) * k;
     phase += (2 * Math.PI * hz) / RATE;
-    const attack = Math.sin((Math.PI / 2) * Math.min(1, i / (RATE * 0.01)));
-    const decay = Math.exp((-3.2 * i) / n);
-    const tail = Math.min(1, (n - 1 - i) / (RATE * 0.02)); // 20 ms fade to silence
-    out[i] = Math.sin(phase) * attack * decay * tail;
+    const env =
+      Math.sin((Math.PI / 2) * Math.min(1, i / rise)) * // b
+      Math.exp(-1.1 * k) * // gentle sag through the body
+      Math.min(1, (n - 1 - i) / close); // p
+    const tone =
+      Math.sin(phase) + 0.35 * Math.sin(2 * phase) + 0.12 * Math.sin(3 * phase);
+    out[i] = tone * env;
   }
   const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
   return out.map((v) => (v / peak) * 0.89);
@@ -77,10 +82,10 @@ function wav(samples) {
 }
 
 const cues = {
-  // A round "boop": low, with a quick drop in pitch. Start is the higher one.
-  start: boop(520, 380, 170),
-  // Stop: the same shape, a little lower.
-  stop: boop(440, 300, 170),
+  // "Booop" (listening): held, sliding gently down.
+  start: boop(260, 220, 350),
+  // Stop: the same, a little lower (done).
+  stop: boop(220, 180, 350),
   // Low double tone: "something went wrong".
   error: render(
     [
