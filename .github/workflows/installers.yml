@@ -13,6 +13,59 @@ permissions:
   contents: read
 
 jobs:
+  # The Hinglish speech model (Phase 12): Oriserve Whisper-Hindi2Hinglish-Swift (Apache-2.0)
+  # converted to whisper.cpp format. Too big for git (148 MB), so every release makes it
+  # from pinned inputs and attaches it; Boop downloads it from releases/latest/download/
+  # and checks this exact SHA-256 (model-catalogue/catalogue.v1.json).
+  hinglish-model:
+    runs-on: ubuntu-latest
+    env:
+      ORISERVE_REV: cd0d4d013062d542569135460a79025337df1982
+      CONVERTER_REV: 2b6d0d22001b726fc7ecce2357010ff4d37af19c # ggml-org/whisper.cpp
+      OPENAI_WHISPER_REV: 86098128c0b4f24f0e2aa2994de830614b474227 # mel_filters.npz only
+      MODEL_SHA256: 4e9caa5f4b0416824d7cbeec22a37ef78a05e4b0189864eed65cd56d81c6b0a8
+    steps:
+      - name: Reuse the converted model
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: out/ggml-hinglish-swift.bin
+          key: hinglish-swift-${{ env.ORISERVE_REV }}-${{ env.CONVERTER_REV }}-${{ env.MODEL_SHA256 }}
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      - name: Convert Swift to whisper.cpp format
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          pip install --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers==5.26.0 numpy==2.5.5 safetensors
+          # Safe files only: safetensors weights, never pickled .bin/.pt files.
+          mkdir -p hf whisper/whisper/assets out
+          base="https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift/resolve/$ORISERVE_REV"
+          for f in model.safetensors config.json generation_config.json added_tokens.json \
+                   merges.txt vocab.json tokenizer.json tokenizer_config.json \
+                   special_tokens_map.json preprocessor_config.json; do
+            curl -fsSL -o "hf/$f" "$base/$f"
+          done
+          curl -fsSL -o whisper/whisper/assets/mel_filters.npz \
+            "https://raw.githubusercontent.com/openai/whisper/$OPENAI_WHISPER_REV/whisper/assets/mel_filters.npz"
+          curl -fsSL -o convert.py \
+            "https://raw.githubusercontent.com/ggml-org/whisper.cpp/$CONVERTER_REV/models/convert-h5-to-ggml.py"
+          python -I convert.py hf whisper out
+          mv out/ggml-model.bin out/ggml-hinglish-swift.bin
+      - name: Check it is the file Boop expects
+        shell: bash
+        run: |
+          echo "$MODEL_SHA256  out/ggml-hinglish-swift.bin" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hinglish-model
+          path: out/ggml-hinglish-swift.bin
+          retention-days: 7
+
   build:
     strategy:
       fail-fast: false
@@ -148,7 +201,7 @@ jobs:
 
   # Publishes every installer that built, even if another platform failed.
   release:
-    needs: build
+    needs: [build, hinglish-model]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -161,13 +214,19 @@ jobs:
           path: dist
           pattern: installers-*
           merge-multiple: true
+      - name: Collect the Hinglish model
+        if: needs.hinglish-model.result == 'success'
+        uses: actions/download-artifact@v5
+        with:
+          name: hinglish-model
+          path: dist/model
       # The artifacts keep the bundle folders (dmg/, msi/, nsis/): gather the files
       # into one flat folder, or the release finds folders instead of installers.
       - name: Gather installer files
         shell: bash
         run: |
           mkdir -p release-files
-          find dist -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.dmg" \) -exec cp {} release-files/ \;
+          find dist -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.dmg" -o -name "ggml-hinglish-swift.bin" \) -exec cp {} release-files/ \;
           ls -la release-files
       - name: Release name and notes
         id: meta
@@ -180,7 +239,8 @@ jobs:
             tag="v${version}-build.${GITHUB_RUN_NUMBER}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          count=$(find release-files -type f | wc -l)
+          # Publish only when at least one installer built (the model alone is no release).
+          count=$(find release-files -type f ! -name "*.bin" | wc -l)
           echo "count=$count" >> "$GITHUB_OUTPUT"
           {
             echo "Boop ${version}: build ${GITHUB_RUN_NUMBER} from ${GITHUB_SHA:0:7}."
@@ -194,12 +254,17 @@ jobs:
                 *.msi) echo "| \`$n\` | Windows (MSI, for managed installs) |" ;;
                 *aarch64*.dmg) echo "| \`$n\` | macOS, Apple Silicon |" ;;
                 *x64*.dmg) echo "| \`$n\` | macOS, Intel |" ;;
+                ggml-hinglish-swift.bin) echo "| \`$n\` | Hinglish speech model; Boop downloads it when you choose Hinglish (Oriserve Whisper-Hindi2Hinglish-Swift, Apache-2.0) |" ;;
                 *) echo "| \`$n\` | |" ;;
               esac
             done
             echo
             echo "Not code-signed yet. Windows: SmartScreen › **More info** › **Run anyway**."
             echo "macOS: right-click the app › **Open**, then allow Microphone and Accessibility."
+            if [ "${{ needs.hinglish-model.result }}" != "success" ]; then
+              echo
+              echo "> The Hinglish model didn't build in this run; Boop's Hinglish download needs it on the latest release."
+            fi
             if [ "${{ needs.build.result }}" != "success" ]; then
               echo
               echo "> Some platforms failed to build in this run; only the files above are included."
