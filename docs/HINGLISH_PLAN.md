@@ -20,11 +20,15 @@ you're typing into.
 Quality comes from four layers. Each is independent and testable.
 
 ### 1. Measure first: a Hinglish test set
-Without numbers, "very good" is a feeling. Record ~60 short clips (chat-style, email-style,
-numbers/dates, names, tech words) from 3–4 speakers, with reference text in both scripts.
-Score with word error rate after normalising Roman spelling variants (so "nahi" = "nahin").
-Every later change has to beat the previous score. Clips stay local (not committed if any speaker
-objects); the runner is a cargo example like `cpu_window_bench`.
+Without numbers, "very good" is a feeling. Test set (2026-12-06): **150 clips, 16 minutes, 24
+speakers**, sampled from the **MUCS 2021 Hindi-English test split** (OpenSLR 104, CC BY-SA 4.0),
+keeping clips with 15–75% English words. Kept outside the repo in
+`D:oop-testdatamucs-hinglish` (`manifest.json` has file, speaker and reference text).
+- References are mixed script (Hindi in Devanagari, English in Latin), so they score Devanagari
+  output directly; for Roman output the scorer transliterates the reference and treats spelling
+  variants ("nahi" = "nahin") as equal.
+- The speech is recorded tech tutorials, not casual chat; the developer judged that good enough.
+- Score: word error rate; every change has to beat the previous score.
 
 ### 2. A speech model trained for Hinglish (the biggest win)
 Instead of steering stock Whisper with a prompt, use a Whisper fine-tuned to *output* Roman

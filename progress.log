@@ -208,3 +208,4 @@
 2026-12-07 01:30 | —     | review    | SUBAGENT | sonnet code review (H1, 4 M, 10 L) + browser UI review (5 M, 11 L): all fixed except L10 (sync select on async thread) and CI cache for C:\t; UI fixes by sonnet; gate green (592 UI tests); release build of the branch OK (D:\sxr); report artifact published
 2026-12-06 10:09 | —     | docs      | CLAUDE   | FUTURE_PLAN: dropped shipped Command mode/voice control items; §5 is now Command mode and hands-free (full desktop control by voice, Hands-free mode setting)
 2026-12-06 10:11 | —     | plan      | CLAUDE   | Hinglish plan (docs/HINGLISH_PLAN.md) + Phase 12 tasks T-170..T-177 on feature/hinglish
+2026-12-06 10:22 | T-170 | done      | CLAUDE   | Hinglish test set: 150 MUCS 2021 Hi-En test clips (16 min, 24 speakers) in D:/boop-testdata/mucs-hinglish, not committed
