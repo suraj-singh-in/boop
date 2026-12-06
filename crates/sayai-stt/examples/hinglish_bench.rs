@@ -97,7 +97,7 @@ async fn main() {
     )
     .expect("parse manifest.json");
     let ref_key = match a.script {
-        Script::Roman => "reference_roman",
+        Script::Roman | Script::RomanLoose => "reference_roman",
         Script::Devanagari => "reference",
     };
 
@@ -113,6 +113,7 @@ async fn main() {
     let (language, prompt) = speech_prompt(Some(&a.language), &[]);
 
     let mut total = WordErrors::default();
+    let mut loose = WordErrors::default();
     let (mut dev, mut lat) = (0usize, 0usize);
     let (mut audio_secs, mut busy) = (0f64, Duration::ZERO);
     let mut rows: Vec<(f64, String, String, String)> = Vec::new();
@@ -150,6 +151,9 @@ async fn main() {
         lat += l;
         let score = word_errors(reference, &text, a.script);
         total = total.add(score);
+        if a.script == Script::Roman {
+            loose = loose.add(word_errors(reference, &text, Script::RomanLoose));
+        }
         rows.push((score.rate(), file.to_string(), reference.to_string(), text));
     }
 
@@ -174,6 +178,12 @@ async fn main() {
         total.errors,
         total.reference_words
     );
+    if a.script == Script::Roman {
+        println!(
+            "loose WER {:.1}% (romanisation styles forgiven: ham = hum, karen = karein)",
+            loose.rate() * 100.0
+        );
+    }
     let letters = (dev + lat).max(1) as f64;
     println!(
         "output script: {:.0}% Devanagari, {:.0}% Latin | speed {:.2}x real time ({:.0} ms per s of audio)",

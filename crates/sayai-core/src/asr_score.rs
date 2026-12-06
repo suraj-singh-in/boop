@@ -8,6 +8,11 @@
 pub enum Script {
     Devanagari,
     Roman,
+    /// Roman compared by consonant skeleton ([`roman_skeleton`]): also forgives
+    /// romanisation styles (ham/hum, karen/karein, lie/liye). A lower bound on the
+    /// real error rate (it also merges words that differ only in vowels, file = fill);
+    /// [`Script::Roman`] is the upper bound.
+    RomanLoose,
 }
 
 /// Word-level error count against a reference of a given length.
@@ -114,6 +119,28 @@ pub fn roman_key(word: &str) -> String {
     chars.into_iter().collect()
 }
 
+/// A Roman word's consonants after [`roman_key`] (vowels and y dropped after the first
+/// letter). Words whose skeleton would be under two letters keep their key, so short
+/// words stay apart (hai ≠ ho, ek ≠ ki).
+pub fn roman_skeleton(word: &str) -> String {
+    let key = roman_key(word);
+    if !key.chars().all(|c| c.is_ascii_lowercase()) {
+        return key;
+    }
+    let mut out = String::with_capacity(key.len());
+    for (i, c) in key.chars().enumerate() {
+        let keep = i == 0 || !matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y');
+        if keep && !out.ends_with(c) {
+            out.push(c);
+        }
+    }
+    if out.chars().count() < 2 {
+        key
+    } else {
+        out
+    }
+}
+
 /// Word-level Levenshtein distance using two rows of memory.
 fn edit_distance(a: &[String], b: &[String]) -> usize {
     let mut prev: Vec<usize> = (0..=b.len()).collect();
@@ -136,6 +163,7 @@ pub fn word_errors(reference: &str, hypothesis: &str, script: Script) -> WordErr
         let words = normalize_words(text);
         match script {
             Script::Roman => words.iter().map(|w| roman_key(w)).collect(),
+            Script::RomanLoose => words.iter().map(|w| roman_skeleton(w)).collect(),
             Script::Devanagari => words,
         }
     };
@@ -252,6 +280,52 @@ mod tests {
             ["file", "save", "4", "5"]
         );
         assert_eq!(normalize_words("don't हैं।अब"), ["dont", "हैं", "अब"]);
+    }
+
+    #[test]
+    fn skeleton_forgives_romanisation_styles() {
+        for (a, b) in [
+            ("ham", "hum"),
+            ("hamen", "humein"),
+            ("karen", "karein"),
+            ("chalie", "chaliye"),
+            ("mukhy", "mukhya"),
+            ("lie", "liye"),
+            ("mainne", "maine"),
+            ("dekhate", "dekhte"),
+        ] {
+            assert_eq!(roman_skeleton(a), roman_skeleton(b), "{a} vs {b}");
+        }
+    }
+
+    #[test]
+    fn skeleton_keeps_short_and_different_words_apart() {
+        for (a, b) in [
+            ("hai", "ho"),
+            ("ek", "ki"),
+            ("kal", "kab"),
+            ("file", "save"),
+            ("aaj", "kal"),
+        ] {
+            assert_ne!(roman_skeleton(a), roman_skeleton(b), "{a} vs {b}");
+        }
+    }
+
+    #[test]
+    fn loose_mode_scores_styles_as_equal_but_real_errors_count() {
+        let r = "hum output dekhte hain";
+        assert_eq!(
+            word_errors(r, "ham output dekhate hain", Script::RomanLoose).errors,
+            0
+        );
+        assert_eq!(
+            word_errors(r, "ham output dekhate hain", Script::Roman).errors,
+            2
+        );
+        assert_eq!(
+            word_errors(r, "hum input dekhte hain", Script::RomanLoose).errors,
+            1
+        );
     }
 
     #[test]
